@@ -1,0 +1,1380 @@
+
+'use strict';
+/* ---------- Carte ---------- */
+const mk = (pref, righe) => righe.map((r, i) => ({id: pref + (i + 1), nome: r[0], desc: r[1], domanda: r[2]}));
+const VIAGGIO = mk('v', [
+ ['Mondo ordinario','La condizione di partenza del protagonista, con ciò che gli manca.','Che cosa nella sua vita non funziona, anche se non lo ammette?'],
+ ['Chiamata all’avventura','Un evento rompe l’equilibrio e richiede una risposta.','Che cosa accade che non può essere ignorato?'],
+ ['Rifiuto della chiamata','Il protagonista esita o si sottrae.','Che cosa teme di perdere?'],
+ ['Incontro con il mentore','Riceve consiglio, strumenti o motivazione.','Chi gli dà ciò che da solo non avrebbe?'],
+ ['Varco della prima soglia','Entra in una situazione da cui non può tornare come prima.','Quale azione rende impossibile tornare indietro?'],
+ ['Prove, alleati, nemici','Impara le regole della nuova situazione.','Chi sta con lui, chi contro, e da che cosa si capisce?'],
+ ['Avvicinamento alla caverna più profonda','Si prepara alla crisi principale.','Che cosa deve affrontare e con quale piano?'],
+ ['Prova centrale (ordalia)','Affronta la morte, reale o simbolica.','Che cosa rischia di perdere in modo definitivo?'],
+ ['Ricompensa','Ottiene un oggetto, una conoscenza o un legame.','Che cosa possiede ora che prima non aveva?'],
+ ['Via del ritorno','Riprende il cammino e paga le conseguenze.','Quale conseguenza lo insegue?'],
+ ['Resurrezione','Ultima prova: deve dimostrare di essere cambiato.','Quale scelta non avrebbe saputo fare all’inizio?'],
+ ['Ritorno con l’elisir','Rientra portando qualcosa che ha valore anche per altri.','Che cosa cambia nel mondo di partenza?']
+]);
+const PROPP = mk('p', [
+ ['Allontanamento','Un familiare si allontana da casa.','Chi lascia un vuoto, e perché?'],
+ ['Divieto','All’eroe è imposto un divieto o un ordine.','Quale regola viene enunciata?'],
+ ['Infrazione','Il divieto è violato.','Chi lo viola, e per quale motivo?'],
+ ['Investigazione','L’antagonista cerca informazioni.','Che cosa vuole sapere l’antagonista?'],
+ ['Delazione','L’antagonista ottiene notizie sulla vittima.','Chi parla, volontariamente o no?'],
+ ['Tranello','L’antagonista tenta di ingannare la vittima.','Quale inganno usa?'],
+ ['Connivenza','La vittima cade nell’inganno e aiuta il nemico.','Che cosa la rende vulnerabile?'],
+ ['Danneggiamento o mancanza','L’antagonista causa un danno, oppure manca qualcosa di necessario.','Quale perdita o mancanza mette in moto la storia?'],
+ ['Mediazione','Il danno è reso noto e l’eroe è chiamato a intervenire.','Come lo viene a sapere l’eroe?'],
+ ['Inizio della reazione','L’eroe accetta di agire.','Che cosa lo decide?'],
+ ['Partenza','L’eroe lascia la casa.','Che cosa porta con sé e che cosa lascia?'],
+ ['Prima funzione del donatore','L’eroe è messo alla prova in vista di un aiuto.','Chi lo esamina, e su che cosa?'],
+ ['Reazione dell’eroe','L’eroe risponde alla prova.','Quale qualità o difetto rivela la risposta?'],
+ ['Conseguimento del mezzo magico','L’eroe ottiene lo strumento o l’aiutante.','Che cosa riceve, e con quali limiti?'],
+ ['Trasferimento','L’eroe raggiunge il luogo di ciò che cerca.','Come ci arriva?'],
+ ['Lotta','Eroe e antagonista si affrontano.','Su quale terreno avviene lo scontro?'],
+ ['Marchiatura','All’eroe è impresso un segno.','Quale segno permetterà di riconoscerlo?'],
+ ['Vittoria','L’antagonista è vinto.','Che cosa determina la vittoria?'],
+ ['Rimozione del danno o della mancanza','La situazione iniziale è riparata.','Che cosa viene recuperato, e in quale stato?'],
+ ['Ritorno','L’eroe torna.','Che cosa è cambiato nel frattempo?'],
+ ['Persecuzione','L’eroe è inseguito.','Chi non accetta l’esito dello scontro?'],
+ ['Salvataggio','L’eroe si sottrae all’inseguimento.','Quale risorsa lo salva?'],
+ ['Arrivo in incognito','L’eroe arriva senza essere riconosciuto.','Perché nasconde la propria identità?'],
+ ['Pretese infondate','Un falso eroe rivendica il merito.','Chi si appropria dell’impresa, e con quali prove?'],
+ ['Compito difficile','All’eroe è proposto un compito arduo.','Quale compito può riuscire solo a lui?'],
+ ['Adempimento','Il compito è eseguito.','Come riesce?'],
+ ['Identificazione','L’eroe è riconosciuto.','Da quale segno o da chi?'],
+ ['Smascheramento','Il falso eroe o l’antagonista è scoperto.','Che cosa fa crollare la menzogna?'],
+ ['Trasfigurazione','L’eroe assume un nuovo aspetto.','Come si vede il cambiamento?'],
+ ['Punizione','L’antagonista o il falso eroe è punito.','Quale sorte gli tocca, e chi la decide?'],
+ ['Nozze o incoronazione','L’eroe ottiene la ricompensa finale.','Quale nuova condizione raggiunge?']
+]);
+const TRE = mk('t', [
+ ['Atto I · Impostazione','Situazione, personaggi, evento scatenante.','Quale domanda deve porsi chi legge?'],
+ ['Atto II · Conflitto','Ostacoli crescenti e svolta centrale.','Che cosa peggiora, e perché?'],
+ ['Atto III · Risoluzione','Climax e conseguenze.','Come riceve risposta la domanda iniziale?']
+]);
+// Save the Cat!: i 15 «beat» di Blake Snyder (nome registrato dei rispettivi titolari); descrizioni riformulate
+const GATTO = mk('g', [
+ ['Immagine iniziale','Un’istantanea del mondo e del protagonista prima del cambiamento.','Che cosa si vede, che alla fine sarà diverso?'],
+ ['Enunciazione del tema','Qualcuno accenna alla lezione che il protagonista non è ancora pronto a capire.','Quale frase contiene il tema?'],
+ ['Impostazione','La vita ordinaria, le mancanze, i personaggi principali.','Che cosa non funziona, anche se il protagonista non lo ammette?'],
+ ['Catalizzatore','Un evento rompe l’equilibrio.','Che cosa rende impossibile continuare come prima?'],
+ ['Dibattito','Il protagonista esita e valuta.','Quale dubbio lo trattiene?'],
+ ['Ingresso nel secondo atto','Sceglie di agire ed entra in una situazione nuova.','Quale decisione prende, di sua volontà?'],
+ ['Storia secondaria','Si avvia una linea parallela, spesso un rapporto, che porta il tema.','Chi lo aiuta a capire ciò che gli serve?'],
+ ['Divertimento e giochi','La parte che la premessa promette: prove, successi e fallimenti nel nuovo mondo.','Che cosa si aspetta chi ha scelto questa storia?'],
+ ['Punto centrale','Una falsa vittoria o una falsa sconfitta alza la posta.','Che cosa cambia la direzione?'],
+ ['I cattivi si avvicinano','Le pressioni esterne e le debolezze interne crescono.','Che cosa si incrina?'],
+ ['Tutto è perduto','Il punto più basso.','Che cosa viene perso, concretamente o simbolicamente?'],
+ ['Notte oscura dell’anima','Il protagonista assorbe la perdita prima di reagire.','Che cosa deve finalmente riconoscere?'],
+ ['Ingresso nel terzo atto','Trova la soluzione unendo storia principale e secondaria.','Che cosa ha capito che prima non vedeva?'],
+ ['Finale','Applica la lezione e risolve il conflitto.','Come dimostra con i fatti di essere cambiato?'],
+ ['Immagine finale','Il riflesso dell’immagine iniziale, trasformato.','Che cosa è diverso?']
+]);
+const CERCHIO = mk('h', [
+ ['1 · Tu','Un personaggio in una situazione familiare.','Chi è, e dove si sente al sicuro?'],
+ ['2 · Bisogno','Vuole o gli manca qualcosa.','Che cosa desidera?'],
+ ['3 · Andare','Entra in una situazione sconosciuta.','Quale soglia attraversa?'],
+ ['4 · Cercare','Si adatta, affrontando difficoltà.','Che cosa deve imparare?'],
+ ['5 · Trovare','Ottiene ciò che cercava.','È davvero ciò che immaginava?'],
+ ['6 · Pagare','Ne paga il prezzo.','Che cosa gli costa?'],
+ ['7 · Tornare','Rientra nella situazione familiare.','Che cosa porta con sé?'],
+ ['8 · Cambiare','È cambiato.','Che cosa può fare ora che prima non poteva?']
+]);
+const KISHO = mk('k', [
+ ['Ki · Introduzione','Presenta personaggi, luogo e situazione.','Che cosa deve sapere chi legge?'],
+ ['Shō · Sviluppo','Approfondisce quanto introdotto, senza svolte brusche.','Quali dettagli rendono viva la situazione?'],
+ ['Ten · Svolta','Entra un elemento inatteso o si cambia prospettiva.','Che cosa costringe a guardare diversamente ki e shō?'],
+ ['Ketsu · Ricomposizione','Mette in relazione la svolta con ciò che precede.','Quale nuovo significato emerge?']
+]);
+const WELLS = mk('w', [
+ ['Gancio','La situazione di partenza, opposta a quella finale.','Da dove parte il protagonista, e perché interessa?'],
+ ['Prima svolta','Un evento mette in moto il conflitto e introduce qualcosa di nuovo.','Che cosa lo porta dentro la storia?'],
+ ['Primo punto di pressione','La minaccia si manifesta e costringe ad agire.','Quale forza si oppone?'],
+ ['Punto centrale','Il protagonista passa dalla reazione all’azione.','Quale decisione prende?'],
+ ['Secondo punto di pressione','La pressione massima: le risorse vengono meno e tutto sembra perduto.','Che cosa gli viene tolto?'],
+ ['Seconda svolta','Ottiene l’ultimo elemento che gli serve per risolvere.','Che cosa scopre o capisce?'],
+ ['Risoluzione','Il conflitto si chiude e si vede il cambiamento.','Che cosa è diverso rispetto al gancio?']
+]);
+// [nome, tappe, spiegazione]
+const SCHEMI = {
+  viaggio: ['Viaggio dell’eroe (12)', VIAGGIO, 'Il protagonista lascia il mondo noto, affronta prove crescenti e torna trasformato (Joseph Campbell, adattato da Christopher Vogler). Adatto ad avventura, fantasy, fantascienza, romanzi di formazione.'],
+  propp: ['Funzioni di Propp (31)', PROPP, 'Le azioni ricorrenti che Vladimir Propp individuò nelle fiabe di magia russe, in ordine stabile ma non tutte presenti in ogni fiaba. Adatto a fiabe, fantasy di impianto tradizionale, narrativa per ragazzi.'],
+  gatto: ['Save the Cat! (15)', GATTO, 'Quindici momenti con un ritmo serrato, ideati da Blake Snyder per la sceneggiatura e poi applicati al romanzo. Adatto a narrativa commerciale e di genere, commedia, romance, Young Adult.'],
+  cerchio: ['Story Circle (8)', CERCHIO, 'Versione ridotta e circolare del viaggio dell’eroe, proposta da Dan Harmon: bisogno, ricerca, prezzo, ritorno, cambiamento. Adatto a racconti, episodi di una serie, singoli archi di un personaggio.'],
+  wells: ['Struttura in 7 punti (Dan Wells)', WELLS, 'Sette snodi proposti da Dan Wells; si progetta di solito partendo dalla risoluzione e costruendo il gancio come suo opposto. Adatto a narrativa di genere e a trame da pianificare a ritroso, dal racconto al romanzo.'],
+  tre: ['Tre atti (3)', TRE, 'Impostazione, conflitto, risoluzione: la struttura più generale, con pochi vincoli. Adatto a quasi ogni genere e lunghezza, quando si vuole solo un’ossatura.'],
+  kisho: ['Kishōtenketsu (4)', KISHO, 'Struttura in quattro parti di origine cinese, diffusa in Giappone e Corea: l’interesse nasce da una svolta di prospettiva e può non dipendere da un conflitto. Adatto a racconti brevi, storie contemplative o di vita quotidiana.'],
+  libera: ['Schema libero', [], 'Nessuna tappa predefinita: le crei tu. Adatto a narrativa sperimentale, strutture non lineari o a chi preferisce pianificare a modo proprio.']
+};
+const SFERE = ['Antagonista','Donatore','Aiutante','Principessa e padre','Mandante','Eroe','Falso eroe'];
+const ARCHETIPI = ['Eroe','Mentore','Guardiano della soglia','Messaggero','Mutaforma','Ombra','Alleato','Briccone'];
+const STATI = ['Idea','Da scrivere','Bozza','Rivista'];
+
+/* ---------- Modello ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tappeDi = k => SCHEMI[k][1].map(({id, nome, desc, domanda}) => ({id, nome, desc, domanda}));
+
+// lunghezze indicative (le convenzioni variano tra editori e mercati); «parole» è il valore proposto
+const FORMATI_NARRATIVI = [
+  ['flash', 'racconto', 'Flash fiction / micro-racconto', 500, 'Meno di 1.000 parole (meno di 4 cartelle)', 'Narrativa sperimentale, bozzetti, colpi di scena fulminei, concorsi lampo.'],
+  ['breve', 'racconto', 'Racconto breve', 2000, '1.000–3.500 parole (circa 4–12 cartelle)', 'Antologie, riviste letterarie, narrativa d’atmosfera con pochi personaggi.'],
+  ['lungo', 'racconto', 'Racconto lungo', 6000, '3.500–10.000 parole (circa 12–35 cartelle)', 'Gialli classici, horror, fantascienza breve, storie autoconclusive più strutturate.'],
+  ['novelette', 'racconto', 'Novelette (racconto esteso)', 15000, '10.000–20.000 parole (circa 35–70 cartelle)', 'Fantascienza e fantasy da rivista, più scene e snodi.'],
+  ['novella', 'romanzo', 'Novella / romanzo breve', 35000, '20.000–50.000 parole (circa 70–175 cartelle)', 'Middle Grade (25.000–50.000), classici brevi, distopie essenziali, romance breve.'],
+  ['medio', 'romanzo', 'Romanzo medio', 65000, '50.000–80.000 parole (circa 175–280 cartelle)', 'Young Adult (55.000–80.000), romance (60.000–90.000), narrativa contemporanea agile.'],
+  ['pieno', 'romanzo', 'Romanzo di piena misura', 90000, '80.000–100.000 parole (circa 280–350 cartelle)', 'Giallo, thriller, noir (70.000–95.000), narrativa letteraria (70.000–100.000).'],
+  ['epico', 'romanzo', 'Romanzo lungo / epico', 120000, 'Oltre 100.000 parole (oltre 350 cartelle)', 'Romanzo storico (85.000–115.000), fantasy e fantascienza (90.000–120.000 e oltre), saghe familiari.']
+];
+const formatoNarrativo = k => FORMATI_NARRATIVI.find(f => f[0] === k);
+function sceltaForma() {
+  const gruppo = (tipo, nome) => `<optgroup label="${nome}">${[[tipo, nome + ' (lunghezza libera)'], ...FORMATI_NARRATIVI.filter(f => f[1] === tipo).map(f => [f[0], f[2]])]
+    .map(([k, v]) => `<option value="${k}"${(P.taglia || P.tipo) === k ? ' selected' : ''}>${v}</option>`).join('')}</optgroup>`;
+  return `<label>Forma<select id="forma">${gruppo('racconto', 'Racconto')}${gruppo('romanzo', 'Romanzo')}</select></label>`;
+}
+function impostaForma(k) {
+  const f = formatoNarrativo(k);
+  P.taglia = f ? k : ''; P.tipo = f ? f[1] : k;
+  // il valore scritto a mano dall'utente non viene sovrascritto
+  const proposto = !P.obiettivo.trim() || FORMATI_NARRATIVI.some(x => String(x[3]) === P.obiettivo);
+  if (f && proposto) P.obiettivo = String(f[3]);
+}
+// un luogo non può stare dentro se stesso, nemmeno indirettamente
+function senzaCicli(luoghi) {
+  for (const l of luoghi) {
+    const visti = new Set([l.id]);
+    for (let x = l; x.dentro; ) {
+      const su = luoghi.find(y => y.id === x.dentro);
+      if (!su || visti.has(su.id)) { x.dentro = ''; break; }
+      visti.add(su.id); x = su;
+    }
+  }
+  return luoghi;
+}
+// i «movimenti» della 0.14 diventano relazioni «si trova in»
+function daMovimenti(movimenti) {
+  return movimenti.flatMap(m => [...(Array.isArray(m.personaggi) ? m.personaggi : []), ...(Array.isArray(m.oggetti) ? m.oggetti : [])]
+    .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
+}
+function normalizza(d) {
+  if (!d || d.formato !== 'arcana-narrativa') throw new Error('Il file non è un progetto di Arcana Narrativa 0.1 o successivo.');
+  if (d.schemaDati !== 1) throw new Error('Versione dei dati non supportata: serve un’app più recente.');
+  const s = v => typeof v === 'string' ? v : '';
+  const id = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : uid();
+  const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+  const str = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+  const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, s(o[k])]));
+  return {
+    formato: 'arcana-narrativa', schemaDati: 1, id: id(d.id),
+    ...pick(d, ['titolo','genere','premessa','tema','obiettivo','note','modificato','esportato']),
+    taglia: formatoNarrativo(d.taglia)?.[0] || '',
+    tipo: formatoNarrativo(d.taglia)?.[1] || (d.tipo === 'racconto' ? 'racconto' : 'romanzo'),
+    schema: Object.hasOwn(SCHEMI, d.schema) ? d.schema : 'libera',
+    tappe: arr(d.tappe).map(t => ({id: id(t.id), ...pick(t, ['nome','desc','domanda'])})),
+    capitoli: arr(d.capitoli).map(c => ({id: id(c.id), ...pick(c, ['titolo'])})),
+    personaggi: arr(d.personaggi).map(p => ({id: id(p.id), ...pick(p, ['nome','descrizione','ruolo','desiderio','bisogno','difetto','arco','voce','relazioni','note']), sfere: str(p.sfere), archetipi: str(p.archetipi)})),
+    luoghi: senzaCicli(arr(d.luoghi).map(x => ({id: id(x.id), ...pick(x, ['nome','tipo','dentro','descrizione','note'])}))),
+    oggetti: arr(d.oggetti).map(x => ({id: id(x.id), ...pick(x, ['nome','descrizione','importanza','note'])})),
+    // schede Luoghi, Oggetti, Relazioni: di norma nascoste, visibili se il progetto ha già quei dati
+    estese: typeof d.estese === 'boolean' ? d.estese : [d.luoghi, d.oggetti, d.relazioni, d.movimenti].some(x => arr(x).length > 0),
+    relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note']), altro: x.altro === true})),
+    scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note']), presenti: str(x.presenti),
+      commenti: arr(x.commenti).map(c => ({id: id(c.id), ...pick(c, ['testo','cit','mostra','prima','dopo','creato']), pos: Number.isFinite(c.pos) ? c.pos : 0}))}))
+  };
+}
+function nuovoProgetto(titolo, tipo, schema) {
+  return normalizza({formato: 'arcana-narrativa', schemaDati: 1, id: uid(), titolo, tipo, schema, tappe: tappeDi(schema), modificato: new Date().toISOString()});
+}
+
+/* ---------- Archivio: IndexedDB, con ripiego su localStorage ---------- */
+let db = null;
+const req = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+async function apriDb() {
+  try {
+    const r = indexedDB.open('arcana-narrativa', 3);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('progetti')) d.createObjectStore('progetti', {keyPath: 'id'});
+      if (!d.objectStoreNames.contains('copie')) d.createObjectStore('copie', {keyPath: 'n', autoIncrement: true}).createIndex('pid', 'pid');
+      if (!d.objectStoreNames.contains('file')) d.createObjectStore('file', {keyPath: 'pid'});
+    };
+    r.onblocked = () => $('#stato').textContent = 'Chiudi le altre schede di Arcana Narrativa';
+    db = await req(r);
+    db.onversionchange = () => db.close();
+  } catch (e) { console.warn('IndexedDB non disponibile', e); }
+}
+const lsLeggi = () => { try { return JSON.parse(localStorage.getItem('arcana-progetti')) || {}; } catch { return {}; } };
+async function tutti() {
+  return db ? req(db.transaction('progetti').objectStore('progetti').getAll()) : Object.values(lsLeggi());
+}
+async function scrivi(pr) {
+  if (db) {
+    const t = db.transaction('progetti', 'readwrite');
+    t.objectStore('progetti').put(pr);
+    await new Promise((ok, ko) => { t.oncomplete = ok; t.onerror = t.onabort = () => ko(t.error); });
+  } else {
+    const a = lsLeggi(); a[pr.id] = pr; localStorage.setItem('arcana-progetti', JSON.stringify(a));
+  }
+  programmaFile(pr);
+}
+async function cancella(id) {
+  if (db) await req(db.transaction('progetti', 'readwrite').objectStore('progetti').delete(id));
+  else { const a = lsLeggi(); delete a[id]; localStorage.setItem('arcana-progetti', JSON.stringify(a)); }
+}
+
+/* ---------- Stato ---------- */
+let elenco = [], P = null, vista = 'Progetto', selP = null, selS = null, timer = null;
+
+/* La scrittura in IndexedDB è asincrona e può non concludersi se la pagina si chiude.
+   In quel caso si lascia subito una copia in localStorage, che è sincrono, e la si recupera all'avvio. */
+const EMERGENZA = 'arcana-emergenza';
+let salvato = ''; // campo «modificato» dell'ultima versione sicuramente scritta
+function alChiudere() {
+  if (!P || P.modificato === salvato) return;
+  try { localStorage.setItem(EMERGENZA, JSON.stringify(P)); } catch (e) { console.warn('Copia di emergenza non riuscita', e); }
+  salva();
+}
+function togliEmergenza(id, versione) {
+  try {
+    const d = JSON.parse(localStorage.getItem(EMERGENZA));
+    if (d?.id === id && d.modificato <= versione) localStorage.removeItem(EMERGENZA);
+  } catch {}
+}
+async function recupera() {
+  try {
+    const testo = localStorage.getItem(EMERGENZA);
+    if (!testo) return;
+    const d = normalizza(JSON.parse(testo)), i = elenco.findIndex(x => x.id === d.id);
+    if (i >= 0 && d.modificato > elenco[i].modificato) { await scrivi(d); elenco[i] = d; }
+    localStorage.removeItem(EMERGENZA);
+  } catch (e) { console.warn('Recupero non riuscito', e); }
+}
+
+async function salva() {
+  clearTimeout(timer); timer = null;
+  if (!P) return;
+  const pr = P, versione = pr.modificato;
+  try { await scrivi(pr); salvato = versione; togliEmergenza(pr.id, versione); stato(); }
+  catch (e) { $('#stato').textContent = 'ERRORE di salvataggio: usa «Salva JSON»'; console.error(e); }
+}
+function tocca() {
+  P.modificato = new Date().toISOString();
+  $('#stato').textContent = 'Salvataggio…';
+  clearTimeout(timer); timer = setTimeout(salva, 400);
+}
+function stato() {
+  const b = $('#autoFile');
+  b.hidden = !fileDisponibile();
+  b.textContent = !fr ? 'Collega file' : {ok: 'File collegato', permesso: 'Riattiva file', cambiato: 'File cambiato', errore: 'File non scritto'}[fileStato] || 'File collegato';
+  b.classList.toggle('avviso-file', !!fr && fileStato !== 'ok');
+  if (!P) return $('#stato').textContent = '';
+  if (!fr) return $('#stato').textContent = P.esportato && P.esportato >= P.modificato ? 'Salvato · JSON aggiornato' : 'Salvato nel browser · JSON non aggiornato';
+  $('#stato').textContent = fileStato !== 'ok' ? 'Salvato nel browser · file NON aggiornato'
+    : fr.versione >= P.modificato ? `Salvato · file aggiornato alle ${new Date(fr.quando).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}` : 'Salvato nel browser · aggiorno il file…';
+}
+function apri(pr) {
+  P = pr; salvato = pr.modificato; selP = P.personaggi[0]?.id ?? null; selS = P.scene[0]?.id ?? null;
+  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; filtroR = ''; alRel = '';
+  try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
+  copie = []; fr = null; fileStato = '';
+  disegna(); stato(); mostraCopie(); mostraFile();
+}
+
+/* ---------- Componenti ---------- */
+const campo = (et, o, k, id = '', area = false, extra = '') => {
+  const v = (o === 'p' ? P : trova(o, id))[k];
+  const at = `data-o="${o}" data-id="${id}" data-k="${k}"`;
+  return `<label>${et}${area ? `<textarea ${at} ${extra}>${esc(v)}</textarea>` : `<input ${at} value="${esc(v)}" ${extra}>`}</label>`;
+};
+const opzioni = (voci, sel) => voci.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
+const scelta = (et, o, k, id, voci) => `<label>${et}<select data-o="${o}" data-id="${id}" data-k="${k}">${opzioni(voci, (o === 'p' ? P : trova(o, id))[k])}</select></label>`;
+const spunte = (et, o, k, id, voci) => `<fieldset><legend>${et}</legend>${voci.map(([v, t]) => `<label><input type="checkbox" data-o="${o}" data-id="${id}" data-k="${k}" value="${esc(v)}" ${trova(o, id)[k].includes(v) ? 'checked' : ''}>${esc(t)}</label>`).join('') || '<span class="mut">Nessuna voce.</span>'}</fieldset>`;
+const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni'};
+function trova(o, id) { return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
+const nomeP = p => p.nome || 'Senza nome';
+const nomeS = s => s.titolo || 'Scena senza titolo';
+const parole = t => (t.replace(/<\/?u>/g, '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+const totale = () => P.scene.reduce((n, s) => n + parole(s.testo), 0);
+const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù">↓</button>`;
+
+/* ---------- Finestre interne: confirm/prompt del browser possono essere bloccati ---------- */
+function chiedi(msg, {testo = false, annulla = true} = {}) {
+  return new Promise(ok => {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<p>${esc(msg)}</p>${testo ? '<input aria-label="Risposta">' : ''}<div class="row">${annulla ? '<button type="button" value="no">Annulla</button>' : ''}<button type="button" value="si" class="pri">OK</button></div>`;
+    const campoTesto = d.querySelector('input');
+    const chiudi = si => { d.close(); d.remove(); ok(si ? (testo ? campoTesto.value : true) : null); };
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) chiudi(b.value === 'si'); });
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === campoTesto) { e.preventDefault(); chiudi(true); } });
+    d.addEventListener('cancel', e => { e.preventDefault(); chiudi(false); });
+    document.body.append(d); d.showModal();
+  });
+}
+
+/* ---------- Personaggi presenti e punto di vista ---------- */
+// pov: '', 'onnisciente', 'esterno', 'seconda', 'altro', 'prima:ID', 'terza:ID' (nei progetti 0.1: solo ID)
+const povId = s => s.pov.startsWith('prima:') || s.pov.startsWith('terza:') ? s.pov.slice(6) : (P.personaggi.some(p => p.id === s.pov) ? s.pov : '');
+const inScena = (s, id) => povId(s) === id || s.presenti.includes(id);
+
+function cast(s) {
+  return `<fieldset><legend>Personaggi presenti</legend>${P.personaggi.map(p => `<label><input type="checkbox" data-o="sc" data-id="${s.id}" data-k="presenti" value="${p.id}" ${s.presenti.includes(p.id) ? 'checked' : ''}><span data-nome="${p.id}">${esc(nomeP(p))}</span></label>`).join('')}
+    <div class="row nuovo-pg"><input id="nuovoPg" aria-label="Nome del nuovo personaggio" placeholder="Nuovo personaggio…" autocomplete="off"><button type="button" data-a="pgVeloce">Aggiungi</button></div></fieldset>`;
+}
+function puntoDiVista(s) {
+  const scelti = P.personaggi.filter(p => s.presenti.includes(p.id) || povId(s) === p.id);
+  const gruppo = (k, et) => scelti.length ? `<optgroup label="${et}">${opzioni(scelti.map(p => [`${k}:${p.id}`, `${et}: ${nomeP(p)}`]), s.pov)}</optgroup>` : '';
+  const vecchio = P.personaggi.find(p => p.id === s.pov);
+  const altri = [...new Set(P.scene.map(x => x.povAltro).filter(Boolean))];
+  return `<label>Punto di vista<select data-o="sc" data-id="${s.id}" data-k="pov">${opzioni([['', '—'], ['onnisciente', 'Narratore onnisciente'], ['esterno', 'Narratore esterno (oggettivo)']], s.pov)}
+      ${gruppo('terza', 'Terza persona')}${gruppo('prima', 'Prima persona')}
+      ${opzioni([['seconda', 'Seconda persona'], ['altro', 'Altro…'], ...(vecchio ? [[vecchio.id, `${nomeP(vecchio)} (persona da precisare)`]] : [])], s.pov)}</select></label>
+    ${s.pov === 'altro' ? `${campo('Quale punto di vista', 'sc', 'povAltro', s.id, false, 'list="altriPov"')}<datalist id="altriPov">${altri.map(v => `<option value="${esc(v)}">`).join('')}</datalist>` : ''}
+    ${scelti.length ? '' : '<p class="mut">Per la prima o la terza persona, segna prima un personaggio presente.</p>'}`;
+}
+// ridisegna solo questi due riquadri: il testo e la posizione del cursore restano intatti
+function aggiornaCast(s) { $('#cast').innerHTML = cast(s); $('#pov').innerHTML = puntoDiVista(s); }
+function pgVeloce() {
+  const nome = $('#nuovoPg').value.trim(), s = trova('sc', selS);
+  if (!nome) return $('#nuovoPg').focus();
+  let p = P.personaggi.find(x => x.nome.trim().toLocaleLowerCase('it') === nome.toLocaleLowerCase('it'));
+  if (!p) { p = nuovoPersonaggio(nome); P.personaggi.push(p); selP ??= p.id; }
+  if (!s.presenti.includes(p.id)) s.presenti.push(p.id);
+  tocca(); aggiornaCast(s); $('#nuovoPg').focus({preventScroll: true});
+}
+const nuovoPersonaggio = (nome = '') => ({id: uid(), nome, descrizione: '', ruolo: '', desiderio: '', bisogno: '', difetto: '', arco: '', voce: '', relazioni: '', note: '', sfere: [], archetipi: []});
+
+/* ---------- Markdown: barra di formattazione e resa ---------- */
+const FORMATI = [['h1','H1','Titolo 1'],['h2','H2','Titolo 2'],['h3','H3','Titolo 3'],['g','<b>G</b>','Grassetto (Ctrl+B)'],['c','<i>C</i>','Corsivo (Ctrl+I)'],
+  ['gc','<b><i>GC</i></b>','Grassetto corsivo'],['s','<u>S</u>','Sottolineato (Ctrl+U)'],['b','<del>abc</del>','Barrato'],['e','<mark>ab</mark>','Evidenziato']];
+// la barra ha anche il pulsante dei sinonimi
+const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin title="Ctrl+Alt+S">Sinonimi e contrari</button></div><div id="sinonimi" hidden></div>`;
+
+function sostituisci(el, da, a, testo) {
+  el.focus(); el.setSelectionRange(da, a);
+  if (!document.execCommand(testo ? 'insertText' : 'delete', false, testo)) { // execCommand conserva «annulla»
+    el.setRangeText(testo, da, a, 'end'); el.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+}
+function formatta(el, f) {
+  const v = el.value; let da = el.selectionStart, a = el.selectionEnd;
+  if (f[0] === 'h') {
+    da = da ? v.lastIndexOf('\n', da - 1) + 1 : 0;
+    const fine = v.indexOf('\n', a > el.selectionStart ? a - 1 : a); a = fine < 0 ? v.length : fine;
+    const righe = v.slice(da, a).split('\n'), segno = '#'.repeat(+f[1]) + ' ';
+    const togli = righe.every(r => r.startsWith(segno));
+    const nuovo = righe.map(r => (togli ? '' : segno) + r.replace(/^#{1,6}\s+/, '')).join('\n');
+    sostituisci(el, da, a, nuovo); el.setSelectionRange(togli ? da : da + segno.length, da + nuovo.length);
+    return;
+  }
+  while (da < a && /\s/.test(v[da])) da++;
+  while (a > da && /\s/.test(v[a - 1])) a--;
+  const bit = {g: 2, c: 1, gc: 3}[f], coppia = {s: ['<u>', '</u>'], b: ['~~', '~~'], e: ['==', '==']}[f];
+  // estende la selezione ai segni che la circondano, per poterli togliere
+  if (bit) { while (v[da - 1] === '*') da--; while (v[a] === '*') a++; }
+  else if (v.slice(0, da).endsWith(coppia[0]) && v.slice(a).startsWith(coppia[1])) { da -= coppia[0].length; a += coppia[1].length; }
+  const pezzi = v.slice(da, a).split('\n');
+  let prima = 0, dopo = 0;
+  const nuovo = pezzi.map(r => {
+    if (pezzi.length > 1 && !r.trim()) return r;
+    const [, tit, resto] = r.match(/^(\s*(?:#{1,3}\s+)?)([\s\S]*?)\s*$/);
+    let t = resto, x, y;
+    if (bit) {
+      const sx = t.match(/^\**/)[0].length, dx = t.slice(sx).match(/\**$/)[0].length;
+      const n = sx === t.length ? Math.floor(sx / 2) : Math.min(sx, dx, 3);
+      t = sx === t.length ? '' : t.slice(n, t.length - n);
+      const m = bit === 3 ? (n === 3 ? 0 : 3) : n ^ bit;
+      x = y = '*'.repeat(m);
+    } else {
+      [x, y] = coppia;
+      if (t.startsWith(x) && t.endsWith(y) && t.length >= x.length + y.length) { t = t.slice(x.length, -y.length); x = y = ''; }
+    }
+    prima = x.length + tit.length; dopo = y.length;
+    return tit + x + t + y;
+  }).join('\n');
+  sostituisci(el, da, a, nuovo);
+  el.setSelectionRange(da + (pezzi.length > 1 ? 0 : prima), da + nuovo.length - (pezzi.length > 1 ? 0 : dopo));
+}
+
+// resa di un sottoinsieme di Markdown; il testo è reso innocuo (esc) prima di aggiungere i tag
+// i segni di formattazione non contano nel decidere se una virgoletta apre o chiude
+function tipografiche(t) {
+  return t.replace(/["']/g, (q, i) => {
+    const prima = t.slice(0, i).replace(/(<\/?u>|[*_~=])+$/, '').slice(-1), dopo = t.slice(i + 1).replace(/^(<\/?u>|[*_~=])+/, '')[0] || '';
+    const inizio = !prima || /[\s([{«“‘—–\-\/]/.test(prima);
+    if (q === '"') return inizio || (/['’]/.test(prima) && /[\p{L}\p{N}]/u.test(dopo)) ? '“' : '”';
+    return (inizio || prima === '"') && /\p{L}/u.test(dopo) ? '‘' : '’';
+  });
+}
+function inRiga(t) {
+  const fissi = [];
+  return esc(tipografiche(t.replace(/\\([\\*_~=#<>"'])/g, (_, c) => `\u0000${fissi.push(c) - 1}\u0000`)))
+    .replace(/&lt;u&gt;(.+?)&lt;\/u&gt;/g, '<u>$1</u>')
+    .replace(/\*\*\*(?=\S)(.*?\S)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(?=\S)(.*?\S\**)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(?=[^\s*])(.*?[^\s*])\*/g, '<em>$1</em>')
+    .replace(/(?<![\p{L}\p{N}])__(?=\S)(.*?\S)__(?![\p{L}\p{N}])/gu, '<strong>$1</strong>')
+    .replace(/(?<![\p{L}\p{N}])_(?=\S)(.*?\S)_(?![\p{L}\p{N}])/gu, '<em>$1</em>')
+    .replace(/~~(?=\S)(.*?\S)~~/g, '<del>$1</del>')
+    .replace(/==(?=\S)(.*?\S)==/g, '<mark>$1</mark>')
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => esc(fissi[i]));
+}
+// ogni riga è un capoverso, come si scrive di solito in narrativa
+const resa = t => t.split('\n').map((r, i) => {
+  if (!r.trim()) return '';
+  if (/^\s*(\*\s*){3,}$|^\s*(-\s*){3,}$/.test(r)) return `<p class="stacco" data-r="${i}">* * *</p>`;
+  const h = r.match(/^(#{1,3})\s+(.*)$/);
+  return h ? `<h4 class="h${h[1].length}" data-r="${i}">${inRiga(h[2])}</h4>` : `<p data-r="${i}">${inRiga(r)}</p>`;
+}).join('');
+const paginaResa = x => `<div class="resa" data-s="${x.id}">${resa(x.testo) || '<p class="mut">Scena senza testo.</p>'}</div>`;
+
+/* ---------- Carattere di lettura ---------- */
+const CARATTERI = ['Literata', 'Lora', 'Merriweather', 'EB Garamond', 'Georgia', 'Atkinson Hyperlegible', 'Lexend', 'Andika'];
+let carattere = 'Literata';
+try { const c = localStorage.getItem('arcana-carattere'); if (CARATTERI.includes(c)) carattere = c; } catch {}
+const usaCarattere = c => document.documentElement.style.setProperty('--lettura', `'${c}'`);
+usaCarattere(carattere);
+
+let corpo = 13; // punti tipografici
+const usaCorpo = n => {
+  corpo = Math.min(28, Math.max(9, n));
+  document.documentElement.style.setProperty('--corpo', corpo + 'pt');
+};
+try { usaCorpo(+localStorage.getItem('arcana-corpo') || corpo); } catch { usaCorpo(corpo); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-corpo]');
+  if (!b) return;
+  usaCorpo(corpo + +b.dataset.corpo);
+  misura();
+  try { localStorage.setItem('arcana-corpo', corpo); } catch {}
+});
+
+const PER_RIGA = 74;
+const CAMPIONE = 'La mattina Ettore si alzava presto, metteva l’acqua sul fuoco e guardava la fotografia sul mobile dell’ingresso; il fornaio gli teneva da parte il pane senza che lui lo chiedesse.';
+const penna = document.createElement('canvas').getContext('2d');
+function larghezzaRiga(font) {
+  penna.font = font;
+  return Math.floor(penna.measureText(CAMPIONE).width / CAMPIONE.length * PER_RIGA);
+}
+async function misura() {
+  const font = `${corpo}pt "${carattere}"`;
+  try { await document.fonts.load(font); } catch {}
+  const radice = document.documentElement.style;
+  radice.setProperty('--colonna', larghezzaRiga(`${font}, Georgia, serif`) + 'px');
+  radice.setProperty('--colonna-scene', larghezzaRiga('16px system-ui, sans-serif') + 'px');
+}
+misura();
+
+/* ---------- Copie automatiche (IndexedDB) ---------- */
+const OGNI = 10 * 60 * 1000, MASSIMO = 36;
+let copie = []; // copie del progetto aperto, dalla più recente
+const leggiCopie = async pid => db ? (await req(db.transaction('copie').objectStore('copie').index('pid').getAll(pid))).sort((a, b) => b.n - a.n) : [];
+const archivio = () => db.transaction('copie', 'readwrite').objectStore('copie');
+async function copia(pr) {
+  if (!db) return;
+  const vecchie = await leggiCopie(pr.id);
+  if (vecchie[0]?.dati.modificato === pr.modificato) return; // niente di nuovo
+  await req(archivio().add({pid: pr.id, quando: new Date().toISOString(), dati: structuredClone(pr)}));
+  for (const c of vecchie.slice(MASSIMO - 1)) await req(archivio().delete(c.n));
+}
+const elencoCopie = () => !db ? '<p class="mut">Non disponibili in questo browser.</p>' : copie.map(c => `<div class="row" style="margin-top:6px"><span>${new Date(c.quando).toLocaleString('it-IT')}</span><span class="mut">${c.dati.scene.length} scene · ${c.dati.scene.reduce((n, x) => n + parole(x.testo), 0)} parole</span><button data-a="ripristina" data-id="${c.n}">Ripristina</button></div>`).join('') || '<p class="mut">Ancora nessuna copia.</p>';
+async function mostraCopie() {
+  if (!P) return;
+  copie = await leggiCopie(P.id);
+  if ($('#copie')) $('#copie').innerHTML = elencoCopie();
+}
+async function giroCopie() {
+  try { await salva(); for (const pr of elenco) await copia(pr); await mostraCopie(); }
+  catch (e) { console.warn('Copia automatica non riuscita', e); $('#stato').textContent = 'Copia automatica non riuscita: usa «Salva JSON»'; }
+}
+
+/* ---------- Salvataggio automatico su file (File System Access: Chrome e derivati) ----------
+   Un file per progetto. Se il file cambia fuori dall'app (cartella sincronizzata, altro dispositivo)
+   non viene sovrascritto: decide l'utente. */
+let fr = null, fileStato = '', fileTimer = new Map(), fileCoda = Promise.resolve(); // fr: {pid, handle, visto, versione, quando}
+const fileDisponibile = () => !!db && 'showSaveFilePicker' in window;
+const fileArchivio = modo => db.transaction('file', modo).objectStore('file');
+const leggiFile = pid => req(fileArchivio('readonly').get(pid));
+const PERMESSO = {mode: 'readwrite'};
+function segnaFile(rec, esito) {
+  if (rec.pid !== P?.id) return;
+  fr = rec; fileStato = esito;
+  if (!timer) stato();
+}
+function programmaFile(pr) {
+  if (!fileDisponibile()) return;
+  clearTimeout(fileTimer.get(pr.id));
+  fileTimer.set(pr.id, setTimeout(() => accodaFile(pr), 1500));
+}
+const accodaFile = pr => fileCoda = fileCoda.then(() => scriviFile(pr)).catch(e => console.warn('File', e));
+// il file è ancora come l'abbiamo lasciato?
+async function fileEstraneo(rec, f) {
+  if (rec.visto === undefined || f.lastModified === rec.visto) return false;
+  try { return JSON.parse(await f.text()).modificato !== rec.versione; } catch { return true; }
+}
+async function scriviFile(pr) {
+  const rec = await leggiFile(pr.id);
+  if (!rec) return;
+  try {
+    if (await rec.handle.queryPermission(PERMESSO) !== 'granted') return segnaFile(rec, 'permesso');
+    if (await fileEstraneo(rec, await rec.handle.getFile())) return segnaFile(rec, 'cambiato');
+    if (rec.versione !== pr.modificato) {
+      const versione = pr.modificato, testo = JSON.stringify(pr, null, 2);
+      const w = await rec.handle.createWritable();
+      await w.write(testo); await w.close();
+      Object.assign(rec, {versione, quando: Date.now(), visto: (await rec.handle.getFile()).lastModified});
+      await req(fileArchivio('readwrite').put(rec));
+    }
+    segnaFile(rec, 'ok');
+  } catch (e) { console.warn('Scrittura su file non riuscita', e); segnaFile(rec, 'errore'); }
+}
+async function mostraFile() {
+  if (!fileDisponibile()) return;
+  const pr = P, rec = await leggiFile(pr.id);
+  if (!rec || pr !== P) return;
+  fr = rec; await accodaFile(pr);
+}
+const scollega = async pid => { if (db) await req(fileArchivio('readwrite').delete(pid)); if (P?.id === pid) { fr = null; fileStato = ''; } };
+function scegliAzione(msg, scelte) {
+  return new Promise(ok => {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<p>${esc(msg)}</p><div class="row">${scelte.map(([v, t]) => `<button type="button" value="${v}">${t}</button>`).join('')}<button type="button" value="" class="pri">Annulla</button></div>`;
+    const chiudi = v => { d.close(); d.remove(); ok(v); };
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) chiudi(b.value); });
+    d.addEventListener('cancel', e => { e.preventDefault(); chiudi(''); });
+    document.body.append(d); d.showModal();
+  });
+}
+async function collegaFile() {
+  let handle;
+  try {
+    handle = await showSaveFilePicker({suggestedName: nomeFile() + '.arcana.json', types: [{description: 'Progetto Arcana Narrativa', accept: {'application/json': ['.json']}}]});
+  } catch (e) {
+    if (e.name !== 'AbortError') await chiedi('Qui non è possibile scegliere un file. Apri l’app direttamente in Chrome, non in un’anteprima dentro un’altra pagina.', {annulla: false});
+    return;
+  }
+  const pr = P, f = await handle.getFile(), rec = {pid: pr.id, handle};
+  if (f.size) {
+    let d = null; try { d = normalizza(JSON.parse(await f.text())); } catch {}
+    if (d?.id !== pr.id) {
+      if (!await chiedi(d ? `Il file contiene un altro progetto («${d.titolo || 'Senza titolo'}»). Sovrascriverlo?` : 'Il file non è vuoto e non è un progetto di Arcana Narrativa. Sovrascriverlo?')) return;
+    } else if (d.modificato > pr.modificato) Object.assign(rec, {visto: 0, versione: ''}); // più recente del browser: si chiede
+  }
+  await req(fileArchivio('readwrite').put(rec));
+  fr = rec; await accodaFile(pr);
+  if (fileStato === 'cambiato') await risolviFile();
+}
+async function risolviFile() {
+  const rec = fr, pr = P;
+  const scelta = await scegliAzione('Il file collegato è stato modificato fuori da questa finestra. Quale versione vuoi tenere?', [['carica', 'Quella del file'], ['scrivi', 'Quella del browser']]);
+  if (!scelta) return;
+  if (scelta === 'scrivi') {
+    Object.assign(rec, {visto: undefined, versione: ''});
+    await req(fileArchivio('readwrite').put(rec));
+    return accodaFile(pr);
+  }
+  try {
+    const f = await rec.handle.getFile(), n = normalizza(JSON.parse(await f.text()));
+    if (n.id !== pr.id) throw new Error('contiene un altro progetto.');
+    await salva(); await copia(pr); // la versione del browser resta tra le copie automatiche
+    Object.assign(rec, {visto: f.lastModified, versione: n.modificato, quando: f.lastModified});
+    await req(fileArchivio('readwrite').put(rec));
+    await scrivi(n);
+    elenco = elenco.map(x => x.id === n.id ? n : x);
+    apri(n);
+  } catch (e) { await chiedi('Impossibile leggere il file: ' + e.message, {annulla: false}); }
+}
+async function premiFile() {
+  if (!fr) return collegaFile();
+  if (fileStato === 'permesso') {
+    // la richiesta di permesso deve partire direttamente dal clic
+    if (await fr.handle.requestPermission(PERMESSO) === 'granted') { await accodaFile(P); if (fileStato === 'cambiato') await risolviFile(); }
+    return;
+  }
+  if (fileStato === 'cambiato') return risolviFile();
+  const scelta = await scegliAzione(`File collegato: ${fr.handle.name}${fileStato === 'errore' ? '\nL’ultima scrittura non è riuscita: il file potrebbe essere stato spostato o eliminato.' : ''}`, [['riprova', 'Aggiorna ora'], ['scollega', 'Scollega']]);
+  if (scelta === 'scollega') { await scollega(P.id); stato(); }
+  if (scelta === 'riprova') await accodaFile(P);
+}
+
+/* ---------- Commenti in Lettura ----------
+   L'ancora è il testo reso (citazione, contesto, posizione): regge alle modifiche altrove nella scena. */
+let bozza = null; // commento in scrittura: {pid, sid, id, testo, ...ancora}
+function trovaAncora(t, c) {
+  let meglio = -1, voto = -Infinity;
+  for (let i = t.indexOf(c.cit); c.cit && i >= 0; i = t.indexOf(c.cit, i + 1)) {
+    const v = (t.slice(0, i).endsWith(c.prima) ? 1e7 : 0) + (t.startsWith(c.dopo, i + c.cit.length) ? 1e7 : 0) - Math.abs(i - c.pos);
+    if (v > voto) { voto = v; meglio = i; }
+  }
+  return meglio;
+}
+function segna(pag, da, a, id) {
+  const w = document.createTreeWalker(pag, NodeFilter.SHOW_TEXT), nodi = [];
+  for (let n, inizio = 0; (n = w.nextNode()); inizio += n.length) nodi.push([n, inizio, n.length]);
+  for (const [n, inizio, lung] of nodi) {
+    const x = Math.max(da - inizio, 0), y = Math.min(a - inizio, lung);
+    if (x >= y) continue;
+    const r = document.createRange(), m = document.createElement('span');
+    r.setStart(n, x); r.setEnd(n, y); m.className = 'commentato'; m.dataset.c = id; r.surroundContents(m);
+  }
+}
+const modulo = () => `<textarea id="testoCommento" aria-label="Testo del commento" placeholder="Commento…">${esc(bozza.testo)}</textarea>
+  <div class="row"><button type="button" class="pri" data-cm="salva">Salva</button><button type="button" data-cm="annulla">Annulla</button></div>`;
+function scheda(c, sid, perso) {
+  const corpoScheda = bozza?.id === c.id ? modulo() : `<p>${esc(c.testo)}</p><div class="row"><button type="button" data-cm="modifica">Modifica</button><button type="button" data-cm="elimina">Elimina</button></div>`;
+  return `<div class="nota" data-c="${c.id}" data-s="${sid}"><q>${esc(c.mostra || c.cit)}</q>${perso ? '<div class="avviso">Il testo commentato è cambiato.</div>' : ''}${corpoScheda}</div>`;
+}
+function decora() {
+  const margine = $('.margine');
+  if (!margine) return;
+  if (bozza && bozza.pid !== P.id) bozza = null;
+  let html = '';
+  document.querySelectorAll('.resa[data-s]').forEach(pag => {
+    const x = trova('sc', pag.dataset.s);
+    const voci = [...x.commenti, ...(bozza?.sid === x.id && !x.commenti.some(c => c.id === bozza.id) ? [bozza] : [])];
+    voci.map(c => ({c, i: trovaAncora(pag.textContent, c)})).sort((a, b) => (a.i < 0 ? 1e9 : a.i) - (b.i < 0 ? 1e9 : b.i)).forEach(({c, i}) => {
+      if (i >= 0) segna(pag, i, i + c.cit.length, c.id);
+      html += scheda(c, x.id, i < 0);
+    });
+  });
+  margine.innerHTML = html || '<p class="mut suggerimento">Per commentare, seleziona un passo del testo.</p>';
+  guardia.disconnect(); guardia.observe($('.libro'));
+  disponi();
+}
+// allinea ogni nota al passo commentato, senza sovrapposizioni
+function disponi() {
+  const margine = $('.margine');
+  if (!margine) return;
+  const affiancato = matchMedia('(min-width:1040px)').matches, alto = margine.getBoundingClientRect().top;
+  let fine = 0;
+  margine.querySelectorAll('.nota').forEach(n => {
+    if (!affiancato) { n.style.top = ''; return; }
+    const segno = $(`.commentato[data-c="${n.dataset.c}"]`) || $(`.resa[data-s="${n.dataset.s}"]`);
+    const top = Math.max(segno.getBoundingClientRect().top - alto, fine);
+    n.style.top = top + 'px'; fine = top + n.offsetHeight + 8;
+  });
+  margine.style.minHeight = affiancato ? fine + 'px' : '';
+}
+const guardia = new ResizeObserver(() => disponi());
+addEventListener('resize', () => disponi());
+document.fonts.addEventListener('loadingdone', () => disponi());
+
+function selezione() {
+  const sel = getSelection();
+  if (vista !== 'Lettura' || !sel.rangeCount || sel.isCollapsed) return null;
+  const r = sel.getRangeAt(0), pag = r.startContainer.parentElement?.closest('.resa[data-s]');
+  if (!pag || !pag.contains(r.endContainer)) return null; // un commento sta dentro una sola scena
+  const prima = document.createRange(); prima.selectNodeContents(pag); prima.setEnd(r.startContainer, r.startOffset);
+  const tutto = pag.textContent;
+  let da = prima.toString().length, a = da + r.toString().length;
+  while (da < a && /\s/.test(tutto[da])) da++;
+  while (a > da && /\s/.test(tutto[a - 1])) a--;
+  if (da === a) return null;
+  return {r, ancora: {sid: pag.dataset.s, cit: tutto.slice(da, a), mostra: sel.toString().trim(), pos: da, prima: tutto.slice(Math.max(0, da - 30), da), dopo: tutto.slice(a, a + 30)}};
+}
+const fumetto = Object.assign(document.createElement('button'), {type: 'button', id: 'fumetto', hidden: true, textContent: 'Commenta', title: 'Ctrl+Alt+M'});
+document.body.append(fumetto);
+document.addEventListener('selectionchange', () => {
+  const x = selezione();
+  fumetto.hidden = !x;
+  if (!x) return;
+  const q = [...x.r.getClientRects()].at(-1);
+  fumetto.style.left = Math.max(8, Math.min(q.right + scrollX - 40, document.documentElement.clientWidth - 110)) + 'px';
+  fumetto.style.top = q.bottom + scrollY + 6 + 'px';
+});
+function scriviBozza(nuova) {
+  bozza = nuova; disegna();
+  const t = $('#testoCommento');
+  t?.focus({preventScroll: true}); t?.closest('.nota').scrollIntoView({block: 'nearest'});
+}
+function commenta() {
+  const x = selezione();
+  if (!x) return;
+  getSelection().removeAllRanges();
+  scriviBozza({pid: P.id, id: uid(), testo: '', creato: new Date().toISOString(), ...x.ancora});
+}
+function salvaCommento() {
+  if (!bozza.testo.trim()) return $('#testoCommento').focus();
+  const x = trova('sc', bozza.sid), {pid, sid, ...c} = bozza, i = x.commenti.findIndex(v => v.id === c.id);
+  if (i < 0) x.commenti.push(c); else x.commenti[i] = c;
+  bozza = null; tocca(); disegna();
+}
+const evidenzia = id => document.querySelectorAll('[data-c]').forEach(e => e.classList.toggle('attivo', e.dataset.c === id));
+fumetto.addEventListener('mousedown', e => e.preventDefault()); // la selezione resta
+fumetto.addEventListener('click', commenta);
+document.addEventListener('input', e => { if (e.target.id === 'testoCommento') { bozza.testo = e.target.value; disponi(); } });
+document.addEventListener('keydown', e => {
+  if (vista !== 'Lettura') return;
+  if (e.ctrlKey && e.altKey && e.code === 'KeyM') { e.preventDefault(); commenta(); }
+  if (e.target.id === 'testoCommento') {
+    if (e.key === 'Escape') { bozza = null; disegna(); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); salvaCommento(); }
+  }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cm]'), elem = e.target.closest('.nota, .commentato');
+  if (!b) {
+    if (!elem || e.target.closest('textarea')) return;
+    const id = elem.dataset.c;
+    evidenzia(id);
+    $(elem.matches('.nota') ? `.commentato[data-c="${id}"]` : `.nota[data-c="${id}"]`)?.scrollIntoView({block: 'nearest'});
+    return;
+  }
+  const n = b.closest('.nota'), x = trova('sc', n.dataset.s), c = x.commenti.find(v => v.id === n.dataset.c);
+  if (b.dataset.cm === 'salva') salvaCommento();
+  if (b.dataset.cm === 'annulla') { bozza = null; disegna(); }
+  if (b.dataset.cm === 'modifica') scriviBozza({pid: P.id, sid: x.id, ...c});
+  if (b.dataset.cm === 'elimina' && await chiedi('Eliminare il commento?')) {
+    x.commenti = x.commenti.filter(v => v !== c); tocca(); disegna();
+  }
+});
+
+/* ---------- Sinonimi ---------- */
+let dizionario = null, contrari = null, sin = null; // sin: parola selezionata nel testo {sid, da, a, parola}
+async function righeCompresse(sel) {
+  const byte = Uint8Array.from(atob($(sel).textContent), c => c.charCodeAt(0));
+  return (await new Response(new Blob([byte]).stream().pipeThrough(new DecompressionStream('gzip'))).text()).split('\n');
+}
+async function caricaDizionario() {
+  if (dizionario) return;
+  const righe = await righeCompresse('#thes');
+  const d = new Map();
+  for (let i = 1; i < righe.length; i++) {
+    const [parola, n] = righe[i].split('|');
+    if (!/^\d+\s*$/.test(n || '')) continue;
+    d.set(parola.toLowerCase(), righe.slice(i + 1, i + 1 + +n).map(r => { const [senso, ...voci] = r.trim().split('|'); return {senso, voci}; }));
+    i += +n;
+  }
+  contrari = new Map((await righeCompresse('#contr')).map(r => { const [parola, tipi, ...voci] = r.split('\t'); return [parola, {tipi, voci}]; }));
+  dizionario = d;
+}
+// risale da plurali e forme verbali regolari alla voce del dizionario; le forme irregolari restano escluse
+const DESINENZE_VERBO = {
+  are: 'o i a iamo ate ano avo avi ava avamo avate avano ai asti ò ammo aste arono ato ata ati ate ando erò erai erà eremo erete eranno erei erebbe erebbero assi asse assero ino',
+  ere: 'o i e iamo ete ono evo evi eva evamo evate evano ei esti é emmo este erono ette ettero uto uta uti ute endo erò erai erà eremo erete eranno erei erebbe erebbero essi esse essero a ano',
+  ire: 'o i e iamo ite ono isco isci isce iscono ivo ivi iva ivamo ivate ivano ii isti ì immo iste irono ito ita iti ite endo irò irai irà iremo irete iranno irei irebbe irebbero issi isse issero a ano'
+};
+const NOMINALI = [['chi','co'],['che','ca'],['ghi','go'],['ghe','ga'],['ci','cia'],['gi','gia'],['chi','chio'],['i','o'],['i','e'],['i','io'],['e','a'],['a','o']];
+function formeBase(parola) {
+  const w = parola.toLowerCase(), trovate = new Map();
+  const prova = (l, verbo) => {
+    if (trovate.has(l)) return;
+    const sensi = dizionario.get(l)?.filter(v => verbo === null || /^\(v/.test(v.senso) === verbo) || [];
+    const c = contrari.get(l), opposti = c && (verbo === null || c.tipi.includes(verbo ? 'v' : 'n')) ? c.voci : [];
+    if (sensi.length || opposti.length) trovate.set(l, {sensi, opposti});
+  };
+  prova(w, null);
+  const senzaPronome = w.replace(/(?<=(ar|er|ir|ando|endo))(glielo|gliela|lo|la|li|le|mi|ti|si|ci|vi|ne|gli)$/, '');
+  if (senzaPronome !== w) prova(senzaPronome.endsWith('r') ? senzaPronome + 'e' : senzaPronome, true);
+  for (const [fine, base] of NOMINALI) if (w.endsWith(fine) && w.length > fine.length + 1) prova(w.slice(0, -fine.length) + base, false);
+  for (const [coniugazione, elenco] of Object.entries(DESINENZE_VERBO))
+    for (const fine of elenco.split(' ')) if (w.endsWith(fine) && w.length > fine.length + 1) prova(w.slice(0, -fine.length) + coniugazione, true);
+  return [...trovate].slice(0, 4);
+}
+function parolaNelTesto(el) {
+  let da = el.selectionStart, a = el.selectionEnd;
+  const v = el.value, lettera = /[\p{L}]/u;
+  if (da === a) { while (da > 0 && lettera.test(v[da - 1])) da--; while (a < v.length && lettera.test(v[a])) a++; }
+  const scelta = v.slice(da, a), m = scelta.match(/^([^\p{L}]*(?:\p{L}+['’](?=\p{L}))?)([\s\S]*?)[^\p{L}]*$/u);
+  return {da: da + m[1].length, a: da + m[1].length + m[2].length, parola: m[2]};
+}
+async function mostraSinonimi(cercata) {
+  const riquadro = $('#sinonimi'), el = $('textarea[data-k=testo]');
+  if (!riquadro || !el) return;
+  if (cercata === undefined) { sin = {sid: el.dataset.id, ...parolaNelTesto(el)}; cercata = sin.parola; }
+  riquadro.hidden = false;
+  riquadro.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input id="cercaSin" aria-label="Parola da cercare" placeholder="Parola in forma base…" value="${esc(cercata)}"><button type="button" data-cerca>Cerca</button><button type="button" data-chiudi aria-label="Chiudi i sinonimi">×</button></div><div id="esitoSin" role="status">Caricamento…</div>`;
+  if (!cercata) $('#cercaSin').focus();
+  try {
+    await caricaDizionario();
+    const trovate = formeBase(cercata.trim());
+    const esito = $('#esitoSin');
+    if (!esito) return;
+    esito.innerHTML = !cercata ? '' : trovate.map(([lemma, {sensi, opposti}]) => `<h3>${esc(lemma)}</h3>${lemma !== cercata.toLowerCase() ? '<p class="mut">Forma base: adatta a mano la voce scelta (genere, numero, tempo).</p>' : ''}${sensi.map(v => `<div class="row senso"><span class="mut">${esc(v.senso)}</span>${v.voci.map(x => `<button type="button" data-voce="${esc(x.replace(/\s*\([^)]*\)/g, ''))}">${esc(x)}</button>`).join('')}</div>`).join('')}${opposti.length ? `<div class="row senso"><span class="mut">Contrari (significati non distinti)</span>${opposti.map(x => `<button type="button" data-voce="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}`).join('')
+      || '<p class="mut">Nessuna voce. Prova con la forma base (infinito o singolare).</p>';
+    if (trovate.some(([, t]) => t.opposti.length)) esito.insertAdjacentHTML('beforeend', '<p class="mut">Contrari: <a href="https://it.wiktionary.org" target="_blank" rel="noopener">Wikizionario</a> (CC BY-SA 4.0), estratti con wiktextract.</p>');
+  } catch (e) { console.warn(e); $('#esitoSin').textContent = 'Il dizionario non si carica in questo browser.'; }
+}
+function inserisciSinonimo(voce) {
+  const el = $('textarea[data-k=testo]');
+  // senza una parola di partenza, la voce va al posto del cursore
+  if (!sin || sin.sid !== el.dataset.id || el.value.slice(sin.da, sin.a) !== sin.parola) sin = {sid: el.dataset.id, ...parolaNelTesto(el)};
+  if (/^\p{Lu}/u.test(sin.parola)) voce = voce[0].toUpperCase() + voce.slice(1);
+  const da = sin.da;
+  sostituisci(el, da, sin.a, voce);
+  sin = {sid: el.dataset.id, da, a: da + voce.length, parola: voce};
+  el.setSelectionRange(da, sin.a);
+}
+document.addEventListener('mousedown', e => { if (e.target.closest('[data-sin], [data-voce]')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-sin]')) mostraSinonimi();
+  if (e.target.closest('[data-chiudi]')) $('#sinonimi').hidden = true;
+  if (e.target.closest('[data-cerca]')) mostraSinonimi($('#cercaSin').value);
+  const v = e.target.closest('[data-voce]');
+  if (v) inserisciSinonimo(v.dataset.voce);
+});
+document.addEventListener('keydown', e => {
+  if (vista !== 'Scene') return;
+  if (e.ctrlKey && e.altKey && e.code === 'KeyS') { e.preventDefault(); mostraSinonimi(); }
+  if (e.key === 'Enter' && e.target.id === 'cercaSin') { e.preventDefault(); mostraSinonimi(e.target.value); }
+  if (e.key === 'Escape' && $('#sinonimi')) $('#sinonimi').hidden = true;
+});
+
+/* ---------- Viste ---------- */
+/* ---------- Luoghi, oggetti, relazioni ---------- */
+let selL = null, selO = null, filtroR = '', alRel = ''; // alRel: situazione dopo quella relazione ('' = l'ultima)
+const TIPI_LUOGO = ['Continente','Paese','Regione','Città','Quartiere','Edificio','Piano','Stanza','Mobile','Contenitore','Scomparto','Ambiente naturale','Veicolo'];
+const nomeDi = x => x?.nome || 'Senza nome';
+const luogoDi = id => P.luoghi.find(l => l.id === id);
+function percorso(id) {
+  const out = [];
+  for (let l = luogoDi(id); l; l = luogoDi(l.dentro)) out.unshift(nomeDi(l));
+  return out.join(' › ');
+}
+function dentroDi(id, contenitore) {
+  for (let l = luogoDi(id); l; l = luogoDi(l.dentro)) if (l.id === contenitore) return true;
+  return false;
+}
+// luoghi in ordine gerarchico: [luogo, profondità]
+const albero = (su = '', liv = 0) => P.luoghi.filter(l => (luogoDi(l.dentro) ? l.dentro : '') === su).flatMap(l => [[l, liv], ...albero(l.id, liv + 1)]);
+// relazioni predefinite: [nome, tipi ammessi per il soggetto, tipi ammessi per il complemento]; p personaggio, o oggetto, l luogo
+const RELAZIONI = [
+  ['Parentela', ['coniuge di','partner di','ex di','genitore di','figlio/a di','fratello o sorella di','nonno/a di','nipote (di nonno/a) di','zio/a di','nipote (di zio/a) di','cugino/a di','parente di'].map(n => [n, 'p', 'p'])],
+  ['Rapporti fra personaggi', ['amico/a di','nemico/a di','innamorato/a di','rivale di','alleato/a di','collega di','capo di','maestro/a di','allievo/a di','sospetta di','non si fida di','ricatta','protegge','ha ucciso'].map(n => [n, 'p', 'p'])],
+  ['Azioni e conoscenza', [['conosce','p','plo'],['cerca','p','plo'],['segue','p','p'],['possiede','p','ol'],['porta con sé','p','o'],['usa','p','o'],['ha rubato','p','o'],['ha creato','p','o'],['ha distrutto','p','ol']]],
+  ['Posizione', [['si trova in','po','l'],['si nasconde in','p','l'],['è nascosto in','o','lo'],['si trova dentro','o','o'],['contiene','lo','o'],['ospita','l','p']]],
+  ['Personaggi e luoghi', [['abita in','p','l'],['lavora in','p','l'],['è nato/a in','p','l'],['è diretto/a a','p','l'],['è morto/a in','p','l']]],
+  ['Oggetti e luoghi', [['appartiene a','ol','p'],['è stato creato da','o','p'],['è destinato a','o','p'],['raffigura','o','plo'],['proviene da','o','l'],['apre','o','ol'],['fa parte di','o','o'],['è collegato a','o','o']]],
+  ['Fra luoghi', [['comunica con','l','l'],['confina con','l','l'],['è vicino a','l','l'],['si vede da','l','l']]]
+];
+const DEF_REL = new Map(RELAZIONI.flatMap(([, v]) => v.map(([n, da, a]) => [n, {da, a}])));
+const GENERI = [['p','personaggi','Personaggi','personaggio'],['l','luoghi','Luoghi','luogo'],['o','oggetti','Oggetti','oggetto']];
+const tuttiE = () => GENERI.flatMap(([g, coll]) => P[coll].map(x => ({g, x})));
+const entita = id => tuttiE().find(e => e.x.id === id);
+const nomeE = id => entita(id) ? nomeDi(entita(id).x) : '…';
+const frase = r => `${nomeE(r.a)} ${r.rel || '…'} ${nomeE(r.b)}`;
+function titoloR(r) {
+  const i = P.scene.findIndex(x => x.id === r.scena);
+  return `${P.relazioni.indexOf(r) + 1}. ${frase(r)}${i < 0 ? '' : ` (scena ${i + 1})`}`;
+}
+// ultima posizione nota, secondo l'ordine dell'elenco: in un luogo, oppure insieme a chi o a che cosa porta o contiene
+function posizioni(fino = '') {
+  const pos = new Map();
+  const metti = (chi, dove) => {
+    const e = entita(dove), c = entita(chi);
+    if (!e || !c || c.g === 'l') return;
+    pos.set(chi, e.g === 'l' ? {luogo: dove} : {con: dove});
+  };
+  for (const r of P.relazioni) {
+    if (['si trova in','si nasconde in','è nascosto in','si trova dentro','è morto/a in'].includes(r.rel)) metti(r.a, r.b);
+    if (['contiene','ospita','porta con sé'].includes(r.rel)) metti(r.b, r.a);
+    if (r.id === fino) break;
+  }
+  return pos;
+}
+// risale la catena «con …» fino al luogo
+function dove(pos, id) {
+  const catena = [], visti = new Set([id]);
+  let q = pos.get(id);
+  while (q?.con && !visti.has(q.con)) { visti.add(q.con); catena.push(q.con); q = pos.get(q.con); }
+  return {luogo: q?.luogo || '', con: catena[0] || ''};
+}
+function testoDove(pos, id) {
+  const d = dove(pos, id), luogo = d.luogo ? percorso(d.luogo) : '';
+  if (d.con) return `con ${nomeE(d.con)}${luogo ? ` (${luogo})` : ''}`;
+  return luogo;
+}
+const linkR = elenco => elenco.map(r => `<button type="button" data-a="apriRel" data-id="${r.id}">${esc(titoloR(r))}</button>`).join('');
+function legami(id, posizione = true) {
+  if (!P.estese) return '';
+  const mie = P.relazioni.filter(r => r.a === id || r.b === id), ora = posizione ? testoDove(posizioni(), id) : '';
+  return `<h3>Relazioni</h3>${posizione ? `<p>${ora ? `Ultima posizione: <b>${esc(ora)}</b>` : '<span class="mut">Nessuna posizione registrata.</span>'}</p>` : ''}<div class="list">${linkR(mie)}</div><button type="button" data-a="relDi" data-id="${id}">+ Relazione</button>`;
+}
+const veloce = (id, a, nome) => `<div class="row nuovo-pg"><input id="${id}" aria-label="${nome}" placeholder="${nome}…" autocomplete="off"><button type="button" data-a="${a}">Aggiungi</button></div>`;
+function elencoE(voci, sel, azione, nuovo, et) {
+  return `<div class="list">${voci.map(([x, liv]) => `<button data-a="${azione}" data-id="${x.id}" class="${x.id === sel ? 'on' : ''}" style="padding-left:${10 + liv * 14}px">${esc(nomeDi(x))}</button>`).join('')}<button data-a="${nuovo}" class="agg">+ ${et}</button></div>`;
+}
+function vistaLuoghi() {
+  const l = luogoDi(selL);
+  let dettaglio = '<p class="mut">Un luogo può contenerne altri: continente, paese, città, casa, studio, scrivania, cassetto. Parti dal livello che ti serve.</p>';
+  if (l) {
+    const sopra = albero().filter(([x]) => !dentroDi(x.id, l.id));
+    const pos = posizioni(), qui = [...pos.keys()].map(id => [entita(id).x, dove(pos, id)]).filter(([, d]) => d.luogo && dentroDi(d.luogo, l.id));
+    dettaglio = `<div class="card">${l.dentro ? `<p class="mut">${esc(percorso(l.id))}</p>` : ''}
+      ${campo('Nome', 'lu', 'nome', l.id)}
+      <div class="g2">${campo('Tipo', 'lu', 'tipo', l.id, false, 'list="tipiLuogo"')}${scelta('Si trova dentro', 'lu', 'dentro', l.id, [['', '—'], ...sopra.map(([x, liv]) => [x.id, '· '.repeat(liv) + nomeDi(x)])])}</div>
+      <datalist id="tipiLuogo">${TIPI_LUOGO.map(t => `<option value="${t}">`).join('')}</datalist>
+      ${campo('Descrizione (disposizione, accessi, atmosfera)', 'lu', 'descrizione', l.id, true)}${campo('Note', 'lu', 'note', l.id, true)}
+      <h3>Chi e che cosa si trova qui ora</h3>${qui.length ? `<ul>${qui.map(([x, d]) => `<li>${esc(nomeDi(x))}${d.luogo === l.id ? '' : ` <span class="mut">(${esc(percorso(d.luogo))})</span>`}</li>`).join('')}</ul>` : '<p class="mut">Nessuno e niente.</p>'}
+      ${legami(l.id, false)}
+      <div class="row" style="margin-top:12px"><button data-a="aggiungiDentro" data-id="${l.id}">+ Luogo al suo interno</button><button data-a="togli" data-o="lu" data-id="${l.id}">Elimina luogo</button></div></div>`;
+  }
+  return `<div class="cols">${elencoE(albero(), selL, 'selL', 'aggiungiL', 'Aggiungi luogo')}<div>${dettaglio}</div></div>`;
+}
+function vistaOggetti() {
+  const x = P.oggetti.find(o => o.id === selO);
+  const dettaglio = !x ? '<p class="mut">Aggiungi un oggetto per compilarne la scheda. La posizione si ricava dalle Relazioni.</p>' : `<div class="card">
+    ${campo('Nome', 'og', 'nome', x.id)}${campo('Descrizione', 'og', 'descrizione', x.id, true)}
+    ${campo('Importanza nella storia', 'og', 'importanza', x.id, true)}${campo('Note', 'og', 'note', x.id, true)}
+    ${legami(x.id)}<div class="row" style="margin-top:12px"><button data-a="togli" data-o="og" data-id="${x.id}">Elimina oggetto</button></div></div>`;
+  return `<div class="cols">${elencoE(P.oggetti.map(o => [o, 0]), selO, 'selO', 'aggiungiO', 'Aggiungi oggetto')}<div>${dettaglio}</div></div>`;
+}
+const opzioniE = (generi, sel, escluso) => `<option value="">—</option>` + GENERI.filter(([g]) => generi.includes(g)).map(([g, coll, et, uno]) =>
+  `<optgroup label="${et}">${opzioni((g === 'l' ? albero().map(([x]) => [x.id, percorso(x.id)]) : P[coll].map(x => [x.id, nomeDi(x)])).filter(([v]) => v !== escluso), sel)}<option value="+${g}">+ nuovo ${uno}…</option></optgroup>`).join('');
+function rigaR(r) {
+  const da = entita(r.a)?.g, def = !r.altro && DEF_REL.get(r.rel);
+  const voci = RELAZIONI.map(([gruppo, v]) => {
+    const adatte = v.filter(([, g]) => !da || g.includes(da));
+    return adatte.length ? `<optgroup label="${gruppo}">${opzioni(adatte.map(([n]) => [n, n]), r.altro ? null : r.rel)}</optgroup>` : '';
+  }).join('');
+  const at = k => `data-o="rl" data-id="${r.id}" data-k="${k}"`;
+  return `<div class="card rel" id="r-${r.id}"><div class="terna">
+    <label>${P.relazioni.indexOf(r) + 1}. Chi o che cosa<select ${at('a')}>${opzioniE('plo', r.a)}</select></label>
+    <div><label>Relazione<select ${at('rel')}><option value="">—</option>${voci}<option value="__" ${r.altro ? 'selected' : ''}>altra (scrivila tu)…</option></select></label>
+      ${r.altro ? `<input ${at('rel')} aria-label="Relazione libera" placeholder="La tua relazione…" value="${esc(r.rel)}">` : ''}</div>
+    <label>Con chi o che cosa<select ${at('b')}>${opzioniE(def ? def.a : 'plo', r.b, r.a)}</select></label></div>
+    <div class="coda"><label>Scena<select ${at('scena')}>${opzioni([['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])], r.scena)}</select></label>
+    <label>Note<input ${at('note')} value="${esc(r.note)}"></label>
+    <div class="row">${filtroR ? '' : frecce('rl', r.id)}<button data-a="togli" data-o="rl" data-id="${r.id}">Elimina</button></div></div></div>`;
+}
+function vistaRelazioni() {
+  if (!P.relazioni.some(r => r.id === alRel)) alRel = '';
+  if (filtroR && !entita(filtroR)) filtroR = '';
+  const pos = posizioni(alRel);
+  const righe = tuttiE().filter(e => e.g !== 'l').map(({x}) => `<tr><td>${esc(nomeDi(x))}</td><td>${esc(testoDove(pos, x.id)) || '<span class="mut">non registrata</span>'}</td></tr>`).join('');
+  const situazione = !righe ? '' : `<div class="card"><details><summary>Riepilogo: dove si trovano personaggi e oggetti</summary>
+    <p class="mut">Calcolato dalle relazioni di posizione qui sotto. Per sapere dov’erano in un momento precedente, scegli fino a quale relazione contare.</p>
+    <label>Conta le relazioni<select id="alRel">${opzioni([['', 'tutte (posizioni più recenti)'], ...P.relazioni.map(r => [r.id, 'fino alla n. ' + titoloR(r)])], alRel)}</select></label>
+    <table class="pos"><tr><th>Chi o che cosa</th><th>Dove si trova</th></tr>${righe}</table></details></div>`;
+  const mostrate = P.relazioni.filter(r => !filtroR || r.a === filtroR || r.b === filtroR);
+  return `${situazione}<div class="card"><label>Mostra le relazioni di<select id="filtroR"><option value="">tutti</option>${GENERI.map(([, coll, et]) => `<optgroup label="${et}">${opzioni(P[coll].map(x => [x.id, nomeDi(x)]), filtroR)}</optgroup>`).join('')}</select></label>
+    <p class="mut">L’elenco va letto in ordine di tempo: per le posizioni vale l’ultima indicata.</p></div>
+    ${mostrate.map(rigaR).join('')}<button data-a="aggiungiR">+ Aggiungi relazione</button>`;
+}
+const relazioniScena = s => `<fieldset><legend>Relazioni stabilite in questa scena</legend><div class="list">${linkR(P.relazioni.filter(r => r.scena === s.id))}</div><button type="button" data-a="relInScena" data-id="${s.id}">+ Relazione</button></fieldset>`;
+
+const VISTE = {
+  Luoghi: vistaLuoghi,
+  Oggetti: vistaOggetti,
+  Relazioni: vistaRelazioni,
+  Progetto() {
+    return `<div class="card">${campo('Titolo', 'p', 'titolo')}
+    <div class="g2">${sceltaForma()}${campo('Genere', 'p', 'genere')}</div>
+    ${formatoNarrativo(P.taglia) ? `<p class="mut">${formatoNarrativo(P.taglia)[4]}. ${formatoNarrativo(P.taglia)[5]}</p>` : ''}
+    ${campo('Premessa', 'p', 'premessa', '', true)}${campo('Tema', 'p', 'tema', '', true)}
+    ${campo('Lunghezza prevista (parole)', 'p', 'obiettivo', '', false, 'inputmode="numeric"')}
+    ${campo('Note', 'p', 'note', '', true)}
+    <label class="opzione"><input type="checkbox" id="estese" ${P.estese ? 'checked' : ''}> Schede avanzate: Luoghi, Oggetti e Relazioni (utili per gialli e storie complesse)</label>
+    <p class="mut">Parole scritte: <b>${totale()}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
+    ${P.tipo === 'romanzo' ? `<div class="card"><h2>Capitoli</h2>${P.capitoli.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="mut">${i + 1}</span><input aria-label="Titolo del capitolo" data-o="ca" data-id="${c.id}" data-k="titolo" value="${esc(c.titolo)}">${frecce('ca', c.id)}<button data-a="togli" data-o="ca" data-id="${c.id}">Elimina</button></div>`).join('')}<button data-a="aggiungiCapitolo">Aggiungi capitolo</button></div>` : ''}
+    <div class="card"><details><summary>Copie automatiche (ogni 10 minuti, ultime ${MASSIMO})</summary><div id="copie">${elencoCopie()}</div>
+    <p class="mut">Restano in questo browser: non sostituiscono «Salva JSON».</p></details></div>
+    <button data-a="eliminaProgetto">Elimina questo progetto</button>`;
+  },
+  Personaggi() {
+    const p = trova('pe', selP);
+    const lista = P.personaggi.map(x => `<button data-a="selP" data-id="${x.id}" class="${x.id === selP ? 'on' : ''}">${esc(nomeP(x))}</button>`).join('');
+    const scheda = !p ? '<p class="mut">Aggiungi un personaggio per compilarne la scheda.</p>' : `<div class="card">
+      ${campo('Nome', 'pe', 'nome', p.id)}
+      ${campo('Descrizione generale', 'pe', 'descrizione', p.id, true)}
+      ${campo('Ruolo nella storia', 'pe', 'ruolo', p.id)}
+      ${campo('Desiderio (ciò che vuole)', 'pe', 'desiderio', p.id, true)}${campo('Bisogno (ciò che gli serve)', 'pe', 'bisogno', p.id, true)}
+      ${campo('Difetto o ferita', 'pe', 'difetto', p.id, true)}${campo('Arco di trasformazione', 'pe', 'arco', p.id, true)}
+      ${campo('Voce e modo di parlare', 'pe', 'voce', p.id, true)}${campo('Note sui rapporti', 'pe', 'relazioni', p.id, true)}
+      ${spunte('Sfere d’azione (Propp)', 'pe', 'sfere', p.id, SFERE.map(x => [x, x]))}
+      ${spunte('Archetipi (Vogler)', 'pe', 'archetipi', p.id, ARCHETIPI.map(x => [x, x]))}
+      ${campo('Note', 'pe', 'note', p.id, true)}
+      <p class="mut">Presente in ${P.scene.filter(s => inScena(s, p.id)).length} scene.</p>
+      ${legami(p.id)}
+      <button data-a="togli" data-o="pe" data-id="${p.id}">Elimina personaggio</button></div>`;
+    return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button></div><div>${scheda}</div></div>`;
+  },
+  Trama() {
+    const scene = id => P.scene.filter(s => s.tappa === id).map(s => `<button data-a="apriScena" data-id="${s.id}">${P.scene.indexOf(s) + 1}. ${esc(nomeS(s))}</button>`).join('');
+    const libere = P.scene.filter(s => !P.tappe.some(t => t.id === s.tappa));
+    return `<div class="card">${`<label>Schema narrativo<select id="schema">${opzioni(Object.entries(SCHEMI).map(([k, v]) => [k, v[0]]), P.schema)}</select></label>`}
+      <p style="margin:4px 0 8px">${SCHEMI[P.schema][2]}</p>
+      <span class="mut">Le tappe sono facoltative: puoi rinominarle, riordinarle, eliminarle o aggiungerne.</span></div>
+    ${P.tappe.map((t, i) => `<div class="card"><div class="row" style="flex-wrap:nowrap"><b>${i + 1}</b><input aria-label="Nome della tappa" data-o="ta" data-id="${t.id}" data-k="nome" value="${esc(t.nome)}">${frecce('ta', t.id)}</div>
+      ${t.desc ? `<p style="margin:8px 0 2px">${esc(t.desc)}</p>` : ''}${t.domanda ? `<p class="mut" style="margin:0 0 8px">Domanda guida: ${esc(t.domanda)}</p>` : ''}
+      <div class="row">${scene(t.id)}<button data-a="scenaInTappa" data-id="${t.id}">+ scena</button><button data-a="togli" data-o="ta" data-id="${t.id}">Elimina tappa</button></div></div>`).join('')}
+    <button data-a="aggiungiTappa">Aggiungi tappa</button>
+    ${libere.length ? `<div class="card" style="margin-top:12px"><h3>Scene senza tappa</h3><div class="row">${libere.map(s => `<button data-a="apriScena" data-id="${s.id}">${esc(nomeS(s))}</button>`).join('')}</div></div>` : ''}`;
+  },
+  Scene() {
+    const s = trova('sc', selS);
+    let ultimo = null;
+    const lista = P.scene.map((x, i) => {
+      const c = P.capitoli.findIndex(c => c.id === x.capitolo);
+      const testa = P.tipo === 'romanzo' && x.capitolo !== ultimo ? `<div class="mut">${c < 0 ? 'Senza capitolo' : esc(`Cap. ${c + 1} ${P.capitoli[c].titolo}`)}</div>` : '';
+      ultimo = x.capitolo;
+      return `${testa}<button data-a="selS" data-id="${x.id}" class="${x.id === selS ? 'on' : ''}">${i + 1}. ${esc(nomeS(x))}</button>`;
+    }).join('');
+    const t = s && trova('ta', s.tappa);
+    const sugg = (id, k) => `<datalist id="${id}">${[...new Set([...(k === 'luogo' ? P.luoghi.map(l => l.nome) : []), ...P.scene.map(x => x[k])].filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+    const editor = !s ? '<p class="mut">Aggiungi una scena. Un racconto breve può averne una sola.</p>' : `<div class="card">
+      <div class="row" style="justify-content:flex-end;margin-bottom:8px">${frecce('sc', s.id)}<button data-a="togli" data-o="sc" data-id="${s.id}">Elimina scena</button></div>
+      <div class="scheda-scena"><div>
+      ${campo('Titolo', 'sc', 'titolo', s.id)}${campo('Sintesi: chi vuole che cosa, che cosa lo impedisce, come finisce', 'sc', 'sintesi', s.id, true)}
+      <div class="g2">${scelta('Tappa', 'sc', 'tappa', s.id, [['', '—'], ...P.tappe.map(t => [t.id, t.nome])])}
+      ${P.tipo === 'romanzo' ? scelta('Capitolo', 'sc', 'capitolo', s.id, [['', '—'], ...P.capitoli.map((c, i) => [c.id, `${i + 1}. ${c.titolo}`])]) : ''}
+      ${scelta('Stato', 'sc', 'stato', s.id, STATI.map(x => [x, x]))}
+      ${campo('Luogo', 'sc', 'luogo', s.id, false, 'list="luoghi"')}${campo('Linea narrativa', 'sc', 'linea', s.id, false, 'list="linee"')}</div>
+      ${sugg('luoghi', 'luogo')}${sugg('linee', 'linea')}
+      ${t?.domanda ? `<p class="mut">Domanda guida (${esc(t.nome)}): ${esc(t.domanda)}</p>` : ''}
+      <div id="cast">${cast(s)}</div>
+      <div id="pov">${puntoDiVista(s)}</div>
+      ${P.estese ? relazioniScena(s) : ''}
+      </div><div class="stesura"><div class="foglio">
+      ${barraFmt()}
+      ${campo('Testo (Markdown)', 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
+      <p class="mut"><span id="conta">${parole(s.testo)}</span> parole</p></div>
+      ${campo('Note di revisione', 'sc', 'note', s.id, true)}
+      ${s.commenti.length ? `<details open><summary>Commenti dalla Lettura (${s.commenti.length})</summary>${s.commenti.map(c => `<p><q class="mut">${esc(c.mostra || c.cit)}</q><br>${esc(c.testo)}</p>`).join('')}</details>` : ''}</div></div></div>`;
+    return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiS" class="agg">+ Aggiungi scena</button></div><div>${editor}</div></div>`;
+  },
+  Lettura() {
+    const romanzo = P.tipo === 'romanzo' && P.capitoli.length;
+    const pezzo = (x, n) => `<article id="l-${x.id}" class="pezzo">
+      <div class="barra"><span>${n}</span><span class="titolo">${esc(x.titolo)}</span>
+        ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}">Scheda</button></div>
+      ${paginaResa(x)}</article>`;
+    const blocco = scene => scene.map(x => pezzo(x, P.scene.indexOf(x) + 1)).join('<div class="stacco">* * *</div>');
+    const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}">+ Aggiungi scena</button></div>`;
+    const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
+      + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
+    const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo">+</button></div>`;
+    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>`;
+  },
+  Controlli() {
+    const a = controlli();
+    return `<h2>Controlli</h2><p class="mut">Segnalazioni calcolate sui dati inseriti. Non sono errori: decidi tu se intervenire.</p>${a.map(([t, d]) => `<div class="card warn"><h3>${esc(t)}</h3>${esc(d)}</div>`).join('') || '<div class="card">Nessuna segnalazione.</div>'}`;
+  }
+};
+
+function controlli() {
+  const out = [], sc = P.scene, add = (t, d) => out.push([t, d]);
+  const elencoS = f => sc.map((s, i) => f(s) ? `${i + 1}. ${nomeS(s)}` : null).filter(Boolean).join('; ');
+  if (P.estese) {
+    const monche = P.relazioni.map((r, i) => !entita(r.a) || !entita(r.b) || !r.rel.trim() ? i + 1 : null).filter(Boolean);
+    if (monche.length) add('Relazioni incomplete', 'N. ' + monche.join(', '));
+    const pos = posizioni(), persi = P.oggetti.filter(o => !testoDove(pos, o.id)).map(nomeDi);
+    if (persi.length) add('Oggetti senza posizione', persi.join('; '));
+  }
+  if (!sc.length) return out.length ? out : [['Nessuna scena', 'I controlli sulla trama partono quando esiste almeno una scena.']];
+  const vuote = P.tappe.filter(t => !sc.some(s => s.tappa === t.id)).map(t => t.nome);
+  if (vuote.length) add(`Tappe senza scene (${vuote.length})`, vuote.join('; '));
+  if (P.tappe.length) { const x = elencoS(s => !P.tappe.some(t => t.id === s.tappa)); if (x) add('Scene senza tappa', x); }
+  const noPov = elencoS(s => !s.pov); if (noPov) add('Scene senza punto di vista', noPov);
+  const noSint = elencoS(s => !s.sintesi.trim()); if (noSint) add('Scene senza sintesi', noSint);
+  if (P.tipo === 'romanzo' && P.capitoli.length) { const x = elencoS(s => !s.capitolo); if (x) add('Scene senza capitolo', x); }
+  let prima = -1; const indietro = [];
+  sc.forEach((s, i) => { const k = P.tappe.findIndex(t => t.id === s.tappa); if (k < 0) return; if (k < prima) indietro.push(`${i + 1}. ${nomeS(s)}`); prima = k; });
+  if (indietro.length) add('Ordine delle scene diverso dall’ordine dello schema', indietro.join('; '));
+  const soglia = Math.max(5, Math.ceil(sc.length / 4));
+  P.personaggi.forEach(p => {
+    const pos = sc.map((s, i) => inScena(s, p.id) ? i : -1).filter(i => i >= 0);
+    if (!pos.length) return add('Personaggio mai in scena', nomeP(p));
+    const buco = Math.max(0, ...pos.slice(1).map((v, i) => v - pos[i] - 1));
+    if (buco >= soglia) add('Assenza prolungata', `${nomeP(p)}: ${buco} scene consecutive senza comparire.`);
+  });
+  if (P.schema === 'propp') { const x = SFERE.filter(f => !P.personaggi.some(p => p.sfere.includes(f))); if (x.length) add('Sfere d’azione non assegnate', x.join('; ')); }
+  const ob = parseInt(P.obiettivo.replace(/\D/g, ''), 10), n = totale();
+  if (ob && n > ob) add('Lunghezza prevista superata', `${n} parole su ${ob}.`);
+  return out;
+}
+
+// nei romanzi l'ordine delle scene segue quello dei capitoli, in tutte le viste
+const ordina = () => P.scene.sort((a, b) => ordineCap(a) - ordineCap(b));
+function spostaScena(id, d) {
+  ordina();
+  const i = P.scene.findIndex(x => x.id === id), s = P.scene[i], n = P.scene[i + d];
+  if (P.tipo === 'romanzo' && P.capitoli.length && (!n || ordineCap(n) !== ordineCap(s))) {
+    const cap = P.capitoli[ordineCap(s) + d]; // al bordo del capitolo la scena passa a quello vicino
+    if (!cap) return;
+    s.capitolo = cap.id;
+  } else {
+    if (!n) return;
+    [P.scene[i], P.scene[i + d]] = [n, s];
+  }
+  tocca();
+}
+function disegna() {
+  ordina();
+  $('#progetti').innerHTML = opzioni(elenco.map(p => [p.id, p.titolo || 'Senza titolo']), P?.id);
+  $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...(P.estese ? ['Luoghi', 'Oggetti', 'Relazioni'] : []), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
+  $('#main').innerHTML = VISTE[vista]();
+  fumetto.hidden = true;
+  if (vista === 'Lettura') decora();
+}
+
+/* ---------- Azioni ---------- */
+function scarica(nome, testo, tipo) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([testo], {type: tipo}));
+  a.download = nome; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const nomeFile = () => (P.titolo || 'progetto').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'progetto';
+
+function markdown() {
+  let md = `# ${P.titolo || 'Senza titolo'}\n`, ultimo = null, primaScena = true;
+  P.scene.filter(s => s.testo.trim()).sort((a, b) => ordineCap(a) - ordineCap(b)).forEach(s => {
+    const c = P.tipo === 'romanzo' ? P.capitoli.find(c => c.id === s.capitolo) : null;
+    if (!c && ultimo) { md += '\n## Senza capitolo\n'; ultimo = null; primaScena = true; }
+    if (c && c.id !== ultimo) { md += `\n## ${c.titolo || 'Capitolo ' + (P.capitoli.indexOf(c) + 1)}\n`; ultimo = c.id; primaScena = true; }
+    md += `${primaScena ? '' : '\n* * *\n'}\n${s.testo.trim().replace(/\s*\n(\s*\n)*/g, '\n\n')}\n`;
+    primaScena = false;
+  });
+  return md;
+}
+function ordineCap(s) {
+  if (P.tipo !== 'romanzo') return 0;
+  const i = P.capitoli.findIndex(c => c.id === s.capitolo);
+  return i < 0 ? P.capitoli.length : i;
+}
+
+async function aggiungiAllElenco(pr) {
+  await salva();
+  await scrivi(pr);
+  elenco = [...elenco.filter(x => x.id !== pr.id), pr];
+  vista = 'Progetto'; apri(pr);
+}
+function nuovaScena(tappa = '') {
+  const s = {id: uid(), titolo: '', sintesi: '', pov: '', luogo: '', linea: '', stato: 'Idea', capitolo: P.scene.at(-1)?.capitolo || '', tappa, testo: '', note: '', presenti: [], commenti: []};
+  P.scene.push(s); selS = s.id; vista = 'Scene'; tocca();
+}
+
+const AZIONI = {
+  vista: id => vista = id,
+  selP: id => selP = id,
+  selS: id => selS = id,
+  apriScena: id => { selS = id; vista = 'Scene'; },
+  aggiungiS: () => nuovaScena(),
+  scenaInTappa: id => nuovaScena(id),
+  scenaInLettura: cap => { nuovaScena(); P.scene.at(-1).capitolo = cap; },
+  aggiungiP: () => { const p = nuovoPersonaggio(); P.personaggi.push(p); selP = p.id; tocca(); },
+  pgVeloce,
+  selL: id => selL = id,
+  selO: id => selO = id,
+  aggiungiL: () => nuovoLuogo(),
+  aggiungiDentro: su => nuovoLuogo('', su),
+  aggiungiO: () => nuovoOggetto(),
+  aggiungiR: () => nuovaRelazione(filtroR),
+  relDi: id => { nuovaRelazione(id); filtroR = id; vista = 'Relazioni'; },
+  relInScena: id => { nuovaRelazione('', id); filtroR = ''; vista = 'Relazioni'; },
+  apriRel: id => { filtroR = ''; vista = 'Relazioni'; },
+  aggiungiCapitolo: () => { P.capitoli.push({id: uid(), titolo: ''}); tocca(); },
+  aggiungiTappa: () => { P.tappe.push({id: uid(), nome: 'Nuova tappa', desc: '', domanda: ''}); tocca(); },
+  su: (id, o) => sposta(o, id, -1),
+  giu: (id, o) => sposta(o, id, 1),
+  togli: async (id, o) => {
+    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
+    if (!await chiedi(`Eliminare ${nomi[o]}?${['pe', 'lu', 'og'].includes(o) && P.relazioni.some(r => r.a === id || r.b === id) ? ' Saranno eliminate anche le relazioni che lo riguardano.' : ''}`)) return;
+    if (o === 'lu') {
+      const su = luogoDi(id).dentro;
+      P.luoghi.forEach(l => { if (l.dentro === id) l.dentro = su; });
+    }
+    if (['pe', 'lu', 'og'].includes(o)) P.relazioni = P.relazioni.filter(r => r.a !== id && r.b !== id);
+    if (o === 'sc') P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; });
+    P[COLL[o]] = P[COLL[o]].filter(x => x.id !== id);
+    P.scene.forEach(s => {
+      if (o === 'pe') { if (povId(s) === id) s.pov = ''; s.presenti = s.presenti.filter(x => x !== id); }
+      if (o === 'ta' && s.tappa === id) s.tappa = '';
+      if (o === 'ca' && s.capitolo === id) s.capitolo = '';
+    });
+    if (selP === id) selP = P.personaggi[0]?.id ?? null;
+    if (selS === id) selS = P.scene[0]?.id ?? null;
+    tocca();
+  },
+  nuovo: async () => {
+    const t = await chiedi('Titolo del nuovo progetto:', {testo: true});
+    if (t === null) return;
+    await aggiungiAllElenco(nuovoProgetto(t.trim(), 'romanzo', 'viaggio'));
+  },
+  eliminaProgetto: async () => {
+    if (!await chiedi(`Eliminare «${P.titolo || 'Senza titolo'}» da questo browser? L’operazione non è reversibile.`)) return;
+    clearTimeout(timer);
+    await cancella(P.id);
+    await scollega(P.id);
+    for (const c of await leggiCopie(P.id)) await req(archivio().delete(c.n));
+    elenco = elenco.filter(x => x.id !== P.id);
+    if (!elenco.length) { const n = nuovoProgetto('Nuovo progetto', 'romanzo', 'viaggio'); await scrivi(n); elenco = [n]; }
+    apri(elenco[0]);
+  },
+  importa: () => $('#file').click(),
+  esporta: async () => {
+    P.esportato = new Date().toISOString();
+    scarica(nomeFile() + '.arcana.json', JSON.stringify(P, null, 2), 'application/json');
+    await salva();
+  },
+  ripristina: async n => {
+    const c = copie.find(x => x.n === +n);
+    if (!c || !await chiedi('Ripristinare questa copia? Lo stato attuale viene prima salvato tra le copie.')) return;
+    await salva(); await copia(P);
+    const vecchio = normalizza(c.dati);
+    vecchio.modificato = new Date().toISOString();
+    await scrivi(vecchio);
+    elenco = elenco.map(x => x.id === vecchio.id ? vecchio : x);
+    apri(vecchio);
+  },
+  md: () => {
+    if (!P.scene.some(s => s.testo.trim())) return chiedi('Non c’è ancora testo nelle scene.', {annulla: false});
+    scarica(nomeFile() + '.md', markdown(), 'text/markdown;charset=utf-8');
+  }
+};
+function nuovoLuogo(nome = '', dentro = '') {
+  const l = {id: uid(), nome, tipo: '', dentro, descrizione: '', note: ''};
+  P.luoghi.push(l); selL = l.id; tocca(); return l;
+}
+function nuovoOggetto(nome = '') {
+  const o = {id: uid(), nome, descrizione: '', importanza: '', note: ''};
+  P.oggetti.push(o); selO = o.id; tocca(); return o;
+}
+function nuovaRelazione(a = '', scena = '') {
+  const r = {id: uid(), a, rel: '', b: '', scena, note: '', altro: false};
+  P.relazioni.push(r); tocca();
+}
+// dopo una scelta nei menu di una relazione: nuova voce, relazione libera, complemento non più compatibile
+async function scegliRelazione(el) {
+  const r = P.relazioni.find(x => x.id === el.dataset.id), k = el.dataset.k;
+  if (el.value.startsWith('+')) {
+    const [g, , , uno] = GENERI.find(x => x[0] === el.value[1]);
+    r[k] = '';
+    const nome = (await chiedi(`Nome del nuovo ${uno}:`, {testo: true}))?.trim();
+    if (nome) {
+      if (g === 'p') { const x = nuovoPersonaggio(); x.nome = nome; P.personaggi.push(x); r[k] = x.id; }
+      else r[k] = (g === 'l' ? nuovoLuogo(nome) : nuovoOggetto(nome)).id;
+    }
+  }
+  if (el.value === '__') { r.altro = true; r.rel = ''; } else if (k === 'rel') r.altro = false;
+  const def = !r.altro && DEF_REL.get(r.rel);
+  if (def && r.a && !def.da.includes(entita(r.a).g)) r.rel = '';
+  else if (def && r.b && !def.a.includes(entita(r.b).g)) r.b = '';
+  if (r.b === r.a) r.b = '';
+  if (filtroR && r.a !== filtroR && r.b !== filtroR) filtroR = '';
+  tocca(); disegna();
+  $(`#r-${r.id} [data-k="${k}"]`)?.focus({preventScroll: true});
+}
+function sposta(o, id, d) {
+  if (o === 'sc') return spostaScena(id, d);
+  const a = P[COLL[o]], i = a.findIndex(x => x.id === id), j = i + d;
+  if (j < 0 || j >= a.length) return;
+  [a[i], a[j]] = [a[j], a[i]]; tocca();
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]');
+  if (!b) return;
+  const a = b.dataset.a;
+  await AZIONI[a](b.dataset.id, b.dataset.o);
+  if (!['importa', 'esporta', 'md', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
+  if (a === 'apriScena' || a === 'scenaInLettura') scrollTo(0, 0);
+  if (a === 'apriRel') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
+  if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
+  if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
+    const art = document.getElementById('l-' + b.dataset.id);
+    art?.scrollIntoView({block: 'nearest'});
+    art?.querySelector(`[data-a="${a}"]`).focus({preventScroll: true});
+  }
+});
+document.addEventListener('input', e => {
+  const el = e.target, {o, id, k} = el.dataset;
+  if (!o) return;
+  const ogg = trova(o, id);
+  if (el.type === 'checkbox') ogg[k] = el.checked ? [...ogg[k], el.value] : ogg[k].filter(x => x !== el.value);
+  else ogg[k] = el.value;
+  if (k === 'testo') {
+    $('#conta').textContent = parole(el.value);
+  }
+  // aggiorna le etichette senza ridisegnare (un ridisegno farebbe perdere il clic successivo)
+  if (o === 'p' && k === 'titolo') $('#progetti').selectedOptions[0].textContent = el.value || 'Senza titolo';
+  if (o === 'pe' && k === 'nome') $(`[data-a="selP"][data-id="${id}"]`).textContent = nomeP(ogg);
+  if (o === 'sc' && k === 'titolo') (vista === 'Scene' ? $(`[data-a="selS"][data-id="${id}"]`) : {}).textContent = `${P.scene.indexOf(ogg) + 1}. ${nomeS(ogg)}`;
+  if (k === 'presenti') $('#pov').innerHTML = puntoDiVista(ogg);
+  if ((o === 'lu' || o === 'og') && k === 'nome') $(`[data-a="${o === 'lu' ? 'selL' : 'selO'}"][data-id="${id}"]`).textContent = nomeDi(ogg);
+  tocca();
+});
+document.addEventListener('mousedown', e => { if (e.target.closest('[data-f]')) e.preventDefault(); }); // la selezione resta
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-f]');
+  if (f) return formatta(f.closest('.card').querySelector('textarea[data-k=testo]'), f.dataset.f);
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches?.('textarea[data-k=testo]') && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+    const f = {b: 'g', i: 'c', u: 's'}[e.key.toLowerCase()];
+    if (f) { e.preventDefault(); formatta(e.target, f); }
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nuovoPg') { e.preventDefault(); pgVeloce(); } });
+
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.id === 'carattere') {
+    carattere = el.value; usaCarattere(carattere); misura();
+    try { localStorage.setItem('arcana-carattere', carattere); } catch {}
+    return;
+  }
+  if (el.id === 'estese') { P.estese = el.checked; tocca(); disegna(); $('#estese').focus({preventScroll: true}); return; }
+  if (el.id === 'forma') { impostaForma(el.value); tocca(); disegna(); return; }
+  if (el.id === 'alRel' || el.id === 'filtroR') { if (el.id === 'alRel') alRel = el.value; else filtroR = el.value; const aperto = $('#main details')?.open; disegna(); if (aperto) $('#main details').open = true; return; }
+  if (el.dataset.o === 'rl' && el.tagName === 'SELECT') return scegliRelazione(el);
+  // solo scelte e spunte: ridisegnare all'uscita da un campo di testo farebbe perdere il clic successivo
+  if (el.dataset.o === 'lu' && el.dataset.k === 'dentro') { disegna(); return; }
+  if (el.id === 'progetti') { await salva(); apri(elenco.find(p => p.id === el.value)); return; }
+  if (el.id === 'schema') {
+    const usate = P.scene.some(s => s.tappa);
+    const modificate = JSON.stringify(P.tappe) !== JSON.stringify(tappeDi(P.schema));
+    if ((usate || modificate) && !await chiedi('Sostituire le tappe attuali?' + (usate ? ' Le scene resteranno, senza tappa.' : ''))) { el.value = P.schema; return; }
+    P.schema = el.value; P.tappe = tappeDi(el.value); P.scene.forEach(s => s.tappa = '');
+    tocca(); disegna(); return;
+  }
+  if (el.id === 'file') {
+    const f = el.files[0]; el.value = '';
+    if (!f) return;
+    try {
+      const n = normalizza(JSON.parse(await f.text()));
+      const v = elenco.find(x => x.id === n.id);
+      const data = d => d ? new Date(d).toLocaleString('it-IT') : 'data ignota';
+      if (v && !await chiedi(`Il progetto è già presente.\nNel browser: ${data(v.modificato)}\nNel file: ${data(n.modificato)}\nSostituire la copia del browser con quella del file?`)) return;
+      n.esportato = n.modificato;
+      await aggiungiAllElenco(n);
+    } catch (err) { await chiedi('Impossibile aprire il file: ' + err.message, {annulla: false}); }
+    return;
+  }
+  if (el.dataset.k === 'pov') { $('#pov').innerHTML = puntoDiVista(trova('sc', el.dataset.id)); return; }
+  if (el.tagName === 'SELECT' && ['tipo', 'tappa', 'capitolo'].includes(el.dataset.k)) disegna();
+});
+addEventListener('pagehide', alChiudere);
+document.addEventListener('visibilitychange', () => { if (document.hidden) alChiudere(); });
+
+function tema(scuro) {
+  if (scuro) document.documentElement.dataset.tema = 'scuro'; else delete document.documentElement.dataset.tema;
+  $('#tema').textContent = scuro ? 'Tema chiaro' : 'Tema scuro';
+  $('meta[name=theme-color]').content = scuro ? '#1b1c1e' : '#efece6';
+  try { localStorage.setItem('arcana-tema', scuro ? 'scuro' : 'chiaro'); } catch {}
+}
+$('#tema').addEventListener('click', () => tema(!document.documentElement.dataset.tema));
+tema(!!document.documentElement.dataset.tema);
+
+(async () => {
+  await apriDb();
+  // i progetti salvati da versioni precedenti vengono completati con i campi nuovi
+  elenco = (await tutti()).map(d => { try { return normalizza(d); } catch (e) { console.warn('Progetto non leggibile', d.id, e); return d; } });
+  await recupera();
+  if (!elenco.length) { const n = nuovoProgetto('Nuovo progetto', 'romanzo', 'viaggio'); await scrivi(n); elenco = [n]; }
+  let u = null; try { u = localStorage.getItem('arcana-ultimo'); } catch {}
+  apri(elenco.find(p => p.id === u) || elenco[0]);
+  navigator.storage?.persist?.();
+  await giroCopie();
+  setInterval(giroCopie, OGNI);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(console.warn);
+})();
+
+$('#autoFile').addEventListener('click', premiFile);
+
+/* ---------- Istruzioni ---------- */
+$('#apriGuida').addEventListener('click', () => { $('#guida').showModal(); $('#guida').scrollTop = 0; });
+$('#chiudiGuida').addEventListener('click', () => $('#guida').close());

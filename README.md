@@ -1,19 +1,22 @@
-# Arcana Narrativa 0.13
+# Arcana Narrativa
 
-Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: nessuna dipendenza esterna, nessun server applicativo, nessun dato inviato in rete. Versione di sviluppo.
+Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: nessuna dipendenza esterna, nessun server applicativo, nessun dato inviato in rete. Versione di sviluppo (precedente alla 1.0); il numero è nel file `VERSIONE`.
 
 ## Funzioni
 - **Progetto**: forma (dal micro-racconto al romanzo epico, con lunghezza indicativa), genere, premessa, tema, lunghezza prevista, capitoli.
-- **Trama**: viaggio dell'eroe, 31 funzioni di Propp, Save the Cat!, Story Circle, tre atti, Kishōtenketsu o schema libero, ciascuno con una breve spiegazione; tappe modificabili. «Save the Cat!» è un marchio dei rispettivi titolari; il progetto non è affiliato.
+- **Trama**: viaggio dell'eroe, 31 funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu o schema libero, ciascuno con una breve spiegazione; tappe modificabili. «Save the Cat!» è un marchio dei rispettivi titolari; il progetto non è affiliato.
 - **Scene**: sintesi, tappa, stato, luogo, linea narrativa, personaggi presenti, punto di vista, testo in Markdown con barra di formattazione, note di revisione.
 - **Sinonimi e contrari** in italiano, offline, a fianco del testo.
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
+- Schede avanzate, attivabili per progetto:
+- **Luoghi** annidabili (dal continente allo scomparto) e **Oggetti**.
+- **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
 - **Lettura**: testo continuo impaginato, scelta del carattere e del corpo, riordino delle scene, commenti a margine.
 - **Controlli** sulla struttura.
 - Tema chiaro e scuro, istruzioni interne, salvataggio JSON, esportazione Markdown.
 
 ## Uso
-La procedura tipica è Progetto, Trama, Scene, Personaggi, Lettura, Controlli, ma l'ordine è libero. Il pulsante «Istruzioni» descrive le funzioni e contiene alcuni suggerimenti di scrittura.
+La procedura tipica è Progetto, Trama, Scene, Personaggi, Luoghi, Oggetti, Relazioni, Lettura, Controlli, ma l'ordine è libero. Il pulsante «Istruzioni» descrive le funzioni e contiene alcuni suggerimenti di scrittura.
 
 | Scorciatoia | Azione |
 |---|---|
@@ -23,19 +26,47 @@ La procedura tipica è Progetto, Trama, Scene, Personaggi, Lettura, Controlli, m
 
 Il Markdown supportato è un sottoinsieme; `<u>testo</u>` (sottolineato) e `==testo==` (evidenziato) non sono Markdown standard e altri programmi potrebbero mostrarli come testo.
 
+## Salvataggio automatico su file
+«Collega file» associa un file JSON al progetto e lo aggiorna a ogni modifica. Usa la File System Access API: è disponibile in Chrome e nei browser derivati su computer, non in Firefox né Safari, dove il pulsante non compare. Non funziona nelle anteprime incorporate in altre pagine. Dopo la riapertura il browser può chiedere di confermare il permesso. Un file modificato altrove non viene sovrascritto senza conferma. Il salvataggio con cartelle sincronizzate non è stato provato.
+
 ## Requisiti
 Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrome e Chromium attuali).
 
-## File
-`index.html` (l'app), `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `LICENSE`.
+## Sorgenti
+
+| Percorso | Contenuto |
+|---|---|
+| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `sw.js`, manifest, icone |
+| `dati/sinonimi/` | dizionario di LibreOffice, non modificato, con il suo README |
+| `dati/contrari/` | estratto del Wikizionario; la pulizia è in `build.py` |
+| `dati/caratteri/` | file `woff2` dei pacchetti Fontsource 5.3.1, con le licenze, e `caratteri.css` |
+| `strumenti/estrai_contrari.py` | rigenera l'estratto dei contrari (scarica i dati da kaikki.org) |
+| `test/prove.py` | prove automatiche |
+| `build.py` | compone tutto in `docs/` |
+| `docs/` | **file generati**: l'app pronta. Non modificarli a mano |
+
+## Modificare l'app
+
+    python3 build.py           # solo libreria standard di Python 3
+    python3 test/prove.py      # richiede Playwright con Chromium
+
+Per le prove, la prima volta:
+
+    pip install playwright
+    playwright install chromium
+
+Per una nuova versione cambiare il numero in `VERSIONE` ed eseguire di nuovo `build.py`: il numero viene riportato nell'app e nella cache di `sw.js`. Includere `docs/` nel commit.
+
+## Uso senza compilare
+Basta `docs/index.html`, aperto in Chrome.
 
 ## Pubblicazione
-Copiare tutti i file nella radice di un repository e attivare GitHub Pages. Aprire l'indirizzo con Chrome e scegliere «Installa». Dopo il primo caricamento funziona offline. A ogni nuova versione aggiornare il nome della cache in `sw.js`.
+In GitHub: Settings → Pages → «Deploy from a branch», ramo principale, cartella `/docs`. Aprire l'indirizzo con Chrome e scegliere «Installa». Dopo il primo caricamento funziona offline.
 
 ## Uso locale e Raspberry Pi
-Nella cartella dei file:
+Dalla cartella del progetto:
 
-    python3 -m http.server 8080 --bind 127.0.0.1
+    python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
     chromium --app=http://localhost:8080     # in un secondo terminale
 
 Per una macchina dedicata: `chromium --kiosk http://localhost:8080`, con i due comandi in avvio automatico (il nome del comando del browser può variare con la distribuzione). Le prestazioni su Raspberry Pi non sono state provate.
@@ -46,7 +77,7 @@ Aprendo `index.html` direttamente dal disco l'app può funzionare, ma senza inst
 I progetti sono salvati nel browser (IndexedDB), separatamente per ogni indirizzo. Cancellando i dati del sito si perdono: usare «Salva JSON» come copia e per passare a un altro dispositivo. Le copie automatiche (ogni 10 minuti, ultime 36 per progetto) restano anch'esse nel browser. Non tenere lo stesso progetto aperto in due schede.
 
 ## Licenze
-Il codice è distribuito con licenza **GPL-3.0-or-later** (vedi `LICENSE`). I contenuti di terzi incorporati in `index.html` mantengono le proprie licenze:
+Il codice è distribuito con licenza **GPL-3.0-or-later** (vedi `LICENSE`). I contenuti di terzi incorporati nell'app mantengono le proprie licenze:
 
 | Contenuto | Fonte | Licenza |
 |---|---|---|

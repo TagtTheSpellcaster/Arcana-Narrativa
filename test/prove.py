@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Prove automatiche sull'app generata in docs/. GPL-3.0-or-later.
+
+Uso:  python3 build.py && python3 test/prove.py
+Richiede Playwright con Chromium:  pip install playwright && playwright install chromium"""
+import functools, http.server, json, socketserver, sys, tempfile, threading, traceback
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+DOCS = Path(__file__).resolve().parent.parent / 'docs'
+
+# il selettore di file del sistema non è pilotabile: si usa un file nell'archivio privato del browser
+SELETTORE_FINTO = """
+window.showSaveFilePicker = async () => (await navigator.storage.getDirectory()).getFileHandle('prova.json', {create: true});
+FileSystemHandle.prototype.queryPermission = async () => localStorage.getItem('perm') || 'granted';
+FileSystemHandle.prototype.requestPermission = async () => { localStorage.setItem('perm', 'granted'); return 'granted'; };
+"""
+LEGGI = "async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('prova.json')).getFile()).text()"
+SCRIVI = """async t => { const h = await (await navigator.storage.getDirectory()).getFileHandle('prova.json');
+  const w = await h.createWritable(); await w.write(t); await w.close(); }"""
+
+
+class Muto(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def scheda(g, nome):
+    g.click(f'#nav button[data-id={nome}]')
+
+
+def schede(g):
+    return g.locator('#nav button').all_inner_texts()
+
+
+def salvato(g):
+    g.wait_for_timeout(900)
+
+
+def importa(g, dati):
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
+        json.dump(dati, f)
+    g.set_input_files('#file', f.name)
+    g.wait_for_timeout(700)
+
+
+def nuova_scena(g, testo):
+    scheda(g, 'Scene')
+    g.click('[data-a=aggiungiS]')
+    g.fill('textarea[data-k=testo]', testo)
+
+
+def prova_avvio(g):
+    assert schede(g) == ['Progetto', 'Trama', 'Scene', 'Personaggi', 'Lettura', 'Controlli']
+    for nome in schede(g):
+        scheda(g, nome)
+        assert g.inner_text('#main').strip(), nome
+
+
+def prova_persistenza(g):
+    nuova_scena(g, "L'alba arrivò **tardi**.")
+    g.reload()
+    scheda(g, 'Scene')
+    assert g.input_value('textarea[data-k=testo]') == "L'alba arrivò **tardi**."
+    scheda(g, 'Lettura')
+    assert g.locator('.resa strong').inner_text() == 'tardi'
+
+
+def prova_esportazioni(g):
+    nuova_scena(g, 'Testo di prova.')
+    with g.expect_download() as d:
+        g.click('[data-a=md]')
+    assert 'Testo di prova.' in Path(d.value.path()).read_text(encoding='utf-8')
+    with g.expect_download() as d:
+        g.click('[data-a=esporta]')
+    dati = json.loads(Path(d.value.path()).read_text(encoding='utf-8'))
+    assert dati['formato'] == 'arcana-narrativa' and dati['scene'][0]['testo'] == 'Testo di prova.'
+
+
+def prova_dati_vecchi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
+                'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],
+                'scene': [{'id': 's', 'testo': 'Prima.'}],
+                'movimenti': [{'luogo': 'l', 'personaggi': ['c'], 'quando': 'lunedì'}]})
+    assert 'Relazioni' in schede(g)
+    scheda(g, 'Relazioni')
+    assert g.input_value('.rel [data-k=rel]') == 'si trova in'
+    assert g.input_value('.rel [data-k=note]') == 'lunedì'
+
+
+def prova_schemi(g):
+    for chiave, quante in (('propp', 31), ('gatto', 15), ('cerchio', 8), ('wells', 7), ('kisho', 4), ('libera', 0)):
+        scheda(g, 'Trama')
+        g.select_option('#schema', chiave)
+        g.wait_for_timeout(150)
+        if g.locator('dialog[open] button[value=si]').count():
+            g.click('dialog[open] button[value=si]')
+        assert g.locator('input[data-o=ta]').count() == quante, chiave
+
+
+def prova_sinonimi(g):
+    nuova_scena(g, 'felice')
+    g.click('[data-sin]')
+    g.wait_for_selector('#esitoSin h3')
+    g.click('#esitoSin [data-voce=infelice] >> nth=0')
+    assert g.input_value('textarea[data-k=testo]') == 'infelice'
+
+
+def prova_relazioni(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Giallo',
+                'personaggi': [{'id': 'e', 'nome': 'Ettore'}], 'oggetti': [{'id': 'p', 'nome': 'Pistola'}],
+                'luoghi': [{'id': 'c', 'nome': 'Cassetto'}, {'id': 'g', 'nome': 'Poligono'}],
+                'relazioni': [{'a': 'p', 'rel': 'si trova in', 'b': 'c'}, {'a': 'e', 'rel': 'porta con sé', 'b': 'p'},
+                              {'a': 'e', 'rel': 'si trova in', 'b': 'g'}]})
+    scheda(g, 'Relazioni')
+    g.locator('#main details summary').click()
+    assert 'con Ettore (Poligono)' in g.locator('table.pos').inner_text()
+    voci = g.locator('.rel >> nth=0').locator('[data-k=rel] option').all_inner_texts()
+    assert 'si trova in' in voci and 'coniuge di' not in voci
+
+
+def prova_schede_avanzate(g):
+    g.check('#estese')
+    assert len(schede(g)) == 9
+    g.uncheck('#estese')
+    assert len(schede(g)) == 6
+
+
+def prova_file_automatico(g):
+    g.click('#autoFile')
+    g.wait_for_timeout(1000)
+    g.fill('[data-k=titolo]', 'Uno')
+    g.wait_for_timeout(2500)
+    assert json.loads(g.evaluate(LEGGI))['titolo'] == 'Uno'
+    dati = json.loads(g.evaluate(LEGGI))
+    dati.update(titolo='Altrove', modificato='2099-01-01T00:00:00.000Z')
+    g.evaluate(SCRIVI, json.dumps(dati))
+    g.fill('[data-k=titolo]', 'Due')
+    g.wait_for_timeout(2500)
+    assert json.loads(g.evaluate(LEGGI))['titolo'] == 'Altrove', 'un file cambiato fuori non va sovrascritto'
+    assert g.inner_text('#autoFile') == 'File cambiato'
+
+
+def prova_offline(g):
+    g.evaluate('navigator.serviceWorker.ready')
+    g.reload()
+    g.context.set_offline(True)
+    g.reload()
+    assert schede(g)
+
+
+def prova_schermo_stretto(g):
+    g.set_viewport_size({'width': 390, 'height': 800})
+    g.check('#estese')
+    for nome in schede(g):
+        scheda(g, nome)
+        assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, nome
+
+
+def main():
+    if not (DOCS / 'index.html').exists():
+        sys.exit('Manca docs/index.html: eseguire prima python3 build.py')
+    socketserver.TCPServer.allow_reuse_address = True
+    server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Muto, directory=str(DOCS)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    indirizzo = f'http://127.0.0.1:{server.server_address[1]}/index.html'
+    prove = [v for k, v in globals().items() if k.startswith('prova_')]
+    fallite = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for prova in prove:
+            # ogni prova parte da un archivio vuoto
+            contesto = browser.new_context(viewport={'width': 1280, 'height': 800},
+                                           service_workers='allow' if prova is prova_offline else 'block')
+            g = contesto.new_page()
+            g.set_default_timeout(8000)
+            errori = []
+            g.on('pageerror', lambda e: errori.append(str(e)))
+            g.on('request', lambda r: r.url.startswith('http') and '127.0.0.1' not in r.url and errori.append(r.url))
+            if prova is prova_file_automatico:
+                g.add_init_script(SELETTORE_FINTO)
+            try:
+                g.goto(indirizzo)
+                g.wait_for_selector('#nav button')
+                prova(g)
+                assert not errori, errori
+                print('ok     ', prova.__name__)
+            except Exception:
+                fallite += 1
+                print('FALLITA', prova.__name__)
+                traceback.print_exc()
+            contesto.close()
+        browser.close()
+    server.shutdown()
+    print(f'{len(prove) - fallite}/{len(prove)} superate')
+    sys.exit(1 if fallite else 0)
+
+
+if __name__ == '__main__':
+    main()

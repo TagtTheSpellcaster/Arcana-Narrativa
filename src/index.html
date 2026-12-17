@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!--
+  Arcana Narrativa @@VERSIONE@@ - pianificazione e stesura di racconti e romanzi
+  Copyright (C) 2026 gli autori di Arcana Narrativa
+  SPDX-License-Identifier: GPL-3.0-or-later
+  Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
+-->
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcana Narrativa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#efece6">
+<script>try { if (localStorage.getItem('arcana-tema') === 'scuro') document.documentElement.dataset.tema = 'scuro'; } catch {}</script>
+<style>@@STILE@@</style>
+<style id="font">@@CARATTERI@@</style>
+</head>
+<body>
+<header>
+  <h1>Arcana Narrativa</h1>
+  <select id="progetti" aria-label="Progetto aperto"></select>
+  <button data-a="nuovo">Nuovo</button>
+  <button data-a="importa">Apri JSON</button>
+  <button data-a="esporta">Salva JSON</button>
+  <button id="autoFile" type="button" title="Salvataggio automatico su file" hidden>Collega file</button>
+  <button data-a="md">Markdown</button>
+  <button id="tema" type="button">Tema scuro</button>
+  <button id="apriGuida" type="button">Istruzioni</button>
+  <span id="stato" class="mut" role="status"></span>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<dialog id="guida" aria-labelledby="titoloGuida">
+<div class="testa"><h2 id="titoloGuida">Istruzioni</h2><button id="chiudiGuida" type="button">Chiudi</button></div>
+<div class="corpo">
+<h3>Come procedere</h3>
+<p>L’ordine delle schede segue una procedura tipica, ma non è obbligatorio: puoi cominciare da una scena, da un personaggio o dallo schema, saltare i campi e tornarci più tardi.</p>
+<ol>
+<li><b>Progetto</b>: titolo, forma, genere, premessa, tema, lunghezza prevista. Nei romanzi, anche i capitoli.</li>
+<li><b>Trama</b>: scegli uno schema (viaggio dell’eroe, funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu) o lascialo libero. Sotto la casella trovi a che cosa serve ciascuno. Le tappe si possono rinominare, spostare, eliminare e aggiungere.</li>
+<li><b>Scene</b>: compila la scheda (sintesi, tappa, stato, personaggi presenti, punto di vista) e scrivi il testo sotto. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
+<li><b>Personaggi</b>: completa le schede con desiderio, bisogno, difetto, arco, voce, sfere d’azione e archetipi.</li>
+<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, con «Schede avanzate».</li>
+<li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto).</li>
+<li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
+<li><b>Lettura</b>: rileggi le scene di seguito, spostale con le frecce, commenta i passi da rivedere.</li>
+<li><b>Controlli</b>: guarda le segnalazioni su tappe vuote, campi mancanti, personaggi assenti. Sono indicazioni, non errori.</li>
+</ol>
+<h3>Scrivere il testo</h3>
+<ul>
+<li>La barra applica titoli, grassetto, corsivo, sottolineato, barrato ed evidenziato. Il testo è in Markdown; l’effetto si vede in Lettura. Ogni riga è un paragrafo.</li>
+<li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
+<li><b>Sinonimi e contrari</b> (Ctrl+Alt+S): seleziona una parola o mettici sopra il cursore; un clic su una voce la sostituisce. Controlla genere, numero e tempo. I contrari non sono distinti per significato.</li>
+</ul>
+<h3>Lettura e commenti</h3>
+<ul>
+<li>In Lettura il testo non si modifica: usa «Scheda» per tornare alla scena.</li>
+<li>Per commentare, seleziona un passo e premi «Commenta» (Ctrl+Alt+M).</li>
+<li>Il carattere e il corpo si scelgono in alto.</li>
+</ul>
+<h3>Salvare i dati</h3>
+<ul>
+<li>L’app salva da sola <b>solo in questo browser</b>. Se cancelli i dati del sito, i progetti si perdono.</li>
+<li><b>Salva JSON</b> crea la copia da conservare o da portare su un altro dispositivo, dove la apri con <b>Apri JSON</b>. Fallo alla fine di ogni sessione di lavoro.</li>
+<li><b>Collega file</b> (Chrome) salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata. Scegli un file nuovo; per continuare un file esistente aprilo prima con «Apri JSON». Alla riapertura il browser può chiedere di nuovo il permesso: premi «Riattiva file». Se il file è cambiato altrove, l’app chiede quale versione tenere.</li>
+<li><b>Markdown</b> esporta il solo testo delle scene, senza schede né commenti.</li>
+<li>In Progetto trovi le copie automatiche (ogni 10 minuti) da ripristinare. Non sostituiscono il file JSON.</li>
+</ul>
+<h3>Suggerimenti di scrittura</h3>
+<p>Sono indicazioni generali, da ignorare quando il testo richiede altro.</p>
+<ul>
+<li>Per ogni scena, chiediti chi vuole che cosa, che cosa lo ostacola e che cosa è cambiato alla fine. Se non cambia nulla, valuta se tagliarla o unirla a un’altra.</li>
+<li>Entra nella scena il più tardi possibile ed esci appena ha prodotto il suo effetto.</li>
+<li>Mantieni un solo punto di vista per scena; se cambia, rendi evidente il passaggio.</li>
+<li>Preferisci azioni e dettagli concreti alle dichiarazioni sugli stati d’animo; riassumi ciò che non merita una scena.</li>
+<li>Nei dialoghi, ogni personaggio dovrebbe volere qualcosa. «Disse» e «chiese» di solito bastano.</li>
+<li>Completa la prima stesura prima di rifinire le frasi; annota i dubbi nelle note di revisione.</li>
+<li>Lascia passare del tempo prima di rileggere. Rivedi prima la struttura, poi le scene, infine lo stile.</li>
+<li>Leggi ad alta voce: aiuta a trovare ripetizioni, frasi faticose e dialoghi poco naturali.</li>
+</ul>
+</div>
+</dialog>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer>Arcana Narrativa @@VERSIONE@@ · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</footer>
+
+<!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
+     Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
+     2010-2015 Andrea Pescetti; 2020 LibreItalia - Marina Latini. Licenza GNU GPL 3 (vedi LICENSE).
+     https://github.com/LibreOffice/dictionaries/tree/master/it_IT -->
+<!-- Contrari: estratti dal Wikizionario italiano (https://it.wiktionary.org, autori: i suoi contributori)
+     tramite kaikki.org (wiktextract). Licenza CC BY-SA 4.0 / GFDL. Modifiche: tenuti solo i contrari,
+     unite le categorie grammaticali, scartate le voci con punteggiatura o residui di markup. -->
+<script type="text/plain" id="contr">@@CONTRARI@@</script>
+<!-- fine contrari -->
+<script type="text/plain" id="thes">@@SINONIMI@@</script>
+<script>@@APP@@</script>
+</body>
+</html>
