@@ -1,6 +1,6 @@
 # Arcana Narrativa
 
-[![Versione](https://img.shields.io/badge/versione-0.9-blue.svg?style=flat-square)](https://github.com/tagtthespellcaster/Arcana-Narrativa/releases/tag/v.9)
+[![Versione](https://img.shields.io/badge/versione-0.10-blue.svg?style=flat-square)](https://github.com/tagtthespellcaster/Arcana-Narrativa/releases/tag/v0.10)
 [![Licenza: GPL v3](https://img.shields.io/badge/licenza-GPL_v3-black.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0.html)
 [![Piattaforma](https://img.shields.io/badge/piattaforma-Web-green.svg?style=flat-square)](https://tagtthespellcaster.github.io/Arcana-Narrativa/)
 
