@@ -193,6 +193,24 @@ def prova_apostrofi_in_lettura(g):
     assert "'" not in g.inner_text('article.pezzo p')
 
 
+def prova_scene_del_personaggio(g):
+    scheda(g, 'Personaggi')
+    g.click('[data-a=aggiungiP]'); g.fill('input[data-k=nome]', 'Elena')
+    for t in ('Prima', 'Seconda', 'Terza'):
+        nuova_scena(g, t)
+    scheda(g, 'Scene')
+    g.click('#main button[data-a=selS] >> nth=0')
+    g.check('input[data-k=presenti] >> nth=0')
+    g.click('#main button[data-a=selS] >> nth=2')
+    g.check('input[data-k=presenti] >> nth=0')
+    scheda(g, 'Personaggi')
+    assert 'Presente in 2 scene' in g.inner_text('.scene-di summary')
+    g.click('.scene-di summary')
+    assert g.locator('.scene-di li').count() == 2
+    g.click('.scene-di .vai-scena >> nth=1')
+    assert g.locator('textarea[data-k=testo]').count() == 1
+
+
 def prova_dati_vecchi(g):
     importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
                 'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],

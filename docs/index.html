@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 0.21.1 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 0.22 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -197,6 +197,13 @@ nav.barra-nav button{background:var(--bg);border:1px solid var(--line);border-ra
   .banco>.libro{grid-column:2;grid-row:1}
   .banco>.margine{grid-column:3;grid-row:1}
 }
+
+.scene-di{margin:8px 0}
+.scene-di>summary{cursor:pointer;color:var(--mut)}
+.scene-di ul{list-style:none;margin:6px 0 0;padding:0}
+.scene-di li{padding:1px 0}
+.scene-di .vai-scena{background:none;border:0;padding:2px 4px;text-align:left;font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);cursor:pointer}
+.scene-di .vai-scena:hover{background:var(--pan)}
 </style>
 <style id="font">
 /* Font incorporati:
@@ -392,6 +399,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <li><b>Il testo è in Markdown, non è un editor come Word.</b> Nella casella vedi il testo con dei simboli che indicano il formato: <code>**grassetto**</code>, <code>*corsivo*</code>, <code>&lt;u&gt;sottolineato&lt;/u&gt;</code>, <code>~~barrato~~</code>, <code>==evidenziato==</code>, e <code>#</code>, <code>##</code>, <code>###</code> all’inizio della riga per i titoli. Quei simboli sono normali e non vanno cancellati: l’effetto finale si vede in Lettura e nelle esportazioni. Non devi digitarli a mano: la barra e le scorciatoie li inseriscono per te.</li>
 <li>Ogni riga è un paragrafo. Per un asterisco vero e proprio scrivi <code>\*</code>. Il file salvato resta testo semplice: si può aprire anche con un programma qualsiasi.</li>
 <li>In <b>Lettura</b> un <b>indice</b> a sinistra elenca le scene (numero e titolo) e segue quella che stai leggendo; se il progetto ha capitoli, ognuno ha la freccina per aprire o chiudere le sue scene. Sugli schermi stretti si apre con il pulsante «Indice». Una barra in fondo alla pagina porta all’inizio, alla scena precedente o successiva e alla fine del testo.</li>
+<li>Nella scheda di un <b>personaggio</b> «Presente in N scene» si apre con la freccina e mostra l’elenco delle scene (con il capitolo, nei romanzi); «PdV» indica quelle in cui è il punto di vista. Ogni voce apre la scena. L’elenco riflette le caselle «Personaggi presenti» spuntate nelle scene.</li>
 <li><b>Capitoli</b>: esistono solo se la forma è un <b>romanzo</b>. In Progetto compare il riquadro Capitoli, nella scena il menu Capitolo, e Lettura ed esportazioni raggruppano le scene per capitolo. I <b>racconti</b> e le novelette non hanno capitoli: sono una sequenza di scene separate da «* * *». Per un titolo dentro il testo usa <code>#</code> all’inizio della riga.</li>
 <li><b>Linea narrativa</b> (nella scena): il filo della storia a cui la scena appartiene, per esempio «Principale» o «Secondaria», oppure il nome di un filone («Indagine», «Storia d’amore»). È un’etichetta libera per tuo uso.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
@@ -442,7 +450,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <nav id="nav"></nav>
 <main id="main"></main>
-<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.21.1 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.22 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -1361,6 +1369,16 @@ function testoDove(pos, id) {
   return luogo;
 }
 const linkR = elenco => elenco.map(r => `<button type="button" data-a="apriRel" data-id="${r.id}">${esc(titoloR(r))}</button>`).join('');
+// scene in cui un personaggio è presente o è il punto di vista, con il capitolo nei romanzi
+function sceneDi(id) {
+  const elenco = P.scene.map((s, i) => [s, i + 1]).filter(([s]) => inScena(s, id));
+  if (!elenco.length) return '<p class="mut">Non è presente in nessuna scena.</p>';
+  const righe = elenco.map(([s, n]) => {
+    const c = P.tipo === 'romanzo' && P.capitoli.find(c => c.id === s.capitolo);
+    return `<li><button type="button" class="vai-scena" data-a="apriScena" data-id="${s.id}" data-tip="Apre questa scena">${c ? `<span class="mut">${tit(c.titolo || 'Capitolo ' + (P.capitoli.indexOf(c) + 1))} · </span>` : ''}${n}. ${tit(nomeS(s))}</button>${povId(s) === id ? ' <span class="mut" title="Punto di vista">(PdV)</span>' : ''}</li>`;
+  }).join('');
+  return `<details class="scene-di"><summary>Presente in ${elenco.length} ${elenco.length === 1 ? 'scena' : 'scene'}</summary><ul>${righe}</ul></details>`;
+}
 function legami(id, posizione = true) {
   if (!P.avanzate.relazioni) return '';
   const mie = P.relazioni.filter(r => r.a === id || r.b === id), ora = posizione ? testoDove(posizioni(), id) : '';
@@ -1460,7 +1478,7 @@ const VISTE = {
       ${spunte('Sfere d’azione (Propp)', 'pe', 'sfere', p.id, SFERE.map(x => [x, x]))}
       ${spunte('Archetipi (Vogler)', 'pe', 'archetipi', p.id, ARCHETIPI.map(x => [x, x]))}
       ${campo('Note', 'pe', 'note', p.id, true)}
-      <p class="mut">Presente in ${P.scene.filter(s => inScena(s, p.id)).length} scene.</p>
+      ${sceneDi(p.id)}
       ${legami(p.id)}
       <button data-a="togli" data-o="pe" data-id="${p.id}">Elimina personaggio</button></div>`;
     return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button></div><div>${scheda}</div></div>`;

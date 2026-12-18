@@ -905,6 +905,16 @@ function testoDove(pos, id) {
   return luogo;
 }
 const linkR = elenco => elenco.map(r => `<button type="button" data-a="apriRel" data-id="${r.id}">${esc(titoloR(r))}</button>`).join('');
+// scene in cui un personaggio è presente o è il punto di vista, con il capitolo nei romanzi
+function sceneDi(id) {
+  const elenco = P.scene.map((s, i) => [s, i + 1]).filter(([s]) => inScena(s, id));
+  if (!elenco.length) return '<p class="mut">Non è presente in nessuna scena.</p>';
+  const righe = elenco.map(([s, n]) => {
+    const c = P.tipo === 'romanzo' && P.capitoli.find(c => c.id === s.capitolo);
+    return `<li><button type="button" class="vai-scena" data-a="apriScena" data-id="${s.id}" data-tip="Apre questa scena">${c ? `<span class="mut">${tit(c.titolo || 'Capitolo ' + (P.capitoli.indexOf(c) + 1))} · </span>` : ''}${n}. ${tit(nomeS(s))}</button>${povId(s) === id ? ' <span class="mut" title="Punto di vista">(PdV)</span>' : ''}</li>`;
+  }).join('');
+  return `<details class="scene-di"><summary>Presente in ${elenco.length} ${elenco.length === 1 ? 'scena' : 'scene'}</summary><ul>${righe}</ul></details>`;
+}
 function legami(id, posizione = true) {
   if (!P.avanzate.relazioni) return '';
   const mie = P.relazioni.filter(r => r.a === id || r.b === id), ora = posizione ? testoDove(posizioni(), id) : '';
@@ -1004,7 +1014,7 @@ const VISTE = {
       ${spunte('Sfere d’azione (Propp)', 'pe', 'sfere', p.id, SFERE.map(x => [x, x]))}
       ${spunte('Archetipi (Vogler)', 'pe', 'archetipi', p.id, ARCHETIPI.map(x => [x, x]))}
       ${campo('Note', 'pe', 'note', p.id, true)}
-      <p class="mut">Presente in ${P.scene.filter(s => inScena(s, p.id)).length} scene.</p>
+      ${sceneDi(p.id)}
       ${legami(p.id)}
       <button data-a="togli" data-o="pe" data-id="${p.id}">Elimina personaggio</button></div>`;
     return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button></div><div>${scheda}</div></div>`;
