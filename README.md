@@ -8,7 +8,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Scene**: sintesi, tappa, stato, luogo, linea narrativa, personaggi presenti, punto di vista, testo in Markdown con barra di formattazione, note di revisione.
 - **Sinonimi e contrari** in italiano, offline, a fianco del testo.
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
-- Schede avanzate, attivabili per progetto:
+- Schede avanzate, attivabili per progetto e singolarmente:
 - **Luoghi** annidabili (dal continente allo scomparto) e **Oggetti**.
 - **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
 - **Lettura**: testo continuo impaginato, scelta del carattere e del corpo, riordino delle scene, commenti a margine.

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 0.18.2 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 0.19 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -352,7 +352,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <li><b>Trama</b>: scegli uno schema (viaggio dell’eroe, funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu) o lascialo libero. Sotto la casella trovi a che cosa serve ciascuno. Le tappe si possono rinominare, spostare, eliminare e aggiungere.</li>
 <li><b>Scene</b>: compila la scheda (sintesi, tappa, stato, personaggi presenti, punto di vista) e scrivi il testo sotto. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
 <li><b>Personaggi</b>: completa le schede con desiderio, bisogno, difetto, arco, voce, sfere d’azione e archetipi.</li>
-<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, con «Schede avanzate».</li>
+<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, in «Schede avanzate»: puoi sceglierle una per una.</li>
 <li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto).</li>
 <li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
 <li><b>Lettura</b>: rileggi le scene di seguito, spostale con le frecce, commenta i passi da rivedere.</li>
@@ -362,6 +362,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <ul>
 <li><b>Il testo è in Markdown, non è un editor come Word.</b> Nella casella vedi il testo con dei simboli che indicano il formato: <code>**grassetto**</code>, <code>*corsivo*</code>, <code>&lt;u&gt;sottolineato&lt;/u&gt;</code>, <code>~~barrato~~</code>, <code>==evidenziato==</code>, e <code>#</code>, <code>##</code>, <code>###</code> all’inizio della riga per i titoli. Quei simboli sono normali e non vanno cancellati: l’effetto finale si vede in Lettura e nelle esportazioni. Non devi digitarli a mano: la barra e le scorciatoie li inseriscono per te.</li>
 <li>Ogni riga è un paragrafo. Per un asterisco vero e proprio scrivi <code>\*</code>. Il file salvato resta testo semplice: si può aprire anche con un programma qualsiasi.</li>
+<li><b>Linea narrativa</b> (nella scena): il filo della storia a cui la scena appartiene, per esempio «Principale» o «Secondaria», oppure il nome di un filone («Indagine», «Storia d’amore»). È un’etichetta libera per tuo uso.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
 <li><b>Cerca</b> (Ctrl+Maiusc+F) trova una parola nel testo di tutte le scene o in tutto il progetto e la sostituisce. Togli la spunta alle occorrenze da lasciare. Prima di sostituire viene salvata una copia, ripristinabile da Progetto.</li>
 <li><b>Concentrazione</b> (Ctrl+Alt+F, nella scheda Scene): resta solo il testo, a tutto schermo se il browser lo consente. Esci con Esc.</li>
@@ -410,7 +411,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <nav id="nav"></nav>
 <main id="main"></main>
-<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.18.2 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.19 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -583,6 +584,13 @@ function daMovimenti(movimenti) {
   return movimenti.flatMap(m => [...(Array.isArray(m.personaggi) ? m.personaggi : []), ...(Array.isArray(m.oggetti) ? m.oggetti : [])]
     .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
 }
+// schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
+const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni']];
+function avanzate(d) {
+  const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti'])};
+  return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : d.estese === true ? true : d.estese === false ? false : auto[k]]));
+}
 function normalizza(d) {
   if (!d || d.formato !== 'arcana-narrativa') throw new Error('Il file non è un progetto di Arcana Narrativa 0.1 o successivo.');
   if (d.schemaDati !== 1) throw new Error('Versione dei dati non supportata: serve un’app più recente.');
@@ -603,7 +611,7 @@ function normalizza(d) {
     luoghi: senzaCicli(arr(d.luoghi).map(x => ({id: id(x.id), ...pick(x, ['nome','tipo','dentro','descrizione','note'])}))),
     oggetti: arr(d.oggetti).map(x => ({id: id(x.id), ...pick(x, ['nome','descrizione','importanza','note'])})),
     // schede Luoghi, Oggetti, Relazioni: di norma nascoste, visibili se il progetto ha già quei dati
-    estese: typeof d.estese === 'boolean' ? d.estese : [d.luoghi, d.oggetti, d.relazioni, d.movimenti].some(x => arr(x).length > 0),
+    avanzate: avanzate(d),
     relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note']), altro: x.altro === true})),
     scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note']), presenti: str(x.presenti),
       commenti: arr(x.commenti).map(c => ({id: id(c.id), ...pick(c, ['testo','cit','mostra','prima','dopo','creato']), pos: Number.isFinite(c.pos) ? c.pos : 0}))}))
@@ -1321,7 +1329,7 @@ function testoDove(pos, id) {
 }
 const linkR = elenco => elenco.map(r => `<button type="button" data-a="apriRel" data-id="${r.id}">${esc(titoloR(r))}</button>`).join('');
 function legami(id, posizione = true) {
-  if (!P.estese) return '';
+  if (!P.avanzate.relazioni) return '';
   const mie = P.relazioni.filter(r => r.a === id || r.b === id), ora = posizione ? testoDove(posizioni(), id) : '';
   return `<h3>Relazioni</h3>${posizione ? `<p>${ora ? `Ultima posizione: <b>${esc(ora)}</b>` : '<span class="mut">Nessuna posizione registrata.</span>'}</p>` : ''}<div class="list">${linkR(mie)}</div><button type="button" data-a="relDi" data-id="${id}">+ Relazione</button>`;
 }
@@ -1399,7 +1407,7 @@ const VISTE = {
     ${campo('Premessa', 'p', 'premessa', '', true)}${campo('Tema', 'p', 'tema', '', true)}
     ${campo('Lunghezza prevista (parole)', 'p', 'obiettivo', '', false, 'inputmode="numeric"')}
     ${campo('Note', 'p', 'note', '', true)}
-    <label class="opzione"><input type="checkbox" id="estese" ${P.estese ? 'checked' : ''}> Schede avanzate: Luoghi, Oggetti e Relazioni (utili per gialli e storie complesse)</label>
+    <fieldset><legend>Schede avanzate (utili per gialli e storie complesse)</legend>${SCHEDE_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
     <p class="mut">Parole scritte: <b>${totale()}</b> · Battute: <b>${totaleBattute().toLocaleString('it-IT')}</b> · Cartelle: <b>${cartelle(totaleBattute())}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
     ${P.tipo === 'romanzo' ? `<div class="card"><h2>Capitoli</h2>${P.capitoli.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="mut">${i + 1}</span><input aria-label="Titolo del capitolo" data-o="ca" data-id="${c.id}" data-k="titolo" value="${esc(c.titolo)}">${frecce('ca', c.id)}<button data-a="togli" data-o="ca" data-id="${c.id}">Elimina</button></div>`).join('')}<button data-a="aggiungiCapitolo">Aggiungi capitolo</button></div>` : ''}
     <div class="card"><details><summary>Copie automatiche (ogni 10 minuti, ultime ${MASSIMO})</summary><div id="copie">${elencoCopie()}</div>
@@ -1456,10 +1464,11 @@ const VISTE = {
       ${scelta('Stato', 'sc', 'stato', s.id, STATI.map(x => [x, x]))}
       ${campo('Luogo', 'sc', 'luogo', s.id, false, 'list="luoghi"')}${campo('Linea narrativa', 'sc', 'linea', s.id, false, 'list="linee"')}</div>
       ${sugg('luoghi', 'luogo')}${sugg('linee', 'linea')}
+      <p class="mut">Linea narrativa: il filo della storia a cui appartiene la scena. Scrivi «Principale» per la trama centrale, oppure il nome di un filone parallelo (per esempio «Indagine», «Storia d’amore», «Passato di Elena»). Serve solo a te, per distinguere le trame; il campo è libero e suggerisce i valori già usati.</p>
       ${t?.domanda ? `<p class="mut">Domanda guida (${esc(t.nome)}): ${esc(t.domanda)}</p>` : ''}
       <div id="cast">${cast(s)}</div>
       <div id="pov">${puntoDiVista(s)}</div>
-      ${P.estese ? relazioniScena(s) : ''}
+      ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       </div><div class="stesura"><div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
@@ -1491,9 +1500,11 @@ const VISTE = {
 function controlli() {
   const out = [], sc = P.scene, add = (t, d) => out.push([t, d]);
   const elencoS = f => sc.map((s, i) => f(s) ? `${i + 1}. ${nomeS(s)}` : null).filter(Boolean).join('; ');
-  if (P.estese) {
+  if (P.avanzate.relazioni) {
     const monche = P.relazioni.map((r, i) => !entita(r.a) || !entita(r.b) || !r.rel.trim() ? i + 1 : null).filter(Boolean);
     if (monche.length) add('Relazioni incomplete', 'N. ' + monche.join(', '));
+  }
+  if (P.avanzate.relazioni && P.avanzate.oggetti) {
     const pos = posizioni(), persi = P.oggetti.filter(o => !testoDove(pos, o.id)).map(nomeDi);
     if (persi.length) add('Oggetti senza posizione', persi.join('; '));
   }
@@ -1539,7 +1550,7 @@ function disegna() {
   if (vista !== 'Scene' || !trova('sc', selS)) concentra(false);
   ordina();
   $('#progetti').innerHTML = opzioni(elenco.map(p => [p.id, p.titolo || 'Senza titolo']), P?.id);
-  $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...(P.estese ? ['Luoghi', 'Oggetti', 'Relazioni'] : []), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
+  $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...SCHEDE_AV.filter(([k]) => P.avanzate[k]).map(([, t]) => t), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
   $('#main').innerHTML = VISTE[vista]();
   fumetto.hidden = true;
   if (vista === 'Lettura') decora();
@@ -1852,7 +1863,7 @@ document.addEventListener('change', async e => {
     try { localStorage.setItem('arcana-carattere', carattere); } catch {}
     return;
   }
-  if (el.id === 'estese') { P.estese = el.checked; tocca(); disegna(); $('#estese').focus({preventScroll: true}); return; }
+  if (el.dataset.av) { P.avanzate[el.dataset.av] = el.checked; tocca(); disegna(); $(`[data-av="${el.dataset.av}"]`).focus({preventScroll: true}); return; }
   if (el.id === 'forma') { impostaForma(el.value); tocca(); disegna(); return; }
   if (el.id === 'alRel' || el.id === 'filtroR') { if (el.id === 'alRel') alRel = el.value; else filtroR = el.value; const aperto = $('#main details')?.open; disegna(); if (aperto) $('#main details').open = true; return; }
   if (el.dataset.o === 'rl' && el.tagName === 'SELECT') return scegliRelazione(el);
@@ -1983,7 +1994,7 @@ function vaiA(t) {
   $('#cerca').close();
   const [v, sel, id] = t.vai;
   vista = v; if (sel) AZIONI[sel](id);
-  if (['Luoghi', 'Oggetti', 'Relazioni'].includes(v)) P.estese = true;
+  if (P.avanzate[v.toLowerCase()] === false) P.avanzate[v.toLowerCase()] = true;
   disegna();
   const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (v === 'Progetto' ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
   if (!campo || !campo.setSelectionRange) return;

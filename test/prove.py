@@ -97,6 +97,29 @@ def prova_docx_e_cartelle(g):
     assert '**' not in doc and '==' in doc  # il «==» isolato resta testo
 
 
+def prova_genere(g):
+    scheda(g, 'Progetto')
+    assert g.locator('#generi option').count() >= 10
+    g.fill('[data-k=genere]', 'Giallo storico')
+    g.reload(); scheda(g, 'Progetto')
+    assert g.input_value('[data-k=genere]') == 'Giallo storico'
+
+
+def prova_suggerimenti(g):
+    for b in g.locator('header button').all():
+        assert b.get_attribute('data-tip'), b.inner_text()
+        assert not b.get_attribute('title')
+    g.hover('[data-a=md]')
+    g.wait_for_selector('#tip', state='visible')
+    assert 'Markdown' in g.inner_text('#tip')
+    g.mouse.move(600, 500)
+    g.wait_for_selector('#tip', state='hidden')
+    nuova_scena(g, 'x')
+    g.hover('.info')
+    g.wait_for_selector('#tip', state='visible')
+    assert 'indicatori di formato' in g.inner_text('#tip')
+
+
 def prova_dati_vecchi(g):
     importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
                 'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],
@@ -140,10 +163,17 @@ def prova_relazioni(g):
 
 
 def prova_schede_avanzate(g):
-    g.check('#estese')
-    assert len(schede(g)) == 9
-    g.uncheck('#estese')
     assert len(schede(g)) == 6
+    g.check('[data-av=luoghi]')
+    assert 'Luoghi' in schede(g) and 'Oggetti' not in schede(g) and 'Relazioni' not in schede(g)
+    g.check('[data-av=relazioni]')
+    assert len(schede(g)) == 8
+    g.check('[data-av=oggetti]')
+    assert len(schede(g)) == 9
+    g.uncheck('[data-av=luoghi]')
+    assert 'Luoghi' not in schede(g) and len(schede(g)) == 8
+    g.reload(); scheda(g, 'Progetto')
+    assert g.is_checked('[data-av=oggetti]') and not g.is_checked('[data-av=luoghi]')
 
 
 def prova_file_automatico(g):
@@ -209,7 +239,8 @@ def prova_offline(g):
 
 def prova_schermo_stretto(g):
     g.set_viewport_size({'width': 390, 'height': 800})
-    g.check('#estese')
+    for k in ('luoghi', 'oggetti', 'relazioni'):
+        g.check(f'[data-av={k}]')
     for nome in schede(g):
         scheda(g, nome)
         assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, nome

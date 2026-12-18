@@ -20,16 +20,16 @@
 <body>
 <header>
   <h1>Arcana Narrativa</h1>
-  <select id="progetti" aria-label="Progetto aperto"></select>
-  <button data-a="nuovo">Nuovo</button>
-  <button data-a="importa">Apri JSON</button>
-  <button data-a="esporta">Salva JSON</button>
-  <button id="autoFile" type="button" title="Salvataggio automatico su file" hidden>Collega file</button>
-  <button data-a="md">Markdown</button>
-  <button data-a="docx" title="Esporta il testo in formato Word">Word (.docx)</button>
-  <button id="apriCerca" type="button" title="Cerca e sostituisci (Ctrl+Maiusc+F)">Cerca</button>
-  <button id="tema" type="button">Tema scuro</button>
-  <button id="apriGuida" type="button">Istruzioni</button>
+  <select id="progetti" aria-label="Progetto aperto" data-tip="Progetto aperto: scegli quale usare"></select>
+  <button data-a="nuovo" data-tip="Crea un nuovo progetto vuoto">Nuovo</button>
+  <button data-a="importa" data-tip="Apre un progetto da un file JSON, per esempio salvato su un altro dispositivo">Apri JSON</button>
+  <button data-a="esporta" data-tip="Scarica una copia completa del progetto (schede comprese): da conservare o da portare su un altro dispositivo">Salva JSON</button>
+  <button id="autoFile" type="button" data-tip="Salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata (solo Chrome)" hidden>Collega file</button>
+  <button data-a="md" data-tip="Esporta il solo testo delle scene in un file Markdown (.md)">Markdown</button>
+  <button data-a="docx" data-tip="Esporta il solo testo delle scene in un file Word (.docx)">Word (.docx)</button>
+  <button id="apriCerca" type="button" data-tip="Cerca e sostituisci nel testo delle scene (Ctrl+Maiusc+F)">Cerca</button>
+  <button id="tema" type="button" data-tip="Passa dal tema chiaro a quello scuro e viceversa">Tema scuro</button>
+  <button id="apriGuida" type="button" data-tip="Apre le istruzioni">Istruzioni</button>
   <span id="stato" class="mut" role="status"></span>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </header>
@@ -43,7 +43,7 @@
 <li><b>Trama</b>: scegli uno schema (viaggio dell’eroe, funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu) o lascialo libero. Sotto la casella trovi a che cosa serve ciascuno. Le tappe si possono rinominare, spostare, eliminare e aggiungere.</li>
 <li><b>Scene</b>: compila la scheda (sintesi, tappa, stato, personaggi presenti, punto di vista) e scrivi il testo sotto. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
 <li><b>Personaggi</b>: completa le schede con desiderio, bisogno, difetto, arco, voce, sfere d’azione e archetipi.</li>
-<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, con «Schede avanzate».</li>
+<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, in «Schede avanzate»: puoi sceglierle una per una.</li>
 <li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto).</li>
 <li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
 <li><b>Lettura</b>: rileggi le scene di seguito, spostale con le frecce, commenta i passi da rivedere.</li>
@@ -51,7 +51,9 @@
 </ol>
 <h3>Scrivere il testo</h3>
 <ul>
-<li>La barra applica titoli, grassetto, corsivo, sottolineato, barrato ed evidenziato. Il testo è in Markdown; l’effetto si vede in Lettura. Ogni riga è un paragrafo.</li>
+<li><b>Il testo è in Markdown, non è un editor come Word.</b> Nella casella vedi il testo con dei simboli che indicano il formato: <code>**grassetto**</code>, <code>*corsivo*</code>, <code>&lt;u&gt;sottolineato&lt;/u&gt;</code>, <code>~~barrato~~</code>, <code>==evidenziato==</code>, e <code>#</code>, <code>##</code>, <code>###</code> all’inizio della riga per i titoli. Quei simboli sono normali e non vanno cancellati: l’effetto finale si vede in Lettura e nelle esportazioni. Non devi digitarli a mano: la barra e le scorciatoie li inseriscono per te.</li>
+<li>Ogni riga è un paragrafo. Per un asterisco vero e proprio scrivi <code>\*</code>. Il file salvato resta testo semplice: si può aprire anche con un programma qualsiasi.</li>
+<li><b>Linea narrativa</b> (nella scena): il filo della storia a cui la scena appartiene, per esempio «Principale» o «Secondaria», oppure il nome di un filone («Indagine», «Storia d’amore»). È un’etichetta libera per tuo uso.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
 <li><b>Cerca</b> (Ctrl+Maiusc+F) trova una parola nel testo di tutte le scene o in tutto il progetto e la sostituisce. Togli la spunta alle occorrenze da lasciare. Prima di sostituire viene salvata una copia, ripristinabile da Progetto.</li>
 <li><b>Concentrazione</b> (Ctrl+Alt+F, nella scheda Scene): resta solo il testo, a tutto schermo se il browser lo consente. Esci con Esc.</li>

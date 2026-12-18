@@ -159,6 +159,13 @@ function daMovimenti(movimenti) {
   return movimenti.flatMap(m => [...(Array.isArray(m.personaggi) ? m.personaggi : []), ...(Array.isArray(m.oggetti) ? m.oggetti : [])]
     .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
 }
+// schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
+const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni']];
+function avanzate(d) {
+  const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti'])};
+  return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : d.estese === true ? true : d.estese === false ? false : auto[k]]));
+}
 function normalizza(d) {
   if (!d || d.formato !== 'arcana-narrativa') throw new Error('Il file non è un progetto di Arcana Narrativa 0.1 o successivo.');
   if (d.schemaDati !== 1) throw new Error('Versione dei dati non supportata: serve un’app più recente.');
@@ -179,7 +186,7 @@ function normalizza(d) {
     luoghi: senzaCicli(arr(d.luoghi).map(x => ({id: id(x.id), ...pick(x, ['nome','tipo','dentro','descrizione','note'])}))),
     oggetti: arr(d.oggetti).map(x => ({id: id(x.id), ...pick(x, ['nome','descrizione','importanza','note'])})),
     // schede Luoghi, Oggetti, Relazioni: di norma nascoste, visibili se il progetto ha già quei dati
-    estese: typeof d.estese === 'boolean' ? d.estese : [d.luoghi, d.oggetti, d.relazioni, d.movimenti].some(x => arr(x).length > 0),
+    avanzate: avanzate(d),
     relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note']), altro: x.altro === true})),
     scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note']), presenti: str(x.presenti),
       commenti: arr(x.commenti).map(c => ({id: id(c.id), ...pick(c, ['testo','cit','mostra','prima','dopo','creato']), pos: Number.isFinite(c.pos) ? c.pos : 0}))}))
@@ -284,6 +291,10 @@ function apri(pr) {
 }
 
 /* ---------- Componenti ---------- */
+// proposte per il campo Genere; il campo resta libero
+const GENERI_LETTERARI = ['Giallo', 'Thriller', 'Noir', 'Poliziesco', 'Spionaggio', 'Horror', 'Gotico', 'Fantasy', 'Fantasy storico', 'Fantascienza', 'Distopico', 'Steampunk', 'Romanzo storico', 'Avventura', 'Western', 'Romance', 'Narrativa contemporanea', 'Narrativa letteraria', 'Romanzo di formazione', 'Umoristico', 'Satira', 'Fiaba', 'Favola', 'Realismo magico', 'Young Adult', 'Per ragazzi', 'Mistero', 'Psicologico', 'Drammatico', 'Sperimentale'];
+// spiegazione mostrata accanto a «Testo (Markdown)»; \n va a capo nel suggerimento
+const INFO_MD = esc('Questa casella usa il Markdown: non è un editor come Word. I simboli che vedi sono indicatori di formato, non errori:\n**grassetto**  *corsivo*  ~~barrato~~  ==evidenziato==  # titolo\nL’effetto si vede in Lettura e nelle esportazioni. La barra sopra e Ctrl+B / Ctrl+I / Ctrl+U li inseriscono per te. Ogni riga è un paragrafo.');
 const campo = (et, o, k, id = '', area = false, extra = '') => {
   const v = (o === 'p' ? P : trova(o, id))[k];
   const at = `data-o="${o}" data-id="${id}" data-k="${k}"`;
@@ -355,7 +366,7 @@ const nuovoPersonaggio = (nome = '') => ({id: uid(), nome, descrizione: '', ruol
 const FORMATI = [['h1','H1','Titolo 1'],['h2','H2','Titolo 2'],['h3','H3','Titolo 3'],['g','<b>G</b>','Grassetto (Ctrl+B)'],['c','<i>C</i>','Corsivo (Ctrl+I)'],
   ['gc','<b><i>GC</i></b>','Grassetto corsivo'],['s','<u>S</u>','Sottolineato (Ctrl+U)'],['b','<del>abc</del>','Barrato'],['e','<mark>ab</mark>','Evidenziato']];
 // la barra ha anche il pulsante dei sinonimi
-const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin title="Ctrl+Alt+S">Sinonimi e contrari</button><button type="button" data-conc title="Ctrl+Alt+F">Concentrazione</button></div><div id="sinonimi" hidden></div>`;
+const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" data-tip="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin data-tip="Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)">Sinonimi e contrari</button><button type="button" data-conc data-tip="Mostra solo il testo, a tutto schermo (Ctrl+Alt+F). Esci con Esc">Concentrazione</button></div><div id="sinonimi" hidden></div>`;
 
 function sostituisci(el, da, a, testo) {
   el.focus(); el.setSelectionRange(da, a);
@@ -893,7 +904,7 @@ function testoDove(pos, id) {
 }
 const linkR = elenco => elenco.map(r => `<button type="button" data-a="apriRel" data-id="${r.id}">${esc(titoloR(r))}</button>`).join('');
 function legami(id, posizione = true) {
-  if (!P.estese) return '';
+  if (!P.avanzate.relazioni) return '';
   const mie = P.relazioni.filter(r => r.a === id || r.b === id), ora = posizione ? testoDove(posizioni(), id) : '';
   return `<h3>Relazioni</h3>${posizione ? `<p>${ora ? `Ultima posizione: <b>${esc(ora)}</b>` : '<span class="mut">Nessuna posizione registrata.</span>'}</p>` : ''}<div class="list">${linkR(mie)}</div><button type="button" data-a="relDi" data-id="${id}">+ Relazione</button>`;
 }
@@ -966,12 +977,12 @@ const VISTE = {
   Relazioni: vistaRelazioni,
   Progetto() {
     return `<div class="card">${campo('Titolo', 'p', 'titolo')}
-    <div class="g2">${sceltaForma()}${campo('Genere', 'p', 'genere')}</div>
+    <div class="g2">${sceltaForma()}${campo('Genere', 'p', 'genere', '', false, 'list="generi" autocomplete="off" placeholder="Scegli o scrivi"')}<datalist id="generi">${GENERI_LETTERARI.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
     ${formatoNarrativo(P.taglia) ? `<p class="mut">${formatoNarrativo(P.taglia)[4]}. ${formatoNarrativo(P.taglia)[5]}</p>` : ''}
     ${campo('Premessa', 'p', 'premessa', '', true)}${campo('Tema', 'p', 'tema', '', true)}
     ${campo('Lunghezza prevista (parole)', 'p', 'obiettivo', '', false, 'inputmode="numeric"')}
     ${campo('Note', 'p', 'note', '', true)}
-    <label class="opzione"><input type="checkbox" id="estese" ${P.estese ? 'checked' : ''}> Schede avanzate: Luoghi, Oggetti e Relazioni (utili per gialli e storie complesse)</label>
+    <fieldset><legend>Schede avanzate (utili per gialli e storie complesse)</legend>${SCHEDE_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
     <p class="mut">Parole scritte: <b>${totale()}</b> · Battute: <b>${totaleBattute().toLocaleString('it-IT')}</b> · Cartelle: <b>${cartelle(totaleBattute())}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
     ${P.tipo === 'romanzo' ? `<div class="card"><h2>Capitoli</h2>${P.capitoli.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="mut">${i + 1}</span><input aria-label="Titolo del capitolo" data-o="ca" data-id="${c.id}" data-k="titolo" value="${esc(c.titolo)}">${frecce('ca', c.id)}<button data-a="togli" data-o="ca" data-id="${c.id}">Elimina</button></div>`).join('')}<button data-a="aggiungiCapitolo">Aggiungi capitolo</button></div>` : ''}
     <div class="card"><details><summary>Copie automatiche (ogni 10 minuti, ultime ${MASSIMO})</summary><div id="copie">${elencoCopie()}</div>
@@ -1028,14 +1039,15 @@ const VISTE = {
       ${scelta('Stato', 'sc', 'stato', s.id, STATI.map(x => [x, x]))}
       ${campo('Luogo', 'sc', 'luogo', s.id, false, 'list="luoghi"')}${campo('Linea narrativa', 'sc', 'linea', s.id, false, 'list="linee"')}</div>
       ${sugg('luoghi', 'luogo')}${sugg('linee', 'linea')}
+      <p class="mut">Linea narrativa: il filo della storia a cui appartiene la scena. Scrivi «Principale» per la trama centrale, oppure il nome di un filone parallelo (per esempio «Indagine», «Storia d’amore», «Passato di Elena»). Serve solo a te, per distinguere le trame; il campo è libero e suggerisce i valori già usati.</p>
       ${t?.domanda ? `<p class="mut">Domanda guida (${esc(t.nome)}): ${esc(t.domanda)}</p>` : ''}
       <div id="cast">${cast(s)}</div>
       <div id="pov">${puntoDiVista(s)}</div>
-      ${P.estese ? relazioniScena(s) : ''}
+      ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       </div><div class="stesura"><div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
-      ${campo('Testo (Markdown)', 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
+      ${campo(`Testo (Markdown) <span class="info" tabindex="0" role="note" aria-label="Informazioni sul Markdown" data-tip="${INFO_MD}">i</span>`, 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
       <p class="mut"><span id="conta">${parole(s.testo)}</span> parole · <span id="contaB">${battute(s.testo).toLocaleString('it-IT')}</span> battute · <span id="contaC">${cartelle(battute(s.testo))}</span> cartelle</p></div>
       ${campo('Note di revisione', 'sc', 'note', s.id, true)}
       ${s.commenti.length ? `<details open><summary>Commenti dalla Lettura (${s.commenti.length})</summary>${s.commenti.map(c => `<p><q class="mut">${esc(c.mostra || c.cit)}</q><br>${esc(c.testo)}</p>`).join('')}</details>` : ''}</div></div></div>`;
@@ -1063,9 +1075,11 @@ const VISTE = {
 function controlli() {
   const out = [], sc = P.scene, add = (t, d) => out.push([t, d]);
   const elencoS = f => sc.map((s, i) => f(s) ? `${i + 1}. ${nomeS(s)}` : null).filter(Boolean).join('; ');
-  if (P.estese) {
+  if (P.avanzate.relazioni) {
     const monche = P.relazioni.map((r, i) => !entita(r.a) || !entita(r.b) || !r.rel.trim() ? i + 1 : null).filter(Boolean);
     if (monche.length) add('Relazioni incomplete', 'N. ' + monche.join(', '));
+  }
+  if (P.avanzate.relazioni && P.avanzate.oggetti) {
     const pos = posizioni(), persi = P.oggetti.filter(o => !testoDove(pos, o.id)).map(nomeDi);
     if (persi.length) add('Oggetti senza posizione', persi.join('; '));
   }
@@ -1111,7 +1125,7 @@ function disegna() {
   if (vista !== 'Scene' || !trova('sc', selS)) concentra(false);
   ordina();
   $('#progetti').innerHTML = opzioni(elenco.map(p => [p.id, p.titolo || 'Senza titolo']), P?.id);
-  $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...(P.estese ? ['Luoghi', 'Oggetti', 'Relazioni'] : []), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
+  $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...SCHEDE_AV.filter(([k]) => P.avanzate[k]).map(([, t]) => t), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
   $('#main').innerHTML = VISTE[vista]();
   fumetto.hidden = true;
   if (vista === 'Lettura') decora();
@@ -1424,7 +1438,7 @@ document.addEventListener('change', async e => {
     try { localStorage.setItem('arcana-carattere', carattere); } catch {}
     return;
   }
-  if (el.id === 'estese') { P.estese = el.checked; tocca(); disegna(); $('#estese').focus({preventScroll: true}); return; }
+  if (el.dataset.av) { P.avanzate[el.dataset.av] = el.checked; tocca(); disegna(); $(`[data-av="${el.dataset.av}"]`).focus({preventScroll: true}); return; }
   if (el.id === 'forma') { impostaForma(el.value); tocca(); disegna(); return; }
   if (el.id === 'alRel' || el.id === 'filtroR') { if (el.id === 'alRel') alRel = el.value; else filtroR = el.value; const aperto = $('#main details')?.open; disegna(); if (aperto) $('#main details').open = true; return; }
   if (el.dataset.o === 'rl' && el.tagName === 'SELECT') return scegliRelazione(el);
@@ -1555,7 +1569,7 @@ function vaiA(t) {
   $('#cerca').close();
   const [v, sel, id] = t.vai;
   vista = v; if (sel) AZIONI[sel](id);
-  if (['Luoghi', 'Oggetti', 'Relazioni'].includes(v)) P.estese = true;
+  if (P.avanzate[v.toLowerCase()] === false) P.avanzate[v.toLowerCase()] = true;
   disegna();
   const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (v === 'Progetto' ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
   if (!campo || !campo.setSelectionRange) return;
@@ -1606,3 +1620,30 @@ addEventListener('keydown', e => {
 /* ---------- Istruzioni ---------- */
 $('#apriGuida').addEventListener('click', () => { $('#guida').showModal(); $('#guida').scrollTop = 0; });
 $('#chiudiGuida').addEventListener('click', () => $('#guida').close());
+
+/* ---------- Suggerimenti (tooltip) nello stile dell'app ---------- */
+(() => {
+  const t = document.createElement('div');
+  t.id = 'tip'; t.setAttribute('role', 'tooltip'); t.hidden = true;
+  document.body.append(t);
+  let su = null, timer = 0;
+  const nascondi = () => { clearTimeout(timer); t.hidden = true; su = null; };
+  const mostra = el => {
+    su = el; t.textContent = el.dataset.tip; t.hidden = false;
+    const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+    let x = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+    let y = r.bottom + 8;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  };
+  const cerca = e => e.target.closest?.('[data-tip]');
+  const prepara = el => { if (!el.hasAttribute('aria-description')) el.setAttribute('aria-description', el.dataset.tip); };
+  document.addEventListener('mouseover', e => { const el = cerca(e); if (!el || el === su) return; prepara(el); clearTimeout(timer); timer = setTimeout(() => mostra(el), 350); });
+  document.addEventListener('mouseout', e => { const el = cerca(e); if (el && !el.contains(e.relatedTarget)) nascondi(); });
+  document.addEventListener('focusin', e => { const el = cerca(e); if (el && el.matches(':focus-visible')) { prepara(el); mostra(el); } });
+  document.addEventListener('focusout', nascondi);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !t.hidden) { nascondi(); } }, true);
+  // su schermi tattili non c'è il passaggio del mouse: il tocco sulla «i» mostra la spiegazione
+  document.addEventListener('click', e => { const el = e.target.closest?.('.info'); if (el) { prepara(el); su === el ? nascondi() : mostra(el); } else nascondi(); });
+  addEventListener('scroll', nascondi, true);
+})();
