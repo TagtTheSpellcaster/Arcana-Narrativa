@@ -3,7 +3,7 @@
 Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: nessuna dipendenza esterna, nessun server applicativo, nessun dato inviato in rete. Versione di sviluppo (precedente alla 1.0); il numero è nel file `VERSIONE`.
 
 ## Funzioni
-- **Progetto**: forma (dal micro-racconto al romanzo epico, con lunghezza indicativa), genere, premessa, tema, lunghezza prevista, capitoli.
+- **Progetto**: forma (dal micro-racconto al romanzo epico, con lunghezza indicativa), genere, premessa, tema, lunghezza prevista. I **capitoli** esistono solo se la forma è un romanzo; racconti e novelette sono una sequenza di scene senza capitoli.
 - **Trama**: viaggio dell'eroe, 31 funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu o schema libero, ciascuno con una breve spiegazione; tappe modificabili. «Save the Cat!» è un marchio dei rispettivi titolari; il progetto non è affiliato.
 - **Scene**: sintesi, tappa, stato, luogo, linea narrativa, personaggi presenti, punto di vista, testo in Markdown con barra di formattazione, note di revisione.
 - **Sinonimi e contrari** in italiano, offline, a fianco del testo.
@@ -11,7 +11,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - Schede avanzate, attivabili per progetto e singolarmente:
 - **Luoghi** annidabili (dal continente allo scomparto) e **Oggetti**.
 - **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
-- **Lettura**: testo continuo impaginato, scelta del carattere e del corpo, riordino delle scene, commenti a margine.
+- **Lettura**: indice laterale con capitoli (apribili) e scene, barra di spostamento in fondo, testo continuo impaginato, scelta del carattere e del corpo, riordino delle scene, commenti a margine.
 - **Cerca e sostituisci** in tutte le scene o in tutto il progetto, con scelta delle singole occorrenze.
 - **Modalità concentrazione**: solo il testo, a tutto schermo.
 - **Controlli** sulla struttura.

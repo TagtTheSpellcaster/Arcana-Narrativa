@@ -146,6 +146,43 @@ def prova_lettura_navigazione(g):
     assert g.is_visible('[data-nav=prec]')
 
 
+def prova_indice_e_suggerimenti(g):
+    # racconto: indice piatto, senza capitoli
+    for i in range(3):
+        nuova_scena(g, ('Testo lungo. ' * 300) + str(i))
+    scheda(g, 'Lettura')
+    g.set_viewport_size({'width': 1400, 'height': 800})
+    assert g.locator('.ind-s').count() == 3 and g.locator('.ind-c').count() == 0
+    assert g.is_visible('.ind-s >> nth=2')
+    g.click('.ind-s >> nth=2'); g.wait_for_timeout(300)
+    assert abs(g.evaluate("document.querySelectorAll('article.pezzo')[2].getBoundingClientRect().top")) < 12
+    assert 'on' in g.get_attribute('.ind-s >> nth=2', 'class')
+    # romanzo con capitoli
+    scheda(g, 'Progetto')
+    g.click('[data-a=aggiungiCapitolo]'); g.click('[data-a=aggiungiCapitolo]')
+    scheda(g, 'Scene')
+    caps = g.locator('select[data-k=capitolo] option').all_inner_texts()
+    assert len(caps) == 3, caps
+    for i, c in enumerate([1, 1, 2]):
+        g.click(f'#main button[data-a=selS] >> nth={i}')
+        g.select_option('select[data-k=capitolo]', index=c)
+    scheda(g, 'Lettura')
+    assert g.locator('details.ind-c').count() == 2
+    assert g.locator('details.ind-c[open]').count() <= 2
+    g.click('details.ind-c >> nth=0 >> summary >> .ind-t'); g.wait_for_timeout(300)
+    assert abs(g.evaluate("document.querySelectorAll('h3.capitolo')[0].getBoundingClientRect().top")) < 12
+    # suggerimenti su schede, azioni e dentro una finestra modale
+    g.evaluate('scrollTo(0, 0)')
+    for testo in ('Trama', 'Lettura'):
+        bb = g.locator(f'#nav >> text={testo}').bounding_box(); g.mouse.move(5, 5); g.mouse.move(bb['x'] + 5, bb['y'] + 5)
+        g.wait_for_selector('#tip', state='visible'); g.mouse.move(5, 300); g.wait_for_selector('#tip', state='hidden')
+    g.click('#apriGuida'); g.wait_for_selector('#guida[open]')
+    bb = g.locator('#chiudiGuida').bounding_box(); g.mouse.move(bb['x'] + 5, bb['y'] + 5)
+    g.wait_for_selector('#tip', state='visible')
+    assert g.evaluate("document.elementFromPoint(%d, %d) !== null" % (bb['x'] + 5, bb['y'] + 5))
+    g.keyboard.press('Escape')
+
+
 def prova_dati_vecchi(g):
     importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
                 'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],

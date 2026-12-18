@@ -1062,10 +1062,16 @@ const VISTE = {
       ${paginaResa(x)}</article>`;
     const blocco = scene => scene.map(x => pezzo(x, P.scene.indexOf(x) + 1)).join('<div class="stacco">* * *</div>');
     const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}" data-tip="Crea una nuova scena in questo punto e ne apre la scheda">+ Aggiungi scena</button></div>`;
-    const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
-      + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
+    const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo" id="c-${c.id}">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
+      + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut" id="c-senza">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
+    const vs = x => `<button type="button" class="ind-s" data-ind="l-${x.id}" data-sc="${x.id}" data-tip="Va a questa scena">${P.scene.indexOf(x) + 1}. ${esc(nomeS(x))}</button>`;
+    const gruppo = (id, tit, sc) => `<details class="ind-c"><summary data-tip="Mostra o nasconde le scene del capitolo"><button type="button" class="ind-t" data-ind="${id}" data-tip="Va all’inizio del capitolo">${tit}</button></summary>${sc.length ? sc.map(vs).join('') : '<span class="mut ind-v">Nessuna scena</span>'}</details>`;
+    const senza = romanzo ? P.scene.filter(x => ordineCap(x) === P.capitoli.length) : [];
+    const voci = !romanzo ? P.scene.map(vs).join('')
+      : P.capitoli.map((c, i) => gruppo('c-' + c.id, esc(c.titolo || 'Capitolo ' + (i + 1)), P.scene.filter(x => x.capitolo === c.id))).join('') + (senza.length ? gruppo('c-senza', 'Senza capitolo', senza) : '');
+    const indice = `<aside class="indice${indiceAperto ? ' aperto' : ''}" aria-label="Indice"><button type="button" class="ind-btn" data-ind-toggle data-tip="Mostra o nasconde l’indice">Indice</button><div class="ind-corpo">${voci || '<p class="mut">Nessuna scena.</p>'}</div></aside>`;
     const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere" data-tip="Carattere usato per la lettura">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo" data-tip="Riduci il corpo del testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo" data-tip="Ingrandisci il corpo del testo">+</button></div>`;
-    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>${barraNav}`;
+    return `<div class="banco">${indice}<div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>${barraNav}`;
   },
   Controlli() {
     const a = controlli();
@@ -1129,7 +1135,7 @@ function disegna() {
   $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...SCHEDE_AV.filter(([k]) => P.avanzate[k]).map(([, t]) => t), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
   $('#main').innerHTML = VISTE[vista]();
   fumetto.hidden = true;
-  if (vista === 'Lettura') decora();
+  if (vista === 'Lettura') { decora(); aggiornaIndice(); }
 }
 
 /* ---------- Azioni ---------- */
@@ -1384,6 +1390,31 @@ function sposta(o, id, d) {
   [a[i], a[j]] = [a[j], a[i]]; tocca();
 }
 
+// indice laterale di Lettura: segue la scena che si sta leggendo
+let indiceAperto = false, rafI = 0;
+function aggiornaIndice() {
+  if (vista !== 'Lettura') return;
+  const pezzi = [...document.querySelectorAll('#main article.pezzo')];
+  if (!pezzi.length) return;
+  let c = 0;
+  pezzi.forEach((a, i) => { if (a.getBoundingClientRect().top <= innerHeight * 0.35) c = i; });
+  const id = pezzi[c].id.slice(2), cur = document.querySelector('.ind-s.on');
+  if (cur?.dataset.sc === id) return;
+  cur?.classList.remove('on'); cur?.removeAttribute('aria-current');
+  const b = document.querySelector(`.ind-s[data-sc="${id}"]`);
+  if (!b) return;
+  b.classList.add('on'); b.setAttribute('aria-current', 'location');
+  const d = b.closest('details'); if (d && !d.open) d.open = true;
+  const box = b.closest('.indice'), r = b.getBoundingClientRect(), q = box.getBoundingClientRect();
+  if (box.scrollHeight > box.clientHeight && (r.top < q.top || r.bottom > q.bottom)) box.scrollTop += r.top - q.top - 40;
+}
+addEventListener('scroll', () => { cancelAnimationFrame(rafI); rafI = requestAnimationFrame(aggiornaIndice); }, {passive: true});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ind-toggle]');
+  if (t) { indiceAperto = !indiceAperto; t.closest('.indice').classList.toggle('aperto', indiceAperto); return; }
+  const b = e.target.closest('button[data-ind]');
+  if (b) document.getElementById(b.dataset.ind)?.scrollIntoView({block: 'start'});
+});
 // barra di spostamento in Lettura: la scena «corrente» è l'ultima la cui testata è già in cima alla finestra
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-nav]');
@@ -1638,27 +1669,66 @@ $('#apriGuida').addEventListener('click', () => { $('#guida').showModal(); $('#g
 $('#chiudiGuida').addEventListener('click', () => $('#guida').close());
 
 /* ---------- Suggerimenti (tooltip) nello stile dell'app ---------- */
+const SUGG_VISTE = {
+  Progetto: 'Titolo, forma, genere, lunghezza prevista, capitoli, copie di sicurezza e opzioni del progetto',
+  Trama: 'Schema narrativo e tappe: la struttura della storia',
+  Scene: 'Le scene: sintesi, personaggi presenti, punto di vista e testo da scrivere',
+  Personaggi: 'Le schede dei personaggi',
+  Luoghi: 'I luoghi della storia, annidabili (dalla stanza al continente)',
+  Oggetti: 'Gli oggetti importanti della storia',
+  Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
+  Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
+  Controlli: 'Segnalazioni su parti mancanti o incongruenti'
+};
+const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo'};
+const SUGG_AZ = {
+  aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
+  aggiungiS: 'Crea una nuova scena e ne apre la scheda', aggiungiP: 'Crea un nuovo personaggio', aggiungiL: 'Crea un nuovo luogo', aggiungiO: 'Crea un nuovo oggetto', aggiungiR: 'Crea una nuova relazione',
+  aggiungiDentro: 'Crea un luogo contenuto in questo', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
+  relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
+  selS: 'Apre questa scena', selP: 'Apre questo personaggio', selL: 'Apre questo luogo', selO: 'Apre questo oggetto',
+  ripristina: 'Ripristina il progetto allo stato di questa copia di sicurezza', eliminaProgetto: 'Elimina questo progetto da questo browser'
+};
+const SUGG_ALTRI = [
+  ['[data-cm=salva]', 'Salva il commento'], ['[data-cm=annulla]', 'Chiude senza salvare'], ['[data-cm=modifica]', 'Modifica il testo del commento'], ['[data-cm=elimina]', 'Elimina il commento'],
+  ['[data-cerca]', 'Cerca nel dizionario'], ['[data-chiudi]', 'Chiude il pannello dei sinonimi'], ['[data-vai]', 'Va a questo punto del progetto'],
+  ['[data-sin]', 'Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)'], ['[data-conc]', 'Esce dalla modalità concentrazione (Esc)'],
+  ['#chiudiGuida', 'Chiude le istruzioni (Esc)'], ['#chiudiCerca', 'Chiude la ricerca (Esc)'], ['#csost', 'Sostituisce le occorrenze con la casella spuntata']
+];
+const suggerimento = el => {
+  if (el.dataset.tip) return el.dataset.tip;
+  if (el.tagName !== 'BUTTON') return '';
+  const d = el.dataset;
+  if (d.a === 'vista') return SUGG_VISTE[d.id] || '';
+  if (d.a === 'togli') return SUGG_TOGLI[d.o] || '';
+  if (d.a) return SUGG_AZ[d.a] || '';
+  return SUGG_ALTRI.find(([sel]) => el.matches(sel))?.[1] || '';
+};
 (() => {
   const t = document.createElement('div');
-  t.id = 'tip'; t.setAttribute('role', 'tooltip'); t.hidden = true;
+  // popover: sta sopra anche alle finestre di dialogo modali
+  const pop = 'showPopover' in t;
+  t.id = 'tip'; t.setAttribute('role', 'tooltip');
+  if (pop) t.popover = 'manual'; else t.hidden = true;
   document.body.append(t);
   let su = null, timer = 0;
-  const nascondi = () => { clearTimeout(timer); t.hidden = true; su = null; };
+  const nascondi = () => { clearTimeout(timer); if (pop) { if (t.matches(':popover-open')) t.hidePopover(); } else t.hidden = true; su = null; };
   const mostra = el => {
-    su = el; t.textContent = el.dataset.tip; t.hidden = false;
+    su = el; t.textContent = suggerimento(el);
+    if (pop) { if (!t.matches(':popover-open')) t.showPopover(); } else t.hidden = false;
     const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
     let x = Math.min(Math.max(8, r.left), innerWidth - w - 8);
     let y = r.bottom + 8;
     if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
     t.style.left = x + 'px'; t.style.top = y + 'px';
   };
-  const cerca = e => e.target.closest?.('[data-tip]');
-  const prepara = el => { if (!el.hasAttribute('aria-description')) el.setAttribute('aria-description', el.dataset.tip); };
+  const cerca = e => { const el = e.target.closest?.('[data-tip],button'); return el && suggerimento(el) ? el : null; };
+  const prepara = el => { if (!el.hasAttribute('aria-description')) el.setAttribute('aria-description', suggerimento(el)); };
   document.addEventListener('mouseover', e => { const el = cerca(e); if (!el || el === su) return; prepara(el); clearTimeout(timer); timer = setTimeout(() => mostra(el), 350); });
   document.addEventListener('mouseout', e => { const el = cerca(e); if (el && !el.contains(e.relatedTarget)) nascondi(); });
   document.addEventListener('focusin', e => { const el = cerca(e); if (el && el.matches(':focus-visible')) { prepara(el); mostra(el); } });
   document.addEventListener('focusout', nascondi);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !t.hidden) { nascondi(); } }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && su) nascondi(); }, true);
   // su schermi tattili non c'è il passaggio del mouse: il tocco sulla «i» mostra la spiegazione
   document.addEventListener('click', e => { const el = e.target.closest?.('.info'); if (el) { prepara(el); su === el ? nascondi() : mostra(el); } else nascondi(); });
   addEventListener('scroll', nascondi, true);
