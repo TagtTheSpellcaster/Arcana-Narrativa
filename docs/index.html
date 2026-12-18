@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 0.16 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 0.18 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -132,12 +132,36 @@ dialog::backdrop{background:#0008}
 dialog p{margin:0 0 12px;white-space:pre-line}
 dialog input{margin-bottom:12px}
 dialog .row{justify-content:flex-end}
+#cerca{width:min(640px,94vw);max-width:none;max-height:88vh;padding:0}
+#cerca .testa{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
+#cerca h2{margin:0;font-size:18px}#cerca .corpo{padding:12px 20px 16px}#cerca input{margin-bottom:0}#cerca .row{justify-content:flex-start;margin:8px 0}
+.trovato{display:flex;gap:8px;align-items:flex-start;margin-bottom:4px}.trovato>input{width:auto;margin-top:10px}.trovato>button{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+mark{background:var(--mark);color:inherit}
 #guida{width:min(720px,94vw);max-width:none;max-height:88vh;padding:0;line-height:1.55}
 #guida .testa{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
 #guida .testa h2{margin:0;font-size:18px}
 #guida .corpo{padding:4px 20px 16px}
 #guida h3{margin:18px 0 6px}#guida p{white-space:normal;margin:0 0 8px}#guida li{margin-bottom:4px}#guida ol,#guida ul{margin:0 0 8px;padding-left:22px}
 footer{text-align:center;padding:16px;color:var(--mut);font-size:12px}
+
+/* concentrazione: solo il testo della scena */
+.barra-conc{display:none}
+body.concentrato>nav,body.concentrato>footer,body.concentrato header>:not(#stato):not(.avviso-file),
+body.concentrato .cols>.list,body.concentrato .scheda-scena>div:first-child,body.concentrato .card>.row:first-child,
+body.concentrato .foglio>.fmt,body.concentrato .stesura>label,body.concentrato .stesura>details,body.concentrato .foglio~*{display:none}
+body.concentrato header{position:fixed;right:0;bottom:0;background:none;border:0;z-index:2}
+body.concentrato main{max-width:none;padding:8px 16px}
+body.concentrato .cols{display:block}
+body.concentrato .card{border:0;background:none;margin:0;padding:0}
+body.concentrato .stesura{margin:0 auto;padding:0;border:0;max-width:calc(var(--colonna-scene,540px)*1.125 + 24px)}
+body.concentrato .stesura:has(#sinonimi:not([hidden])){max-width:calc(var(--colonna-scene,540px)*1.125 + 320px)}
+body.concentrato .foglio>*{max-width:calc(var(--colonna-scene,540px)*1.125 + 24px)}
+body.concentrato .barra-conc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+body.concentrato .barra-conc span{margin-right:auto}
+body.concentrato .foglio>.barra-conc{grid-column:1/-1;max-width:none}
+body.concentrato label:has(>textarea.testo){font-size:0}
+body.concentrato label>textarea.testo{font-size:18px;height:calc(100vh - 130px);min-height:240px;resize:none;margin-top:0}
+body.concentrato .foglio>#sinonimi:not([hidden]){margin-top:0;max-width:none}
 </style>
 <style id="font">
 /* Font incorporati:
@@ -305,6 +329,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <button data-a="esporta">Salva JSON</button>
   <button id="autoFile" type="button" title="Salvataggio automatico su file" hidden>Collega file</button>
   <button data-a="md">Markdown</button>
+  <button data-a="docx" title="Esporta il testo in formato Word">Word (.docx)</button>
+  <button id="apriCerca" type="button" title="Cerca e sostituisci (Ctrl+Maiusc+F)">Cerca</button>
   <button id="tema" type="button">Tema scuro</button>
   <button id="apriGuida" type="button">Istruzioni</button>
   <span id="stato" class="mut" role="status"></span>
@@ -330,6 +356,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <ul>
 <li>La barra applica titoli, grassetto, corsivo, sottolineato, barrato ed evidenziato. Il testo è in Markdown; l’effetto si vede in Lettura. Ogni riga è un paragrafo.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
+<li><b>Cerca</b> (Ctrl+Maiusc+F) trova una parola nel testo di tutte le scene o in tutto il progetto e la sostituisce. Togli la spunta alle occorrenze da lasciare. Prima di sostituire viene salvata una copia, ripristinabile da Progetto.</li>
+<li><b>Concentrazione</b> (Ctrl+Alt+F, nella scheda Scene): resta solo il testo, a tutto schermo se il browser lo consente. Esci con Esc.</li>
 <li><b>Sinonimi e contrari</b> (Ctrl+Alt+S): seleziona una parola o mettici sopra il cursore; un clic su una voce la sostituisce. Controlla genere, numero e tempo. I contrari non sono distinti per significato.</li>
 </ul>
 <h3>Lettura e commenti</h3>
@@ -343,7 +371,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <li>L’app salva da sola <b>solo in questo browser</b>. Se cancelli i dati del sito, i progetti si perdono.</li>
 <li><b>Salva JSON</b> crea la copia da conservare o da portare su un altro dispositivo, dove la apri con <b>Apri JSON</b>. Fallo alla fine di ogni sessione di lavoro.</li>
 <li><b>Collega file</b> (Chrome) salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata. Scegli un file nuovo; per continuare un file esistente aprilo prima con «Apri JSON». Alla riapertura il browser può chiedere di nuovo il permesso: premi «Riattiva file». Se il file è cambiato altrove, l’app chiede quale versione tenere.</li>
-<li><b>Markdown</b> esporta il solo testo delle scene, senza schede né commenti.</li>
+<li><b>Markdown</b> e <b>Word (.docx)</b> esportano il solo testo delle scene, senza schede né commenti. Il .docx ha pagina A4, Times New Roman 12, interlinea 1,5, titoli come stili di Word e «* * *» tra le scene.</li>
+<li>Le <b>cartelle</b> sono calcolate a 1.800 battute spazi inclusi (formattazione e a capo esclusi). È una convenzione: alcuni editori usano valori diversi.</li>
 <li>In Progetto trovi le copie automatiche (ogni 10 minuti) da ripristinare. Non sostituiscono il file JSON.</li>
 </ul>
 <h3>Suggerimenti di scrittura</h3>
@@ -360,9 +389,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </ul>
 </div>
 </dialog>
+<dialog id="cerca" aria-labelledby="titoloCerca">
+<div class="testa"><h2 id="titoloCerca">Cerca e sostituisci</h2><button id="chiudiCerca" type="button">Chiudi</button></div>
+<div class="corpo">
+<label>Cerca<input id="cq" autocomplete="off" spellcheck="false"></label>
+<label>Sostituisci con<input id="cr" autocomplete="off"></label>
+<label class="opzione"><input type="checkbox" id="cparole" checked> Solo parole intere</label>
+<label class="opzione"><input type="checkbox" id="cmaiusc"> Distingui maiuscole e minuscole</label>
+<label class="opzione"><input type="checkbox" id="ctutto"> Cerca in tutto il progetto (schede, note, titoli), non solo nel testo delle scene</label>
+<div class="row"><button type="button" id="csost" class="pri" disabled>Sostituisci</button><span id="cesito" class="mut" role="status"></span></div>
+<div id="crisultati"></div>
+</div>
+</dialog>
 <nav id="nav"></nav>
 <main id="main"></main>
-<footer>Arcana Narrativa 0.16 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.18 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -674,6 +715,11 @@ const nomeP = p => p.nome || 'Senza nome';
 const nomeS = s => s.titolo || 'Scena senza titolo';
 const parole = t => (t.replace(/<\/?u>/g, '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 const totale = () => P.scene.reduce((n, s) => n + parole(s.testo), 0);
+// cartella editoriale: 1800 battute (spazi compresi); i segni di formattazione e gli a capo non contano
+const BATTUTE_CARTELLA = 1800;
+const battute = t => [...t.replace(/<\/?u>/g, '').replace(/^\s*#{1,3}\s+/gm, '').replace(/\*\*\*|\*\*|\*|~~|==|\\(?=[\\*_~=#<>"'])/g, '').replace(/\n+/g, ' ').trim()].length;
+const totaleBattute = () => P.scene.reduce((n, s) => n + battute(s.testo), 0);
+const cartelle = b => (b / BATTUTE_CARTELLA).toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù">↓</button>`;
 
 /* ---------- Finestre interne: confirm/prompt del browser possono essere bloccati ---------- */
@@ -726,7 +772,7 @@ const nuovoPersonaggio = (nome = '') => ({id: uid(), nome, descrizione: '', ruol
 const FORMATI = [['h1','H1','Titolo 1'],['h2','H2','Titolo 2'],['h3','H3','Titolo 3'],['g','<b>G</b>','Grassetto (Ctrl+B)'],['c','<i>C</i>','Corsivo (Ctrl+I)'],
   ['gc','<b><i>GC</i></b>','Grassetto corsivo'],['s','<u>S</u>','Sottolineato (Ctrl+U)'],['b','<del>abc</del>','Barrato'],['e','<mark>ab</mark>','Evidenziato']];
 // la barra ha anche il pulsante dei sinonimi
-const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin title="Ctrl+Alt+S">Sinonimi e contrari</button></div><div id="sinonimi" hidden></div>`;
+const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin title="Ctrl+Alt+S">Sinonimi e contrari</button><button type="button" data-conc title="Ctrl+Alt+F">Concentrazione</button></div><div id="sinonimi" hidden></div>`;
 
 function sostituisci(el, da, a, testo) {
   el.focus(); el.setSelectionRange(da, a);
@@ -1343,7 +1389,7 @@ const VISTE = {
     ${campo('Lunghezza prevista (parole)', 'p', 'obiettivo', '', false, 'inputmode="numeric"')}
     ${campo('Note', 'p', 'note', '', true)}
     <label class="opzione"><input type="checkbox" id="estese" ${P.estese ? 'checked' : ''}> Schede avanzate: Luoghi, Oggetti e Relazioni (utili per gialli e storie complesse)</label>
-    <p class="mut">Parole scritte: <b>${totale()}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
+    <p class="mut">Parole scritte: <b>${totale()}</b> · Battute: <b>${totaleBattute().toLocaleString('it-IT')}</b> · Cartelle: <b>${cartelle(totaleBattute())}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
     ${P.tipo === 'romanzo' ? `<div class="card"><h2>Capitoli</h2>${P.capitoli.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="mut">${i + 1}</span><input aria-label="Titolo del capitolo" data-o="ca" data-id="${c.id}" data-k="titolo" value="${esc(c.titolo)}">${frecce('ca', c.id)}<button data-a="togli" data-o="ca" data-id="${c.id}">Elimina</button></div>`).join('')}<button data-a="aggiungiCapitolo">Aggiungi capitolo</button></div>` : ''}
     <div class="card"><details><summary>Copie automatiche (ogni 10 minuti, ultime ${MASSIMO})</summary><div id="copie">${elencoCopie()}</div>
     <p class="mut">Restano in questo browser: non sostituiscono «Salva JSON».</p></details></div>
@@ -1404,9 +1450,10 @@ const VISTE = {
       <div id="pov">${puntoDiVista(s)}</div>
       ${P.estese ? relazioniScena(s) : ''}
       </div><div class="stesura"><div class="foglio">
+      <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
       ${campo('Testo (Markdown)', 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
-      <p class="mut"><span id="conta">${parole(s.testo)}</span> parole</p></div>
+      <p class="mut"><span id="conta">${parole(s.testo)}</span> parole · <span id="contaB">${battute(s.testo).toLocaleString('it-IT')}</span> battute · <span id="contaC">${cartelle(battute(s.testo))}</span> cartelle</p></div>
       ${campo('Note di revisione', 'sc', 'note', s.id, true)}
       ${s.commenti.length ? `<details open><summary>Commenti dalla Lettura (${s.commenti.length})</summary>${s.commenti.map(c => `<p><q class="mut">${esc(c.mostra || c.cit)}</q><br>${esc(c.testo)}</p>`).join('')}</details>` : ''}</div></div></div>`;
     return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiS" class="agg">+ Aggiungi scena</button></div><div>${editor}</div></div>`;
@@ -1422,7 +1469,7 @@ const VISTE = {
     const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
       + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
     const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo">+</button></div>`;
-    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>`;
+    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>`;
   },
   Controlli() {
     const a = controlli();
@@ -1478,6 +1525,7 @@ function spostaScena(id, d) {
   tocca();
 }
 function disegna() {
+  if (vista !== 'Scene' || !trova('sc', selS)) concentra(false);
   ordina();
   $('#progetti').innerHTML = opzioni(elenco.map(p => [p.id, p.titolo || 'Senza titolo']), P?.id);
   $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...(P.estese ? ['Luoghi', 'Oggetti', 'Relazioni'] : []), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
@@ -1510,6 +1558,99 @@ function ordineCap(s) {
   if (P.tipo !== 'romanzo') return 0;
   const i = P.capitoli.findIndex(c => c.id === s.capitolo);
   return i < 0 ? P.capitoli.length : i;
+}
+
+/* ---------- Esportazione DOCX (OOXML scritto a mano, senza librerie) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+// zip senza compressione (metodo "stored"): basta e avanza per un documento di testo
+function zip(file) {
+  const enc = new TextEncoder(), parti = [], centrale = [];
+  let pos = 0;
+  const u16 = n => [n & 255, n >> 8 & 255], u32 = n => [n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24 & 255];
+  for (const [nome, testo] of file) {
+    const n = enc.encode(nome), d = enc.encode(testo), c = crc32(d);
+    const comune = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0)];
+    const locale = new Uint8Array([0x50, 0x4B, 3, 4, ...comune, ...n]);
+    parti.push(locale, d);
+    centrale.push(new Uint8Array([0x50, 0x4B, 1, 2, ...u16(20), ...comune.slice(0, 26), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(pos), ...n]));
+    pos += locale.length + d.length;
+  }
+  const dim = centrale.reduce((a, x) => a + x.length, 0);
+  const fine = new Uint8Array([0x50, 0x4B, 5, 6, 0, 0, 0, 0, ...u16(file.length), ...u16(file.length), ...u32(dim), ...u32(pos), 0, 0]);
+  return new Blob([...parti, ...centrale, fine], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+const xml = t => t.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+// una riga di testo con il Markdown dell'app diventa una serie di «run» Word
+function corse(riga) {
+  const t = tipografiche(riga.replace(/\\([\\*_~=#<>"'])/g, (_, c) => `\u0000${c}`));
+  const stato = {b: false, i: false, u: false, s: false, h: false};
+  const segni = [['<u>', 'u'], ['</u>', 'u'], ['***', 'bi'], ['**', 'b'], ['*', 'i'], ['~~', 's'], ['==', 'h']];
+  let out = '', buf = '', i = 0;
+  const vuota = () => {
+    if (!buf) return;
+    const pr = (stato.b ? '<w:b/>' : '') + (stato.i ? '<w:i/>' : '') + (stato.u ? '<w:u w:val="single"/>' : '') + (stato.s ? '<w:strike/>' : '') + (stato.h ? '<w:highlight w:val="yellow"/>' : '');
+    out += `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(buf)}</w:t></w:r>`;
+    buf = '';
+  };
+  while (i < t.length) {
+    if (t[i] === '\u0000') { buf += t[i + 1]; i += 2; continue; }
+    const m = segni.find(([x]) => t.startsWith(x, i));
+    if (m) {
+      const [x, k] = m, apre = x !== '</u>' && !(k.length === 1 && stato[k]) && !(k === 'bi' && stato.b && stato.i);
+      const chiude = x === '</u>' || (k.length === 1 ? stato[k] : stato.b && stato.i);
+      // un segno vale solo se ha il suo compagno più avanti nella riga, come nella resa a video
+      const compagno = x === '<u>' ? t.indexOf('</u>', i + 3) > 0 : x === '</u>' ? true : t.indexOf(x, i + x.length) > 0;
+      if (chiude || (apre && compagno && !/\s/.test(t[i + x.length] || ' '))) {
+        vuota();
+        for (const c of k) stato[c] = !chiude;
+        i += x.length; continue;
+      }
+    }
+    buf += t[i++];
+  }
+  vuota();
+  return out;
+}
+const par = (stile, contenuto, extra = '') => `<w:p><w:pPr><w:pStyle w:val="${stile}"/>${extra}</w:pPr>${contenuto}</w:p>`;
+function corpoDocx() {
+  const romanzo = P.tipo === 'romanzo';
+  let x = par('Title', corse(P.titolo || 'Senza titolo')), ultimo = null, prima = true;
+  const titolo = t => { x += par('Heading1', corse(t)); };
+  P.scene.filter(s => s.testo.trim()).sort((a, b) => ordineCap(a) - ordineCap(b)).forEach(s => {
+    const c = romanzo ? P.capitoli.find(c => c.id === s.capitolo) : null;
+    if (!c && ultimo) { titolo('Senza capitolo'); ultimo = null; prima = true; }
+    if (c && c.id !== ultimo) { titolo(c.titolo || 'Capitolo ' + (P.capitoli.indexOf(c) + 1)); ultimo = c.id; prima = true; }
+    if (!prima) x += par('Stacco', '<w:r><w:t>* * *</w:t></w:r>');
+    prima = false;
+    s.testo.split('\n').filter(r => r.trim()).forEach(r => {
+      if (/^\s*(\*\s*){3,}$|^\s*(-\s*){3,}$/.test(r)) return x += par('Stacco', '<w:r><w:t>* * *</w:t></w:r>');
+      const h = r.match(/^(#{1,3})\s+(.*)$/);
+      x += h ? par('Heading' + Math.min(3, h[1].length + (romanzo ? 1 : 0)), corse(h[2])) : par('Normal', corse(r.trim()));
+    });
+  });
+  return x;
+}
+function docx() {
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const stile = (id, nome, rpr, ppr, base = 'Normal', extra = '') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nome}"/>${base ? `<w:basedOn w:val="${base}"/>` : ''}<w:qFormat/>${extra}<w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
+  const stili = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:lang w:val="it-IT"/></w:rPr></w:rPrDefault></w:docDefaults>`
+    + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="567"/><w:jc w:val="both"/></w:pPr></w:style>`
+    + stile('Title', 'Title', '<w:b/><w:sz w:val="40"/>', '<w:spacing w:before="0" w:after="480"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>')
+    + stile('Heading1', 'heading 1', '<w:b/><w:sz w:val="32"/>', '<w:keepNext/><w:spacing w:before="480" w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/>')
+    + stile('Heading2', 'heading 2', '<w:b/><w:sz w:val="28"/>', '<w:keepNext/><w:spacing w:before="360" w:after="200"/><w:ind w:firstLine="0"/><w:jc w:val="left"/><w:outlineLvl w:val="1"/>')
+    + stile('Heading3', 'heading 3', '<w:b/><w:i/><w:sz w:val="24"/>', '<w:keepNext/><w:spacing w:before="280" w:after="160"/><w:ind w:firstLine="0"/><w:jc w:val="left"/><w:outlineLvl w:val="2"/>')
+    + stile('Stacco', 'Stacco', '', '<w:spacing w:before="240" w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>')
+    + '</w:styles>';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${corpoDocx()}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zip([
+    ['[Content_Types].xml', `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ['word/_rels/document.xml.rels', `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['word/document.xml', doc],
+    ['word/styles.xml', stili]
+  ]);
 }
 
 async function aggiungiAllElenco(pr) {
@@ -1599,6 +1740,10 @@ const AZIONI = {
   md: () => {
     if (!P.scene.some(s => s.testo.trim())) return chiedi('Non c’è ancora testo nelle scene.', {annulla: false});
     scarica(nomeFile() + '.md', markdown(), 'text/markdown;charset=utf-8');
+  },
+  docx: () => {
+    if (!P.scene.some(s => s.testo.trim())) return chiedi('Non c’è ancora testo nelle scene.', {annulla: false});
+    scarica(nomeFile() + '.docx', docx(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   }
 };
 function nuovoLuogo(nome = '', dentro = '') {
@@ -1646,7 +1791,7 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const a = b.dataset.a;
   await AZIONI[a](b.dataset.id, b.dataset.o);
-  if (!['importa', 'esporta', 'md', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
+  if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
   if (a === 'apriScena' || a === 'scenaInLettura') scrollTo(0, 0);
   if (a === 'apriRel') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
   if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
@@ -1664,6 +1809,9 @@ document.addEventListener('input', e => {
   else ogg[k] = el.value;
   if (k === 'testo') {
     $('#conta').textContent = parole(el.value);
+    const b = battute(el.value);
+    $('#contaB').textContent = b.toLocaleString('it-IT');
+    $('#contaC').textContent = cartelle(b);
   }
   // aggiorna le etichette senza ridisegnare (un ridisegno farebbe perdere il clic successivo)
   if (o === 'p' && k === 'titolo') $('#progetti').selectedOptions[0].textContent = el.value || 'Senza titolo';
@@ -1750,6 +1898,127 @@ tema(!!document.documentElement.dataset.tema);
 })();
 
 $('#autoFile').addEventListener('click', premiFile);
+
+/* ---------- Cerca e sostituisci ---------- */
+let esclusi = new Set(), trovati = [];
+// tutti i campi di testo in cui cercare: oggetto, chiave, dove si trova, come raggiungerlo
+function campiTesto(tutto) {
+  const out = [], campi = (ogg, chiavi, dove, vai) => chiavi.forEach(k => ogg[k] && out.push({ogg, k, dove, vai}));
+  P.scene.forEach((s, i) => {
+    const dove = `Scena ${i + 1}`, vai = ['Scene', 'selS', s.id];
+    campi(s, ['testo'], dove, vai);
+    if (!tutto) return;
+    campi(s, ['titolo', 'sintesi', 'note', 'luogo', 'linea', 'povAltro'], dove, vai);
+    s.commenti.forEach(c => campi(c, ['testo'], dove + ', commento', vai));
+  });
+  if (!tutto) return out;
+  campi(P, ['titolo', 'genere', 'premessa', 'tema', 'note'], 'Progetto', ['Progetto']);
+  P.capitoli.forEach(c => campi(c, ['titolo'], 'Capitolo', ['Progetto']));
+  P.tappe.forEach(t => campi(t, ['nome'], 'Trama', ['Trama']));
+  P.personaggi.forEach(p => campi(p, ['nome', 'descrizione', 'ruolo', 'desiderio', 'bisogno', 'difetto', 'arco', 'voce', 'relazioni', 'note'], `Personaggio: ${nomeP(p)}`, ['Personaggi', 'selP', p.id]));
+  P.luoghi.forEach(l => campi(l, ['nome', 'tipo', 'descrizione', 'note'], `Luogo: ${nomeDi(l)}`, ['Luoghi', 'selL', l.id]));
+  P.oggetti.forEach(o => campi(o, ['nome', 'descrizione', 'importanza', 'note'], `Oggetto: ${nomeDi(o)}`, ['Oggetti', 'selO', o.id]));
+  P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note'] : ['note'], `Relazione ${i + 1}`, ['Relazioni']));
+  return out;
+}
+function modello() {
+  const q = $('#cq').value;
+  if (!q) return null;
+  // apostrofo dritto e tipografico si equivalgono
+  let re = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]");
+  if ($('#cparole').checked) re = `(?<![\\p{L}\\p{N}_])${re}(?![\\p{L}\\p{N}_])`;
+  return new RegExp(re, $('#cmaiusc').checked ? 'gu' : 'giu');
+}
+// senza distinzione di maiuscole, la sostituzione riprende l'iniziale maiuscola o il tutto maiuscolo
+function adatta(trovato, nuovo) {
+  if ($('#cmaiusc').checked || !nuovo) return nuovo;
+  if (trovato.length > 1 && trovato === trovato.toUpperCase() && trovato !== trovato.toLowerCase()) return nuovo.toUpperCase();
+  return /^\p{Lu}/u.test(trovato) ? nuovo[0].toUpperCase() + nuovo.slice(1) : nuovo;
+}
+function cercaNelProgetto() {
+  const re = modello();
+  trovati = !re ? [] : campiTesto($('#ctutto').checked).flatMap((c, n) => [...c.ogg[c.k].matchAll(re)].map(m => ({...c, chiave: `${n}:${m.index}`, da: m.index, a: m.index + m[0].length})));
+  const scelti = trovati.filter(t => !esclusi.has(t.chiave)).length;
+  $('#cesito').textContent = !re ? '' : `${trovati.length} occorrenze${scelti < trovati.length ? `, ${scelti} da sostituire` : ''}`;
+  $('#csost').disabled = !scelti;
+  $('#crisultati').innerHTML = trovati.slice(0, 300).map((t, i) => {
+    const v = t.ogg[t.k], prima = v.slice(Math.max(0, t.da - 30), t.da), dopo = v.slice(t.a, t.a + 30);
+    return `<div class="trovato"><input type="checkbox" data-t="${i}" aria-label="Sostituisci questa" ${esclusi.has(t.chiave) ? '' : 'checked'}><button type="button" data-vai="${i}"><span class="mut">${esc(t.dove)}</span><br>…${esc(prima)}<mark>${esc(v.slice(t.da, t.a))}</mark>${esc(dopo)}…</button></div>`;
+  }).join('') + (trovati.length > 300 ? '<p class="mut">Sono elencate le prime 300; la sostituzione vale anche per le altre.</p>' : '');
+}
+async function sostituisciTutto() {
+  const re = modello(), nuovo = $('#cr').value, scelti = trovati.filter(t => !esclusi.has(t.chiave));
+  if (!re || !scelti.length) return;
+  await salva(); await copia(P);
+  const perCampo = new Map();
+  for (const t of scelti) {
+    if (!perCampo.has(t.ogg)) perCampo.set(t.ogg, new Map());
+    const m = perCampo.get(t.ogg);
+    if (!m.has(t.k)) m.set(t.k, []);
+    m.get(t.k).push(t);
+  }
+  for (const [ogg, campi] of perCampo) for (const [k, voci] of campi) {
+    let v = ogg[k];
+    for (const t of [...voci].reverse()) v = v.slice(0, t.da) + adatta(v.slice(t.da, t.a), nuovo) + v.slice(t.a);
+    ogg[k] = v;
+    // i commenti restano agganciati al testo sostituito (solo se in quella scena si sostituisce ovunque)
+    if (k === 'testo' && ogg.commenti && voci.length === trovati.filter(t => t.ogg === ogg && t.k === k).length)
+      for (const c of ogg.commenti) for (const x of ['cit', 'mostra', 'prima', 'dopo']) c[x] = c[x].replace(re, m => adatta(m, nuovo));
+  }
+  esclusi.clear(); tocca(); disegna(); cercaNelProgetto();
+  $('#cesito').textContent = `Sostituite ${scelti.length}. La versione precedente è in Progetto → Copie automatiche.`;
+}
+function vaiA(t) {
+  $('#cerca').close();
+  const [v, sel, id] = t.vai;
+  vista = v; if (sel) AZIONI[sel](id);
+  if (['Luoghi', 'Oggetti', 'Relazioni'].includes(v)) P.estese = true;
+  disegna();
+  const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (v === 'Progetto' ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
+  if (!campo || !campo.setSelectionRange) return;
+  campo.focus(); campo.setSelectionRange(t.da, t.a);
+  campo.scrollIntoView({block: 'center'});
+}
+function apriCerca() {
+  if (document.querySelector('dialog[open]')) return;
+  esclusi.clear(); $('#cerca').showModal(); $('#cq').select(); cercaNelProgetto();
+}
+$('#apriCerca').addEventListener('click', apriCerca);
+$('#chiudiCerca').addEventListener('click', () => $('#cerca').close());
+$('#csost').addEventListener('click', sostituisciTutto);
+$('#cerca').addEventListener('input', e => {
+  if (e.target.dataset.t !== undefined) {
+    const chiave = trovati[e.target.dataset.t].chiave;
+    if (e.target.checked) esclusi.delete(chiave); else esclusi.add(chiave);
+    const scelti = trovati.length - esclusi.size;
+    $('#cesito').textContent = `${trovati.length} occorrenze, ${scelti} da sostituire`;
+    $('#csost').disabled = !scelti;
+  } else if (e.target.id !== 'cr') { esclusi.clear(); cercaNelProgetto(); }
+});
+$('#cerca').addEventListener('click', e => { const b = e.target.closest('[data-vai]'); if (b) vaiA(trovati[b.dataset.vai]); });
+
+/* ---------- Modalità concentrazione ---------- */
+let inSchermoIntero = false; // lo schermo intero è stato davvero ottenuto da questa modalità
+function concentra(si) {
+  if (si === document.body.classList.contains('concentrato')) return;
+  document.body.classList.toggle('concentrato', si);
+  if (si) {
+    document.documentElement.requestFullscreen?.().then(() => { inSchermoIntero = document.body.classList.contains('concentrato'); if (!inSchermoIntero) document.exitFullscreen().catch(() => {}); }).catch(() => {}); // non concesso nelle anteprime: resta a finestra
+    $('textarea[data-k=testo]')?.focus({preventScroll: true});
+    scrollTo(0, 0);
+  } else { inSchermoIntero = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+}
+const alternaConcentrazione = () => concentra(!document.body.classList.contains('concentrato'));
+document.addEventListener('click', e => { if (e.target.closest('[data-conc]')) alternaConcentrazione(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && inSchermoIntero) concentra(false); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyF') { e.preventDefault(); apriCerca(); }
+  if (e.ctrlKey && e.altKey && e.code === 'KeyF' && vista === 'Scene' && trova('sc', selS)) { e.preventDefault(); alternaConcentrazione(); }
+});
+// Esc chiude prima il pannello dei sinonimi, poi la concentrazione
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]') && ($('#sinonimi')?.hidden ?? true)) concentra(false);
+}, true);
 
 /* ---------- Istruzioni ---------- */
 $('#apriGuida').addEventListener('click', () => { $('#guida').showModal(); $('#guida').scrollTop = 0; });

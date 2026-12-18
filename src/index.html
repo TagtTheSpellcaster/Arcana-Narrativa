@@ -26,6 +26,8 @@
   <button data-a="esporta">Salva JSON</button>
   <button id="autoFile" type="button" title="Salvataggio automatico su file" hidden>Collega file</button>
   <button data-a="md">Markdown</button>
+  <button data-a="docx" title="Esporta il testo in formato Word">Word (.docx)</button>
+  <button id="apriCerca" type="button" title="Cerca e sostituisci (Ctrl+Maiusc+F)">Cerca</button>
   <button id="tema" type="button">Tema scuro</button>
   <button id="apriGuida" type="button">Istruzioni</button>
   <span id="stato" class="mut" role="status"></span>
@@ -51,6 +53,8 @@
 <ul>
 <li>La barra applica titoli, grassetto, corsivo, sottolineato, barrato ed evidenziato. Il testo è in Markdown; l’effetto si vede in Lettura. Ogni riga è un paragrafo.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
+<li><b>Cerca</b> (Ctrl+Maiusc+F) trova una parola nel testo di tutte le scene o in tutto il progetto e la sostituisce. Togli la spunta alle occorrenze da lasciare. Prima di sostituire viene salvata una copia, ripristinabile da Progetto.</li>
+<li><b>Concentrazione</b> (Ctrl+Alt+F, nella scheda Scene): resta solo il testo, a tutto schermo se il browser lo consente. Esci con Esc.</li>
 <li><b>Sinonimi e contrari</b> (Ctrl+Alt+S): seleziona una parola o mettici sopra il cursore; un clic su una voce la sostituisce. Controlla genere, numero e tempo. I contrari non sono distinti per significato.</li>
 </ul>
 <h3>Lettura e commenti</h3>
@@ -64,7 +68,8 @@
 <li>L’app salva da sola <b>solo in questo browser</b>. Se cancelli i dati del sito, i progetti si perdono.</li>
 <li><b>Salva JSON</b> crea la copia da conservare o da portare su un altro dispositivo, dove la apri con <b>Apri JSON</b>. Fallo alla fine di ogni sessione di lavoro.</li>
 <li><b>Collega file</b> (Chrome) salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata. Scegli un file nuovo; per continuare un file esistente aprilo prima con «Apri JSON». Alla riapertura il browser può chiedere di nuovo il permesso: premi «Riattiva file». Se il file è cambiato altrove, l’app chiede quale versione tenere.</li>
-<li><b>Markdown</b> esporta il solo testo delle scene, senza schede né commenti.</li>
+<li><b>Markdown</b> e <b>Word (.docx)</b> esportano il solo testo delle scene, senza schede né commenti. Il .docx ha pagina A4, Times New Roman 12, interlinea 1,5, titoli come stili di Word e «* * *» tra le scene.</li>
+<li>Le <b>cartelle</b> sono calcolate a 1.800 battute spazi inclusi (formattazione e a capo esclusi). È una convenzione: alcuni editori usano valori diversi.</li>
 <li>In Progetto trovi le copie automatiche (ogni 10 minuti) da ripristinare. Non sostituiscono il file JSON.</li>
 </ul>
 <h3>Suggerimenti di scrittura</h3>
@@ -81,9 +86,21 @@
 </ul>
 </div>
 </dialog>
+<dialog id="cerca" aria-labelledby="titoloCerca">
+<div class="testa"><h2 id="titoloCerca">Cerca e sostituisci</h2><button id="chiudiCerca" type="button">Chiudi</button></div>
+<div class="corpo">
+<label>Cerca<input id="cq" autocomplete="off" spellcheck="false"></label>
+<label>Sostituisci con<input id="cr" autocomplete="off"></label>
+<label class="opzione"><input type="checkbox" id="cparole" checked> Solo parole intere</label>
+<label class="opzione"><input type="checkbox" id="cmaiusc"> Distingui maiuscole e minuscole</label>
+<label class="opzione"><input type="checkbox" id="ctutto"> Cerca in tutto il progetto (schede, note, titoli), non solo nel testo delle scene</label>
+<div class="row"><button type="button" id="csost" class="pri" disabled>Sostituisci</button><span id="cesito" class="mut" role="status"></span></div>
+<div id="crisultati"></div>
+</div>
+</dialog>
 <nav id="nav"></nav>
 <main id="main"></main>
-<footer>Arcana Narrativa @@VERSIONE@@ · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa @@VERSIONE@@ · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;

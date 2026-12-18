@@ -12,8 +12,10 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Luoghi** annidabili (dal continente allo scomparto) e **Oggetti**.
 - **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
 - **Lettura**: testo continuo impaginato, scelta del carattere e del corpo, riordino delle scene, commenti a margine.
+- **Cerca e sostituisci** in tutte le scene o in tutto il progetto, con scelta delle singole occorrenze.
+- **Modalità concentrazione**: solo il testo, a tutto schermo.
 - **Controlli** sulla struttura.
-- Tema chiaro e scuro, istruzioni interne, salvataggio JSON, esportazione Markdown.
+- Tema chiaro e scuro, istruzioni interne, salvataggio JSON, esportazione Markdown e Word (.docx), conteggio in parole, battute e cartelle (1.800 battute).
 
 ## Uso
 La procedura tipica è Progetto, Trama, Scene, Personaggi, Luoghi, Oggetti, Relazioni, Lettura, Controlli, ma l'ordine è libero. Il pulsante «Istruzioni» descrive le funzioni e contiene alcuni suggerimenti di scrittura.
@@ -22,6 +24,8 @@ La procedura tipica è Progetto, Trama, Scene, Personaggi, Luoghi, Oggetti, Rela
 |---|---|
 | Ctrl+B, Ctrl+I, Ctrl+U | Grassetto, corsivo, sottolineato |
 | Ctrl+Alt+S | Sinonimi e contrari (scheda Scene) |
+| Ctrl+Maiusc+F | Cerca e sostituisci |
+| Ctrl+Alt+F | Modalità concentrazione (scheda Scene) |
 | Ctrl+Alt+M | Commenta la selezione (Lettura) |
 
 Il Markdown supportato è un sottoinsieme; `<u>testo</u>` (sottolineato) e `==testo==` (evidenziato) non sono Markdown standard e altri programmi potrebbero mostrarli come testo.

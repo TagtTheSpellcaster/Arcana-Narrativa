@@ -72,9 +72,29 @@ def prova_esportazioni(g):
         g.click('[data-a=md]')
     assert 'Testo di prova.' in Path(d.value.path()).read_text(encoding='utf-8')
     with g.expect_download() as d:
+        g.click('[data-a=docx]')
+    import zipfile, re
+    z = zipfile.ZipFile(d.value.path())
+    assert z.testzip() is None
+    doc = z.read('word/document.xml').decode('utf-8')
+    assert 'Testo di prova.' in doc and 'word/styles.xml' in z.namelist()
+    with g.expect_download() as d:
         g.click('[data-a=esporta]')
     dati = json.loads(Path(d.value.path()).read_text(encoding='utf-8'))
     assert dati['formato'] == 'arcana-narrativa' and dati['scene'][0]['testo'] == 'Testo di prova.'
+
+
+def prova_docx_e_cartelle(g):
+    nuova_scena(g, '# Titolo\n"Ciao" disse **lui** e *lei* & <u>sotto</u>.\n* * *\nFine == rimasta.')
+    assert g.inner_text('#contaB') == '58' or int(g.inner_text('#contaB').replace('.', '')) > 40
+    assert g.inner_text('#contaC') == '0,0'
+    with g.expect_download() as d:
+        g.click('[data-a=docx]')
+    import zipfile
+    doc = zipfile.ZipFile(d.value.path()).read('word/document.xml').decode('utf-8')
+    for atteso in ['Heading2', '“Ciao”', '<w:b/>', '<w:i/>', '<w:u w:val="single"/>', '&amp;', 'Stacco']:
+        assert atteso in doc, (atteso, doc[-900:])
+    assert '**' not in doc and '==' in doc  # il «==» isolato resta testo
 
 
 def prova_dati_vecchi(g):
@@ -100,7 +120,7 @@ def prova_schemi(g):
 
 def prova_sinonimi(g):
     nuova_scena(g, 'felice')
-    g.click('[data-sin]')
+    g.click('.fmt [data-sin]')
     g.wait_for_selector('#esitoSin h3')
     g.click('#esitoSin [data-voce=infelice] >> nth=0')
     assert g.input_value('textarea[data-k=testo]') == 'infelice'
@@ -139,6 +159,44 @@ def prova_file_automatico(g):
     g.wait_for_timeout(2500)
     assert json.loads(g.evaluate(LEGGI))['titolo'] == 'Altrove', 'un file cambiato fuori non va sovrascritto'
     assert g.inner_text('#autoFile') == 'File cambiato'
+
+
+def prova_cerca_sostituisci(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Cerca', 'personaggi': [{'nome': 'Anna'}],
+                'scene': [{'testo': "Anna parlò. ANNA! Annalisa no, l'anna sì."}, {'testo': 'Anna tacque.'}]})
+    g.click('#apriCerca')
+    g.fill('#cq', 'anna')
+    g.fill('#cr', 'Elena')
+    assert g.locator('.trovato').count() == 4
+    g.locator('.trovato input').nth(3).uncheck()
+    g.click('#csost')
+    g.click('#chiudiCerca')
+    scheda(g, 'Scene')
+    assert g.input_value('textarea[data-k=testo]') == "Elena parlò. ELENA! Annalisa no, l'Elena sì."
+    g.click('[data-a=selS] >> nth=1')
+    assert g.input_value('textarea[data-k=testo]') == 'Anna tacque.'
+    g.click('#apriCerca')
+    g.check('#ctutto')
+    assert g.locator('.trovato').count() == 2
+    g.click('[data-vai="1"]')
+    assert g.input_value('[data-o=pe][data-k=nome]') == 'Anna'
+
+
+def prova_concentrazione(g):
+    nuova_scena(g, 'felice')
+    g.click('.fmt [data-conc]')
+    assert g.locator('#nav').is_hidden() and g.locator('[data-k=titolo]').is_hidden()
+    assert g.locator('textarea[data-k=testo]').is_visible()
+    g.click('.barra-conc [data-sin]')
+    g.wait_for_selector('#esitoSin h3')
+    g.keyboard.press('Escape')
+    assert g.locator('#sinonimi').is_hidden() and g.locator('#nav').is_hidden()
+    g.keyboard.press('Escape')
+    g.wait_for_selector('#nav', state='visible')
+    g.wait_for_timeout(400)  # lascia arrivare l'evento asincrono di uscita dallo schermo intero
+    g.keyboard.press('Control+Alt+f')
+    g.click('.barra-conc [data-conc]')
+    g.wait_for_selector('#nav', state='visible')
 
 
 def prova_offline(g):
