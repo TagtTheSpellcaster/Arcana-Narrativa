@@ -183,6 +183,16 @@ def prova_indice_e_suggerimenti(g):
     g.keyboard.press('Escape')
 
 
+def prova_apostrofi_in_lettura(g):
+    nuova_scena(g, "Dell'alba.")
+    g.fill('input[data-k=titolo]', "L'alba dell'eroe")
+    scheda(g, 'Lettura')
+    assert "'" not in g.inner_text('article.pezzo .barra .titolo')
+    assert "’" in g.inner_text('article.pezzo .barra .titolo')
+    assert "'" not in g.inner_text('.ind-s >> nth=0')
+    assert "'" not in g.inner_text('article.pezzo p')
+
+
 def prova_dati_vecchi(g):
     importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
                 'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],

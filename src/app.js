@@ -424,6 +424,8 @@ function tipografiche(t) {
     return (inizio || prima === '"') && /\p{L}/u.test(dopo) ? '‘' : '’';
   });
 }
+// titoli mostrati in Lettura: stesse virgolette e apostrofi tipografici del testo (nei dati restano come scritti)
+const tit = t => esc(tipografiche(t));
 function inRiga(t) {
   const fissi = [];
   return esc(tipografiche(t.replace(/\\([\\*_~=#<>"'])/g, (_, c) => `\u0000${fissi.push(c) - 1}\u0000`)))
@@ -1057,21 +1059,21 @@ const VISTE = {
     const barraNav = `<nav class="barra-nav" aria-label="Spostamento nella lettura"><button type="button" data-nav="inizio" data-tip="Torna all’inizio del testo">Inizio</button><button type="button" data-nav="prec" data-tip="Va all’inizio della scena precedente">Scena precedente</button><button type="button" data-nav="succ" data-tip="Va all’inizio della scena successiva">Scena successiva</button><button type="button" data-nav="fine" data-tip="Va alla fine del testo">Fine</button></nav>`;
     const romanzo = P.tipo === 'romanzo' && P.capitoli.length;
     const pezzo = (x, n) => `<article id="l-${x.id}" class="pezzo">
-      <div class="barra"><span>${n}</span><span class="titolo">${esc(x.titolo)}</span>
+      <div class="barra"><span>${n}</span><span class="titolo">${tit(x.titolo)}</span>
         ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}" data-tip="Apre la scheda della scena per modificarla">Scheda</button></div>
       ${paginaResa(x)}</article>`;
     const blocco = scene => scene.map(x => pezzo(x, P.scene.indexOf(x) + 1)).join('<div class="stacco">* * *</div>');
     const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}" data-tip="Crea una nuova scena in questo punto e ne apre la scheda">+ Aggiungi scena</button></div>`;
-    const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo" id="c-${c.id}">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
+    const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo" id="c-${c.id}">${tit(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
       + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut" id="c-senza">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
-    const vs = x => `<button type="button" class="ind-s" data-ind="l-${x.id}" data-sc="${x.id}" data-tip="Va a questa scena">${P.scene.indexOf(x) + 1}. ${esc(nomeS(x))}</button>`;
+    const vs = x => `<button type="button" class="ind-s" data-ind="l-${x.id}" data-sc="${x.id}" data-tip="Va a questa scena">${P.scene.indexOf(x) + 1}. ${tit(nomeS(x))}</button>`;
     const gruppo = (id, tit, sc) => `<details class="ind-c"><summary data-tip="Mostra o nasconde le scene del capitolo"><button type="button" class="ind-t" data-ind="${id}" data-tip="Va all’inizio del capitolo">${tit}</button></summary>${sc.length ? sc.map(vs).join('') : '<span class="mut ind-v">Nessuna scena</span>'}</details>`;
     const senza = romanzo ? P.scene.filter(x => ordineCap(x) === P.capitoli.length) : [];
     const voci = !romanzo ? P.scene.map(vs).join('')
-      : P.capitoli.map((c, i) => gruppo('c-' + c.id, esc(c.titolo || 'Capitolo ' + (i + 1)), P.scene.filter(x => x.capitolo === c.id))).join('') + (senza.length ? gruppo('c-senza', 'Senza capitolo', senza) : '');
+      : P.capitoli.map((c, i) => gruppo('c-' + c.id, tit(c.titolo || 'Capitolo ' + (i + 1)), P.scene.filter(x => x.capitolo === c.id))).join('') + (senza.length ? gruppo('c-senza', 'Senza capitolo', senza) : '');
     const indice = `<aside class="indice${indiceAperto ? ' aperto' : ''}" aria-label="Indice"><button type="button" class="ind-btn" data-ind-toggle data-tip="Mostra o nasconde l’indice">Indice</button><div class="ind-corpo">${voci || '<p class="mut">Nessuna scena.</p>'}</div></aside>`;
     const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere" data-tip="Carattere usato per la lettura">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo" data-tip="Riduci il corpo del testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo" data-tip="Ingrandisci il corpo del testo">+</button></div>`;
-    return `<div class="banco">${indice}<div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>${barraNav}`;
+    return `<div class="banco">${indice}<div class="libro">${font}<h2>${tit(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>${barraNav}`;
   },
   Controlli() {
     const a = controlli();

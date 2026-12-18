@@ -1,5 +1,5 @@
 // Arcana Narrativa - GPL-3.0-or-later. La versione viene inserita da build.py.
-const CACHE = 'arcana-narrativa-0.21';
+const CACHE = 'arcana-narrativa-0.21.1';
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(
