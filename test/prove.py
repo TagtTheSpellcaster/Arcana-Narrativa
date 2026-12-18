@@ -120,6 +120,32 @@ def prova_suggerimenti(g):
     assert 'indicatori di formato' in g.inner_text('#tip')
 
 
+def prova_lettura_navigazione(g):
+    for i in range(4):
+        nuova_scena(g, ('Riga lunga. ' * 400) + str(i))
+    scheda(g, 'Lettura')
+    for b in g.locator('#main button').all():
+        if b.is_visible() and b.get_attribute('data-a') != 'vista':
+            assert b.get_attribute('data-tip') or b.get_attribute('data-nav'), b.inner_text()
+    n = g.locator('article.pezzo').count()
+    assert n >= 4
+    g.click('[data-nav=fine]'); g.wait_for_timeout(300)
+    assert g.evaluate('scrollY + innerHeight >= document.documentElement.scrollHeight - 2')
+    g.click('[data-nav=inizio]'); g.wait_for_timeout(300)
+    assert g.evaluate('scrollY') == 0
+    def cima(k):
+        return g.evaluate(f"document.querySelectorAll('article.pezzo')[{k}].getBoundingClientRect().top")
+    g.click('[data-nav=succ]'); g.wait_for_timeout(300)   # dal titolo si va alla prima scena
+    assert abs(cima(0)) < 12, cima(0)
+    g.click('[data-nav=succ]'); g.wait_for_timeout(300)
+    assert abs(cima(1)) < 12, cima(1)
+    g.click('[data-nav=succ]'); g.wait_for_timeout(300)
+    assert abs(cima(2)) < 12, cima(2)
+    g.click('[data-nav=prec]'); g.wait_for_timeout(300)
+    assert abs(cima(1)) < 12, cima(1)
+    assert g.is_visible('[data-nav=prec]')
+
+
 def prova_dati_vecchi(g):
     importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
                 'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],

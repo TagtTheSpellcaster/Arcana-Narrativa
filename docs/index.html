@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 0.19 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 0.20 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -168,6 +168,10 @@ body.concentrato .foglio>#sinonimi:not([hidden]){margin-top:0;max-width:none}
 .info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border:1px solid var(--mut);border-radius:50%;font:italic 600 11px/1 Georgia,serif;color:var(--mut);cursor:help;vertical-align:1px}
 .info:hover,.info:focus-visible{color:var(--acc);border-color:var(--acc)}
 code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:0 3px;border-radius:3px}
+
+.barra-nav{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;padding:8px 12px;background:var(--pan);border-top:1px solid var(--line)}
+nav.barra-nav button{background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.pezzo{scroll-margin-top:8px}
 </style>
 <style id="font">
 /* Font incorporati:
@@ -362,6 +366,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <ul>
 <li><b>Il testo è in Markdown, non è un editor come Word.</b> Nella casella vedi il testo con dei simboli che indicano il formato: <code>**grassetto**</code>, <code>*corsivo*</code>, <code>&lt;u&gt;sottolineato&lt;/u&gt;</code>, <code>~~barrato~~</code>, <code>==evidenziato==</code>, e <code>#</code>, <code>##</code>, <code>###</code> all’inizio della riga per i titoli. Quei simboli sono normali e non vanno cancellati: l’effetto finale si vede in Lettura e nelle esportazioni. Non devi digitarli a mano: la barra e le scorciatoie li inseriscono per te.</li>
 <li>Ogni riga è un paragrafo. Per un asterisco vero e proprio scrivi <code>\*</code>. Il file salvato resta testo semplice: si può aprire anche con un programma qualsiasi.</li>
+<li>In <b>Lettura</b> una barra in fondo alla pagina porta all’inizio, alla scena precedente o successiva e alla fine del testo.</li>
 <li><b>Linea narrativa</b> (nella scena): il filo della storia a cui la scena appartiene, per esempio «Principale» o «Secondaria», oppure il nome di un filone («Indagine», «Storia d’amore»). È un’etichetta libera per tuo uso.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
 <li><b>Cerca</b> (Ctrl+Maiusc+F) trova una parola nel testo di tutte le scene o in tutto il progetto e la sostituisce. Togli la spunta alle occorrenze da lasciare. Prima di sostituire viene salvata una copia, ripristinabile da Progetto.</li>
@@ -411,7 +416,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <nav id="nav"></nav>
 <main id="main"></main>
-<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.19 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.20 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -739,7 +744,7 @@ const BATTUTE_CARTELLA = 1800;
 const battute = t => [...t.replace(/<\/?u>/g, '').replace(/^\s*#{1,3}\s+/gm, '').replace(/\*\*\*|\*\*|\*|~~|==|\\(?=[\\*_~=#<>"'])/g, '').replace(/\n+/g, ' ').trim()].length;
 const totaleBattute = () => P.scene.reduce((n, s) => n + battute(s.testo), 0);
 const cartelle = b => (b / BATTUTE_CARTELLA).toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
-const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù">↓</button>`;
+const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su" data-tip="Sposta su di una posizione">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù" data-tip="Sposta giù di una posizione">↓</button>`;
 
 /* ---------- Finestre interne: confirm/prompt del browser possono essere bloccati ---------- */
 function chiedi(msg, {testo = false, annulla = true} = {}) {
@@ -1479,17 +1484,18 @@ const VISTE = {
     return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiS" class="agg">+ Aggiungi scena</button></div><div>${editor}</div></div>`;
   },
   Lettura() {
+    const barraNav = `<nav class="barra-nav" aria-label="Spostamento nella lettura"><button type="button" data-nav="inizio" data-tip="Torna all’inizio del testo">Inizio</button><button type="button" data-nav="prec" data-tip="Va all’inizio della scena precedente">Scena precedente</button><button type="button" data-nav="succ" data-tip="Va all’inizio della scena successiva">Scena successiva</button><button type="button" data-nav="fine" data-tip="Va alla fine del testo">Fine</button></nav>`;
     const romanzo = P.tipo === 'romanzo' && P.capitoli.length;
     const pezzo = (x, n) => `<article id="l-${x.id}" class="pezzo">
       <div class="barra"><span>${n}</span><span class="titolo">${esc(x.titolo)}</span>
-        ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}">Scheda</button></div>
+        ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}" data-tip="Apre la scheda della scena per modificarla">Scheda</button></div>
       ${paginaResa(x)}</article>`;
     const blocco = scene => scene.map(x => pezzo(x, P.scene.indexOf(x) + 1)).join('<div class="stacco">* * *</div>');
-    const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}">+ Aggiungi scena</button></div>`;
+    const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}" data-tip="Crea una nuova scena in questo punto e ne apre la scheda">+ Aggiungi scena</button></div>`;
     const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
       + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
-    const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo">+</button></div>`;
-    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>`;
+    const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere" data-tip="Carattere usato per la lettura">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo" data-tip="Riduci il corpo del testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo" data-tip="Ingrandisci il corpo del testo">+</button></div>`;
+    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>${barraNav}`;
   },
   Controlli() {
     const a = controlli();
@@ -1808,6 +1814,21 @@ function sposta(o, id, d) {
   [a[i], a[j]] = [a[j], a[i]]; tocca();
 }
 
+// barra di spostamento in Lettura: la scena «corrente» è l'ultima la cui testata è già in cima alla finestra
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-nav]');
+  if (!b) return;
+  const pezzi = [...document.querySelectorAll('#main article.pezzo')], n = b.dataset.nav;
+  const vai = el => el.scrollIntoView({block: 'start'});
+  if (n === 'inizio') return scrollTo(0, 0);
+  if (n === 'fine') return scrollTo(0, document.documentElement.scrollHeight);
+  if (!pezzi.length) return;
+  let c = -1;
+  pezzi.forEach((a, i) => { if (a.getBoundingClientRect().top <= 16) c = i; });
+  const i = n === 'prec' ? Math.max(0, c - 1) : Math.min(pezzi.length - 1, c + 1);
+  if (n === 'prec' && c <= 0) return scrollTo(0, 0);
+  vai(pezzi[i]);
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]');
   if (!b) return;

@@ -314,7 +314,7 @@ const BATTUTE_CARTELLA = 1800;
 const battute = t => [...t.replace(/<\/?u>/g, '').replace(/^\s*#{1,3}\s+/gm, '').replace(/\*\*\*|\*\*|\*|~~|==|\\(?=[\\*_~=#<>"'])/g, '').replace(/\n+/g, ' ').trim()].length;
 const totaleBattute = () => P.scene.reduce((n, s) => n + battute(s.testo), 0);
 const cartelle = b => (b / BATTUTE_CARTELLA).toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
-const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù">↓</button>`;
+const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su" data-tip="Sposta su di una posizione">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù" data-tip="Sposta giù di una posizione">↓</button>`;
 
 /* ---------- Finestre interne: confirm/prompt del browser possono essere bloccati ---------- */
 function chiedi(msg, {testo = false, annulla = true} = {}) {
@@ -1054,17 +1054,18 @@ const VISTE = {
     return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiS" class="agg">+ Aggiungi scena</button></div><div>${editor}</div></div>`;
   },
   Lettura() {
+    const barraNav = `<nav class="barra-nav" aria-label="Spostamento nella lettura"><button type="button" data-nav="inizio" data-tip="Torna all’inizio del testo">Inizio</button><button type="button" data-nav="prec" data-tip="Va all’inizio della scena precedente">Scena precedente</button><button type="button" data-nav="succ" data-tip="Va all’inizio della scena successiva">Scena successiva</button><button type="button" data-nav="fine" data-tip="Va alla fine del testo">Fine</button></nav>`;
     const romanzo = P.tipo === 'romanzo' && P.capitoli.length;
     const pezzo = (x, n) => `<article id="l-${x.id}" class="pezzo">
       <div class="barra"><span>${n}</span><span class="titolo">${esc(x.titolo)}</span>
-        ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}">Scheda</button></div>
+        ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}" data-tip="Apre la scheda della scena per modificarla">Scheda</button></div>
       ${paginaResa(x)}</article>`;
     const blocco = scene => scene.map(x => pezzo(x, P.scene.indexOf(x) + 1)).join('<div class="stacco">* * *</div>');
-    const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}">+ Aggiungi scena</button></div>`;
+    const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}" data-tip="Crea una nuova scena in questo punto e ne apre la scheda">+ Aggiungi scena</button></div>`;
     const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
       + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
-    const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo">+</button></div>`;
-    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>`;
+    const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere" data-tip="Carattere usato per la lettura">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo" data-tip="Riduci il corpo del testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo" data-tip="Ingrandisci il corpo del testo">+</button></div>`;
+    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>${barraNav}`;
   },
   Controlli() {
     const a = controlli();
@@ -1383,6 +1384,21 @@ function sposta(o, id, d) {
   [a[i], a[j]] = [a[j], a[i]]; tocca();
 }
 
+// barra di spostamento in Lettura: la scena «corrente» è l'ultima la cui testata è già in cima alla finestra
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-nav]');
+  if (!b) return;
+  const pezzi = [...document.querySelectorAll('#main article.pezzo')], n = b.dataset.nav;
+  const vai = el => el.scrollIntoView({block: 'start'});
+  if (n === 'inizio') return scrollTo(0, 0);
+  if (n === 'fine') return scrollTo(0, document.documentElement.scrollHeight);
+  if (!pezzi.length) return;
+  let c = -1;
+  pezzi.forEach((a, i) => { if (a.getBoundingClientRect().top <= 16) c = i; });
+  const i = n === 'prec' ? Math.max(0, c - 1) : Math.min(pezzi.length - 1, c + 1);
+  if (n === 'prec' && c <= 0) return scrollTo(0, 0);
+  vai(pezzi[i]);
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]');
   if (!b) return;

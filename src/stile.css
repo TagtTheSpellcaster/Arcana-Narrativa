@@ -152,3 +152,7 @@ body.concentrato .foglio>#sinonimi:not([hidden]){margin-top:0;max-width:none}
 .info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border:1px solid var(--mut);border-radius:50%;font:italic 600 11px/1 Georgia,serif;color:var(--mut);cursor:help;vertical-align:1px}
 .info:hover,.info:focus-visible{color:var(--acc);border-color:var(--acc)}
 code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:0 3px;border-radius:3px}
+
+.barra-nav{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;padding:8px 12px;background:var(--pan);border-top:1px solid var(--line)}
+nav.barra-nav button{background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.pezzo{scroll-margin-top:8px}
