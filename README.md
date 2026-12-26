@@ -15,6 +15,8 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Cerca e sostituisci** in tutte le scene o in tutto il progetto, con scelta delle singole occorrenze.
 - **Modalità concentrazione**: solo il testo, a tutto schermo.
 - **Controlli** sulla struttura.
+- **Cronologia** (scheda avanzata): scene, eventi fuori scena e relazioni in ordine di tempo, secondo un campo «Quando» (date riconosciute, oppure testo con numeri in ordine naturale).
+- **Mondo** (scheda avanzata): voci libere (magia, fazioni, culture…) raggruppate per categoria.
 - **Stampa / PDF** della Lettura (senza barre, indice e commenti; un capitolo per pagina); il PDF si ottiene dalla stampa del browser.
 - **Importa testo** da file .md/.txt o incollato, diviso in scene sugli stacchi o sui titoli `#` (nei romanzi anche in capitoli).
 - **Avanzamento**: parole totali rispetto alla lunghezza prevista, parole di oggi rispetto a un obiettivo giornaliero facoltativo, ultimi sette giorni.
