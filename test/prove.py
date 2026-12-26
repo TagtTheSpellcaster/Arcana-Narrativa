@@ -211,6 +211,182 @@ def prova_scene_del_personaggio(g):
     assert g.locator('textarea[data-k=testo]').count() == 1
 
 
+def prova_importa_testo(g):
+    # funzione di divisione, provata direttamente
+    d = lambda t, m, u=False: g.evaluate('([t, m, u]) => dividiTesto(t, m, u)', [t, m, u])
+    r = d('Uno.\nDue.\n\n* * *\nTre.\n---\nQuattro.', 'stacchi')
+    assert [x['testo'] for x in r['scene']] == ['Uno.\nDue.', 'Tre.', 'Quattro.'], r
+    r = d('Intro\n# Primo\nA\n## Sotto\nB\n# Secondo\nC', 'h1')
+    assert [x['titolo'] for x in r['scene']] == ['', 'Primo', 'Secondo'] and '## Sotto' in r['scene'][1]['testo'], r
+    r = d('# Cap uno\nA\n***\nB\n# Cap due\nC', 'capitoli')
+    assert r['capitoli'] == ['Cap uno', 'Cap due'] and [x['cap'] for x in r['scene']] == ['Cap uno', 'Cap uno', 'Cap due'], r
+    r = d('riga a\nriga b\n\nnuovo par\nsegue', 'unica', True)
+    assert r['scene'][0]['testo'] == 'riga a riga b\n\nnuovo par segue', r
+    assert d('\ufeff  \n\n', 'stacchi')['scene'] == []
+    # dialogo: romanzo con capitoli
+    scheda(g, 'Progetto')
+    g.click('[data-a=importaTesto]'); g.wait_for_selector('#importaTesto[open]')
+    g.fill('#itTesto', '# Alfa\nPrima scena.\n* * *\nSeconda scena.\n# Beta\nTerza scena.')
+    g.select_option('#itModo', 'capitoli')
+    assert 'aggiunte 3 scene e 2 capitoli' in g.inner_text('#itAnteprima'), g.inner_text('#itAnteprima')
+    g.click('#itOk'); g.wait_for_timeout(500)
+    scheda(g, 'Lettura')
+    assert g.locator('article.pezzo').count() == 3 and g.locator('h3.capitolo').count() == 2
+    assert 'Terza scena.' in g.inner_text('.libro')
+    # file
+    scheda(g, 'Progetto')
+    g.click('[data-a=importaTesto]')
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='cp1252') as f:
+        f.write('Perché sì.\n* * *\nCosì è.')
+    g.set_input_files('#itInput', f.name)
+    g.wait_for_function("document.querySelector('#itTesto').value.length > 0")
+    assert 'Perché' in g.input_value('#itTesto') and 'Così' in g.input_value('#itTesto')
+    g.click('#itOk'); g.wait_for_timeout(400)
+    scheda(g, 'Scene')
+    assert g.locator('#main button[data-a=selS]').count() == 5
+
+
+def prova_stampa(g):
+    for i in range(2):
+        nuova_scena(g, f'Testo della scena {i}. ' * 20)
+    scheda(g, 'Progetto')
+    g.evaluate("dispatchEvent(new Event('beforeprint'))")
+    assert g.locator('article.pezzo').count() == 2
+    g.evaluate("dispatchEvent(new Event('afterprint'))")
+    assert g.locator('#main .card').count() >= 1 and g.locator('article.pezzo').count() == 0
+    scheda(g, 'Lettura')
+    g.emulate_media(media='print')
+    for sel in ('header', '#nav', '.indice', '.barra-nav', '.pezzo > .barra', 'footer'):
+        assert not g.locator(sel).first.is_visible(), sel
+    assert g.locator('.resa').first.is_visible()
+    pdf = Path(tempfile.mkdtemp()) / 'prova.pdf'
+    g.pdf(path=str(pdf))
+    dati = pdf.read_bytes()
+    assert dati.startswith(b'%PDF') and len(dati) > 2000
+
+
+def prova_ortografia(g):
+    nuova_scena(g, 'Elwyndra cavalcava.')
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').spellcheck") is True
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').lang") == 'it'
+    g.click('[data-ort]')
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').spellcheck") is False
+    g.reload(); scheda(g, 'Scene')
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').spellcheck") is False
+    assert 'no' in g.inner_text('[data-ort]')
+
+
+def prova_annulla_eliminazione(g):
+    nuova_scena(g, 'Prima.')
+    nuova_scena(g, 'Seconda.')
+    scheda(g, 'Scene')
+    g.click('#main button[data-a=togli][data-o=sc]')
+    g.click('dialog button[value=si]')
+    g.wait_for_selector('#annulla', state='visible')
+    assert g.locator('#main button[data-a=selS]').count() == 1
+    g.click('#annullaBtn')
+    assert g.locator('#main button[data-a=selS]').count() == 2
+    assert g.is_hidden('#annulla')
+    # dopo un'altra modifica l'annullamento non è più offerto
+    g.click('#main button[data-a=togli][data-o=sc]')
+    g.click('dialog button[value=si]')
+    g.wait_for_selector('#annulla', state='visible')
+    g.fill('textarea[data-k=testo]', 'Cambiata.')
+    assert g.is_hidden('#annulla')
+
+
+def prova_statistiche(g):
+    nuova_scena(g, ' '.join(['parola'] * 50))
+    g.wait_for_timeout(700)
+    scheda(g, 'Progetto')
+    assert 'Oggi: 50' in ' '.join(g.inner_text('#stat').split()), g.inner_text('#stat')
+    g.fill('[data-k=obiettivoGiorno]', '200')
+    assert g.locator('#stat progress').count() >= 1
+    assert 'di 200' in g.inner_text('#stat')
+    scheda(g, 'Scene')
+    g.fill('textarea[data-k=testo]', ' '.join(['parola'] * 20))   # cancellare riduce, mai sotto zero
+    g.wait_for_timeout(700)
+    scheda(g, 'Progetto')
+    assert 'Oggi: 20' in g.inner_text('#stat').replace('\n', ' ')
+    g.reload(); scheda(g, 'Progetto')
+    assert 'Oggi: 20' in g.inner_text('#stat').replace('\n', ' ')
+
+
+def prova_archivio_durevole(g):
+    g.evaluate("window.__persist = 0; navigator.storage.persist = async () => { window.__persist++; return true; }")
+    nuova_scena(g, 'Testo.')
+    g.wait_for_timeout(900)
+    nuova_scena(g, 'Altro testo.')
+    g.wait_for_timeout(900)
+    assert g.evaluate('window.__persist') == 1
+
+
+def prova_cronologia(g):
+    scheda(g, 'Progetto')
+    assert 'Cronologia' not in schede(g) and 'Mondo' not in schede(g)
+    g.check('[data-av=cronologia]'); g.check('[data-av=mondo]')
+    assert 'Cronologia' in schede(g) and 'Mondo' in schede(g)
+    for t in ('Uno', 'Due', 'Tre'):
+        nuova_scena(g, t)
+        g.fill('input[data-k=titolo]', t)
+    scheda(g, 'Scene')
+    quando = {0: '14/03/1894 21:30', 1: '13 marzo 1894', 2: ''}
+    for i, q in quando.items():
+        g.click(f'#main button[data-a=selS] >> nth={i}')
+        g.fill('input[data-k=quando]', q)
+    scheda(g, 'Cronologia')
+    def ordine():
+        return [' '.join(t.split()) for t in g.locator('#cronoLista button[data-a=selC]').all_inner_texts()]
+    o = ordine()
+    assert [x.split('Scena')[1].split()[0] for x in o] == ['2', '1', '3'], o
+    assert 'Senza data' in g.inner_text('#cronoLista')
+    # evento fuori scena, prima di tutto; l'elenco si riordina mentre si scrive
+    g.click('[data-a=aggiungiEv]')
+    g.fill('input[data-k=titolo]', 'Il delitto')
+    g.fill('input[data-k=quando]', '12/03/1894 23:00')
+    assert ordine()[0].startswith('12/03/1894 23:00 · Evento'), ordine()
+    g.fill('input[data-k=quando]', '15-03-1894')   # formato non riconosciuto: finisce dopo le date
+    g.fill('input[data-k=quando]', '1894-03-20')
+    assert [x for x in ordine() if 'Evento' in x][0].startswith('1894-03-20')
+    assert ordine().index([x for x in ordine() if 'Evento' in x][0]) == 2, ordine()
+    # ordine naturale per i testi
+    d = lambda q: g.evaluate('q => chiaveQuando(q)', q)
+    assert d('Giorno 3')['r'] == 1 and d('')['r'] == 2 and d('1 gennaio 1900')['k'].startswith('1900-01-01')
+    assert g.evaluate("['Giorno 10', 'Giorno 2'].sort((a, b) => confrontaQuando(chiaveQuando(a), chiaveQuando(b)))") == ['Giorno 2', 'Giorno 10']
+    # eliminazione e annulla
+    g.click('#main button[data-a=togli][data-o=ev]'); g.click('dialog button[value=si]')
+    assert not any('Evento' in x for x in ordine())
+    g.click('#annullaBtn')
+    assert any('Evento' in x for x in ordine())
+    # Mondo
+    scheda(g, 'Mondo')
+    g.click('[data-a=aggiungiVc]')
+    g.fill('input[data-k=nome]', 'Il Velo')
+    g.fill('input[data-k=categoria]', 'Magia')
+    g.fill('textarea[data-k=descrizione]', 'Il confine tra i mondi.')
+    g.click('[data-a=aggiungiVc]')
+    g.fill('input[data-k=nome]', 'Casata Orsini')
+    g.fill('input[data-k=categoria]', 'Fazione')
+    g.reload(); scheda(g, 'Mondo')
+    testo = g.inner_text('.cols .list')
+    assert 'Magia' in testo and 'Fazione' in testo and 'Il Velo' in testo
+    g.click('.cols .list button:has-text("Il Velo")')
+    assert g.input_value('textarea[data-k=descrizione]') == 'Il confine tra i mondi.'
+
+
+def prova_cronologia_dati_vecchi(g):
+    base = {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'V', 'estese': True,
+            'luoghi': [{'id': 'l1', 'nome': 'Sala'}], 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x'}]}
+    importa(g, base)
+    av = g.evaluate('() => P.avanzate')
+    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False}, av
+    assert g.evaluate('() => P.eventi.length + P.voci.length + (P.scene[0].quando === "" ? 0 : 1)') == 0
+    base2 = {**base, 'id': 'nuovo', 'estese': False, 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x', 'quando': '1 maggio 1900'}], 'voci': [{'id': 'v1', 'nome': 'N'}]}
+    importa(g, base2)
+    av = g.evaluate('() => P.avanzate')
+    assert av['cronologia'] is True and av['mondo'] is True and av['luoghi'] is False, av
+
+
 def prova_dati_vecchi(g):
     importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
                 'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],
