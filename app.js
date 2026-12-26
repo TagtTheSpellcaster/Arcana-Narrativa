@@ -160,11 +160,13 @@ function daMovimenti(movimenti) {
     .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
 }
 // schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
-const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni']];
+const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo']];
 function avanzate(d) {
   const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
-  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti'])};
-  return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : d.estese === true ? true : d.estese === false ? false : auto[k]]));
+  const haQuando = [d.scene, d.relazioni].some(l => Array.isArray(l) && l.some(x => x && typeof x.quando === 'string' && x.quando.trim()));
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci'])};
+  // il vecchio interruttore unico («estese») riguardava solo le prime tre schede
+  return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : typeof d.estese === 'boolean' && ['luoghi', 'oggetti', 'relazioni'].includes(k) ? d.estese : auto[k]]));
 }
 function normalizza(d) {
   if (!d || d.formato !== 'arcana-narrativa') throw new Error('Il file non è un progetto di Arcana Narrativa 0.1 o successivo.');
@@ -189,8 +191,10 @@ function normalizza(d) {
     oggetti: arr(d.oggetti).map(x => ({id: id(x.id), ...pick(x, ['nome','descrizione','importanza','note'])})),
     // schede Luoghi, Oggetti, Relazioni: di norma nascoste, visibili se il progetto ha già quei dati
     avanzate: avanzate(d),
-    relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note']), altro: x.altro === true})),
-    scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note']), presenti: str(x.presenti),
+    relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note','quando']), altro: x.altro === true})),
+    eventi: arr(d.eventi).map(x => ({id: id(x.id), ...pick(x, ['titolo','quando','scena','nota'])})),
+    voci: arr(d.voci).map(x => ({id: id(x.id), ...pick(x, ['nome','categoria','descrizione'])})),
+    scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note','quando']), presenti: str(x.presenti),
       commenti: arr(x.commenti).map(c => ({id: id(c.id), ...pick(c, ['testo','cit','mostra','prima','dopo','creato']), pos: Number.isFinite(c.pos) ? c.pos : 0}))}))
   };
 }
@@ -303,7 +307,7 @@ function stato() {
 }
 function apri(pr) {
   P = pr; nascondiAnnulla(); if (typeof P.paroleTot !== 'number') P.paroleTot = totale(); salvato = pr.modificato; selP = P.personaggi[0]?.id ?? null; selS = P.scene[0]?.id ?? null;
-  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; filtroR = ''; alRel = '';
+  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
   try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
   copie = []; fr = null; fileStato = '';
   disegna(); stato(); mostraCopie(); mostraFile();
@@ -322,7 +326,7 @@ const campo = (et, o, k, id = '', area = false, extra = '') => {
 const opzioni = (voci, sel) => voci.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 const scelta = (et, o, k, id, voci) => `<label>${et}<select data-o="${o}" data-id="${id}" data-k="${k}">${opzioni(voci, (o === 'p' ? P : trova(o, id))[k])}</select></label>`;
 const spunte = (et, o, k, id, voci) => `<fieldset><legend>${et}</legend>${voci.map(([v, t]) => `<label><input type="checkbox" data-o="${o}" data-id="${id}" data-k="${k}" value="${esc(v)}" ${trova(o, id)[k].includes(v) ? 'checked' : ''}>${esc(t)}</label>`).join('') || '<span class="mut">Nessuna voce.</span>'}</fieldset>`;
-const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni'};
+const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni', ev: 'eventi', vc: 'voci'};
 function trova(o, id) { return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
 const nomeP = p => p.nome || 'Senza nome';
 const nomeS = s => s.titolo || 'Scena senza titolo';
@@ -410,7 +414,7 @@ const nuovoPersonaggio = (nome = '') => ({id: uid(), nome, descrizione: '', ruol
 const FORMATI = [['h1','H1','Titolo 1'],['h2','H2','Titolo 2'],['h3','H3','Titolo 3'],['g','<b>G</b>','Grassetto (Ctrl+B)'],['c','<i>C</i>','Corsivo (Ctrl+I)'],
   ['gc','<b><i>GC</i></b>','Grassetto corsivo'],['s','<u>S</u>','Sottolineato (Ctrl+U)'],['b','<del>abc</del>','Barrato'],['e','<mark>ab</mark>','Evidenziato']];
 // la barra ha anche il pulsante dei sinonimi
-const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" data-tip="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin data-tip="Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)">Sinonimi e contrari</button><button type="button" data-ort aria-pressed="true" data-tip="Attiva o disattiva la correzione ortografica del browser (sottolinea le parole che non conosce)">Ortografia</button><button type="button" data-conc data-tip="Mostra solo il testo, a tutto schermo (Ctrl+Alt+F). Esci con Esc">Concentrazione</button></div><div id="sinonimi" hidden></div>`;
+const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" data-tip="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin data-tip="Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)">Sinonimi e contrari</button><button type="button" data-ort aria-pressed="true" data-tip="Attiva o disattiva la correzione ortografica del browser (sottolinea le parole che non conosce).\nPer funzionare, il controllo ortografico deve essere attivo anche in Chrome, con l’italiano tra le lingue: Impostazioni → Lingue → Controllo ortografico (su Chromebook: Impostazioni → Lingue e input).">Ortografia</button><button type="button" data-conc data-tip="Mostra solo il testo, a tutto schermo (Ctrl+Alt+F). Esci con Esc">Concentrazione</button></div><div id="sinonimi" hidden></div>`;
 
 function sostituisci(el, da, a, testo) {
   el.focus(); el.setSelectionRange(da, a);
@@ -886,7 +890,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Viste ---------- */
 /* ---------- Luoghi, oggetti, relazioni ---------- */
-let selL = null, selO = null, filtroR = '', alRel = ''; // alRel: situazione dopo quella relazione ('' = l'ultima)
+let selL = null, selO = null, selM = null, selC = null, filtroR = '', alRel = ''; // alRel: situazione dopo quella relazione ('' = l'ultima)
 const TIPI_LUOGO = ['Continente','Paese','Regione','Città','Quartiere','Edificio','Piano','Stanza','Mobile','Contenitore','Scomparto','Ambiente naturale','Veicolo'];
 const nomeDi = x => x?.nome || 'Senza nome';
 const luogoDi = id => P.luoghi.find(l => l.id === id);
@@ -985,6 +989,70 @@ function vistaLuoghi() {
   }
   return `<div class="cols">${elencoE(albero(), selL, 'selL', 'aggiungiL', 'Aggiungi luogo')}<div>${dettaglio}</div></div>`;
 }
+// scheda Mondo: voci libere (magia, fazioni, culture…), raggruppate per categoria
+const CATEGORIE_MONDO = ['Magia', 'Fazione', 'Cultura', 'Religione', 'Lingua', 'Storia', 'Creatura', 'Tecnologia', 'Regola', 'Geografia'];
+function vistaMondo() {
+  if (!P.voci.some(x => x.id === selM)) selM = P.voci[0]?.id ?? null;
+  const v = P.voci.find(x => x.id === selM);
+  const cat = x => x.categoria.trim() || 'Senza categoria';
+  const gruppi = [...new Set(P.voci.map(cat))].sort((a, b) => a === 'Senza categoria' ? 1 : b === 'Senza categoria' ? -1 : a.localeCompare(b, 'it'));
+  const lista = gruppi.map(g => `<h4 class="mut" style="margin:10px 0 2px">${esc(g)}</h4>${P.voci.filter(x => cat(x) === g).sort((a, b) => nomeDi(a).localeCompare(nomeDi(b), 'it')).map(x => `<button data-a="selM" data-id="${x.id}" class="${x.id === selM ? 'on' : ''}">${esc(nomeDi(x))}</button>`).join('')}`).join('');
+  const usate = [...new Set([...CATEGORIE_MONDO, ...P.voci.map(x => x.categoria.trim()).filter(Boolean)])];
+  const dettaglio = !v ? '<p class="mut">Una voce descrive un elemento del mondo che non è un personaggio, un luogo o un oggetto: il sistema magico, una fazione, una religione, una lingua, un evento storico. Dai un nome e una categoria (facoltativa).</p>' : `<div class="card">
+    <div class="g2">${campo('Nome', 'vc', 'nome', v.id)}${campo('Categoria', 'vc', 'categoria', v.id, false, 'list="categorieMondo" autocomplete="off" placeholder="Scegli o scrivi"')}<datalist id="categorieMondo">${usate.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+    ${campo('Descrizione', 'vc', 'descrizione', v.id, true)}
+    <div class="row" style="margin-top:12px"><button data-a="togli" data-o="vc" data-id="${v.id}">Elimina voce</button></div></div>`;
+  return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiVc" class="agg">+ Aggiungi voce</button></div><div>${dettaglio}</div></div>`;
+}
+
+// scheda Cronologia: scene, relazioni ed eventi ordinati per il campo «Quando» (momento nella storia)
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const due = n => String(n).padStart(2, '0');
+// r: 0 data riconosciuta (ordinata per data), 1 altro testo (ordine alfabetico con i numeri «naturali»), 2 vuoto
+function chiaveQuando(q) {
+  const t = (q || '').trim().toLowerCase();
+  if (!t) return {r: 2, k: ''};
+  const ora = x => { const h = x.match(/(\d{1,2})[:.](\d{2})/); return h ? due(h[1]) + ':' + h[2] : '00:00'; };
+  let m, i;
+  if ((m = t.match(/(\d{3,4})-(\d{1,2})-(\d{1,2})/))) return {r: 0, k: `${m[1].padStart(4, '0')}-${due(m[2])}-${due(m[3])} ${ora(t.replace(m[0], ''))}`};
+  if ((m = t.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{3,4})/))) return {r: 0, k: `${m[3].padStart(4, '0')}-${due(m[2])}-${due(m[1])} ${ora(t.replace(m[0], ''))}`};
+  if ((m = t.match(/(\d{1,2})\s*[°º]?\s+([a-zà]{3,})\s+(\d{3,4})/)) && (i = MESI.findIndex(x => x.startsWith(m[2]))) >= 0) return {r: 0, k: `${m[3].padStart(4, '0')}-${due(i + 1)}-${due(m[1])} ${ora(t.replace(m[0], ''))}`};
+  return {r: 1, k: t};
+}
+const confrontaQuando = (a, b) => a.r - b.r || (a.r === 0 ? (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) : a.r === 1 ? a.k.localeCompare(b.k, 'it', {numeric: true}) : 0);
+function vociCronologia() {
+  const v = [];
+  P.scene.forEach((s, i) => v.push({o: 'sc', id: s.id, q: s.quando, tipo: 'Scena ' + (i + 1), nome: nomeS(s)}));
+  P.eventi.forEach(e => v.push({o: 'ev', id: e.id, q: e.quando, tipo: 'Evento', nome: e.titolo || 'Evento senza titolo'}));
+  if (P.avanzate.relazioni) P.relazioni.forEach(r => v.push({o: 'rl', id: r.id, q: r.quando, tipo: 'Relazione', nome: frase(r)}));
+  v.forEach((x, i) => { x.c = chiaveQuando(x.q); x.n = i; });
+  return v.sort((a, b) => confrontaQuando(a.c, b.c) || a.n - b.n);
+}
+function listaCronologia() {
+  const tutte = vociCronologia(), con = tutte.filter(x => x.c.r < 2), senza = tutte.filter(x => x.c.r === 2 && x.o !== 'rl'), nascoste = tutte.filter(x => x.c.r === 2 && x.o === 'rl').length;
+  const b = x => `<button data-a="selC" data-o="${x.o}" data-id="${x.id}" class="${selC && selC.id === x.id ? 'on' : ''}"><span class="mut">${esc(x.q || '—')}</span> · ${esc(x.tipo)}<br>${esc(x.nome)}</button>`;
+  return `<button data-a="aggiungiEv" class="agg">+ Aggiungi evento</button>${con.map(b).join('')}${senza.length ? `<h4 class="mut" style="margin:10px 0 2px">Senza data</h4>${senza.map(b).join('')}` : ''}${nascoste ? `<p class="mut">${nascoste} ${nascoste === 1 ? 'relazione senza data non è elencata' : 'relazioni senza data non sono elencate'}.</p>` : ''}`;
+}
+function vistaCronologia() {
+  if (selC && !(P[COLL[selC.o]] || []).some(x => x.id === selC.id)) selC = null;
+  let dettaglio = `<p class="mut">La cronologia ordina scene, eventi e relazioni in base al campo <b>Quando</b>: il momento in cui i fatti accadono nella storia, che può essere diverso dall’ordine in cui li racconti (un delitto avvenuto prima dell’inizio, un flashback). Gli eventi servono per ciò che accade fuori scena.</p>
+    <p class="mut">Come scrivere il momento: una data («14/03/1894», «14 marzo 1894» o «1894-03-14», con l’ora facoltativa: «21:30») e le date vengono ordinate per data. Altri testi («Giorno 3», «Anno 1203») sono ordinati alfabeticamente con i numeri in ordine naturale, dopo le date: per lo stesso giorno scrivi l’ora («Giorno 3, 22:00») e usa sempre lo stesso formato.</p>`;
+  if (selC?.o === 'ev') {
+    const e = P.eventi.find(x => x.id === selC.id);
+    dettaglio = `<div class="card">${campo('Evento', 'ev', 'titolo', e.id)}${campo('Quando', 'ev', 'quando', e.id, false, 'placeholder="es. 12/03/1894 23:00 oppure Giorno 1, notte"')}
+      ${scelta('Scena collegata (facoltativa)', 'ev', 'scena', e.id, [['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])])}
+      ${campo('Note', 'ev', 'nota', e.id, true)}<div class="row" style="margin-top:12px"><button data-a="togli" data-o="ev" data-id="${e.id}">Elimina evento</button></div></div>`;
+  } else if (selC?.o === 'sc') {
+    const x = P.scene.find(y => y.id === selC.id);
+    dettaglio = `<div class="card"><h3>Scena ${P.scene.indexOf(x) + 1}: ${esc(nomeS(x))}</h3>${campo('Quando', 'sc', 'quando', x.id, false, 'placeholder="es. 14/03/1894 21:30 oppure Giorno 3, 22:00"')}
+      <div class="row" style="margin-top:12px"><button data-a="apriScena" data-id="${x.id}">Apri la scena</button></div></div>`;
+  } else if (selC?.o === 'rl') {
+    const r = P.relazioni.find(y => y.id === selC.id);
+    dettaglio = `<div class="card"><h3>${esc(frase(r))}</h3>${campo('Quando', 'rl', 'quando', r.id, false, 'placeholder="data o momento"')}
+      <div class="row" style="margin-top:12px"><button data-a="apriRel" data-id="${r.id}">Apri la relazione</button></div></div>`;
+  }
+  return `<h2>Cronologia</h2><div class="cols"><div class="list" id="cronoLista">${listaCronologia()}</div><div>${dettaglio}</div></div>`;
+}
 function vistaOggetti() {
   const x = P.oggetti.find(o => o.id === selO);
   const dettaglio = !x ? '<p class="mut">Aggiungi un oggetto per compilarne la scheda. La posizione si ricava dalle Relazioni.</p>' : `<div class="card">
@@ -1008,6 +1076,7 @@ function rigaR(r) {
       ${r.altro ? `<input ${at('rel')} aria-label="Relazione libera" placeholder="La tua relazione…" value="${esc(r.rel)}">` : ''}</div>
     <label>Con chi o che cosa<select ${at('b')}>${opzioniE(def ? def.a : 'plo', r.b, r.a)}</select></label></div>
     <div class="coda"><label>Scena<select ${at('scena')}>${opzioni([['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])], r.scena)}</select></label>
+    ${P.avanzate.cronologia ? `<label>Quando<input ${at('quando')} value="${esc(r.quando)}" placeholder="data o momento"></label>` : ''}
     <label>Note<input ${at('note')} value="${esc(r.note)}"></label>
     <div class="row">${filtroR ? '' : frecce('rl', r.id)}<button data-a="togli" data-o="rl" data-id="${r.id}">Elimina</button></div></div></div>`;
 }
@@ -1029,6 +1098,8 @@ const relazioniScena = s => `<fieldset><legend>Relazioni stabilite in questa sce
 
 const VISTE = {
   Luoghi: vistaLuoghi,
+  Cronologia: vistaCronologia,
+  Mondo: vistaMondo,
   Oggetti: vistaOggetti,
   Relazioni: vistaRelazioni,
   Progetto() {
@@ -1097,6 +1168,7 @@ const VISTE = {
       ${scelta('Stato', 'sc', 'stato', s.id, STATI.map(x => [x, x]))}
       ${campo('Luogo', 'sc', 'luogo', s.id, false, 'list="luoghi"')}${campo('Linea narrativa', 'sc', 'linea', s.id, false, 'list="linee"')}</div>
       ${sugg('luoghi', 'luogo')}${sugg('linee', 'linea')}
+      ${P.avanzate.cronologia ? campo('Quando (nella storia)', 'sc', 'quando', s.id, false, 'placeholder="es. 14/03/1894 21:30 oppure Giorno 3, 22:00"') + '<p class="mut">Il momento in cui accadono i fatti della scena, non quando li racconti. Serve alla scheda Cronologia.</p>' : ''}
       <p class="mut">Linea narrativa: il filo della storia a cui appartiene la scena. Scrivi «Principale» per la trama centrale, oppure il nome di un filone parallelo (per esempio «Indagine», «Storia d’amore», «Passato di Elena»). Serve solo a te, per distinguere le trame; il campo è libero e suggerisce i valori già usati.</p>
       ${t?.domanda ? `<p class="mut">Domanda guida (${esc(t.nome)}): ${esc(t.domanda)}</p>` : ''}
       <div id="cast">${cast(s)}</div>
@@ -1323,7 +1395,7 @@ async function aggiungiAllElenco(pr) {
   vista = 'Progetto'; apri(pr);
 }
 function nuovaScena(tappa = '') {
-  const s = {id: uid(), titolo: '', sintesi: '', pov: '', luogo: '', linea: '', stato: 'Idea', capitolo: P.scene.at(-1)?.capitolo || '', tappa, testo: '', note: '', presenti: [], commenti: []};
+  const s = {id: uid(), titolo: '', sintesi: '', pov: '', luogo: '', linea: '', stato: 'Idea', capitolo: P.scene.at(-1)?.capitolo || '', tappa, testo: '', note: '', quando: '', presenti: [], commenti: []};
   P.scene.push(s); selS = s.id; vista = 'Scene'; tocca();
 }
 
@@ -1342,6 +1414,10 @@ const AZIONI = {
   aggiungiL: () => nuovoLuogo(),
   aggiungiDentro: su => nuovoLuogo('', su),
   aggiungiO: () => nuovoOggetto(),
+  aggiungiEv: () => { const e = {id: uid(), titolo: '', quando: '', scena: '', nota: ''}; P.eventi.push(e); selC = {o: 'ev', id: e.id}; tocca(); },
+  aggiungiVc: () => { const x = {id: uid(), nome: '', categoria: P.voci.find(y => y.id === selM)?.categoria || '', descrizione: ''}; P.voci.push(x); selM = x.id; tocca(); },
+  selC: (id, o) => selC = {o: o || 'ev', id},
+  selM: id => selM = id,
   aggiungiR: () => nuovaRelazione(filtroR),
   relDi: id => { nuovaRelazione(id); filtroR = id; vista = 'Relazioni'; },
   relInScena: id => { nuovaRelazione('', id); filtroR = ''; vista = 'Relazioni'; },
@@ -1351,7 +1427,7 @@ const AZIONI = {
   su: (id, o) => sposta(o, id, -1),
   giu: (id, o) => sposta(o, id, 1),
   togli: async (id, o) => {
-    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
+    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
     if (!await chiedi(`Eliminare ${nomi[o]}?${['pe', 'lu', 'og'].includes(o) && P.relazioni.some(r => r.a === id || r.b === id) ? ' Saranno eliminate anche le relazioni che lo riguardano.' : ''}`)) return;
     const snap = structuredClone(P);
     if (o === 'lu') {
@@ -1359,17 +1435,19 @@ const AZIONI = {
       P.luoghi.forEach(l => { if (l.dentro === id) l.dentro = su; });
     }
     if (['pe', 'lu', 'og'].includes(o)) P.relazioni = P.relazioni.filter(r => r.a !== id && r.b !== id);
-    if (o === 'sc') P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; });
+    if (o === 'sc') { P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; }); P.eventi.forEach(e => { if (e.scena === id) e.scena = ''; }); }
     P[COLL[o]] = P[COLL[o]].filter(x => x.id !== id);
     P.scene.forEach(s => {
       if (o === 'pe') { if (povId(s) === id) s.pov = ''; s.presenti = s.presenti.filter(x => x !== id); }
       if (o === 'ta' && s.tappa === id) s.tappa = '';
       if (o === 'ca' && s.capitolo === id) s.capitolo = '';
     });
+    if (selC?.id === id) selC = null;
+    if (selM === id) selM = P.voci[0]?.id ?? null;
     if (selP === id) selP = P.personaggi[0]?.id ?? null;
     if (selS === id) selS = P.scene[0]?.id ?? null;
     tocca();
-    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata'}[o] || 'Elemento eliminato', snap);
+    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata'}[o] || 'Elemento eliminato', snap);
   },
   nuovo: async () => {
     const t = await chiedi('Titolo del nuovo progetto:', {testo: true});
@@ -1421,7 +1499,7 @@ function nuovoOggetto(nome = '') {
   P.oggetti.push(o); selO = o.id; tocca(); return o;
 }
 function nuovaRelazione(a = '', scena = '') {
-  const r = {id: uid(), a, rel: '', b: '', scena, note: '', altro: false};
+  const r = {id: uid(), a, rel: '', b: '', scena, note: '', quando: '', altro: false};
   P.relazioni.push(r); tocca();
 }
 // dopo una scelta nei menu di una relazione: nuova voce, relazione libera, complemento non più compatibile
@@ -1513,6 +1591,7 @@ document.addEventListener('input', e => {
   const ogg = trova(o, id);
   if (el.type === 'checkbox') ogg[k] = el.checked ? [...ogg[k], el.value] : ogg[k].filter(x => x !== el.value);
   else ogg[k] = el.value;
+  if ((k === 'quando' || (o === 'ev' && k === 'titolo')) && $('#cronoLista')) $('#cronoLista').innerHTML = listaCronologia();
   if (o === 'p' && (k === 'obiettivo' || k === 'obiettivoGiorno') && $('#stat')) $('#stat').innerHTML = datiStat();
   if (k === 'testo') {
     $('#conta').textContent = parole(el.value);
@@ -1622,7 +1701,7 @@ function campiTesto(tutto) {
     const dove = `Scena ${i + 1}`, vai = ['Scene', 'selS', s.id];
     campi(s, ['testo'], dove, vai);
     if (!tutto) return;
-    campi(s, ['titolo', 'sintesi', 'note', 'luogo', 'linea', 'povAltro'], dove, vai);
+    campi(s, ['titolo', 'sintesi', 'note', 'luogo', 'linea', 'quando', 'povAltro'], dove, vai);
     s.commenti.forEach(c => campi(c, ['testo'], dove + ', commento', vai));
   });
   if (!tutto) return out;
@@ -1632,7 +1711,9 @@ function campiTesto(tutto) {
   P.personaggi.forEach(p => campi(p, ['nome', 'descrizione', 'ruolo', 'desiderio', 'bisogno', 'difetto', 'arco', 'voce', 'relazioni', 'note'], `Personaggio: ${nomeP(p)}`, ['Personaggi', 'selP', p.id]));
   P.luoghi.forEach(l => campi(l, ['nome', 'tipo', 'descrizione', 'note'], `Luogo: ${nomeDi(l)}`, ['Luoghi', 'selL', l.id]));
   P.oggetti.forEach(o => campi(o, ['nome', 'descrizione', 'importanza', 'note'], `Oggetto: ${nomeDi(o)}`, ['Oggetti', 'selO', o.id]));
-  P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note'] : ['note'], `Relazione ${i + 1}`, ['Relazioni']));
+  P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note', 'quando'] : ['note', 'quando'], `Relazione ${i + 1}`, ['Relazioni']));
+  P.eventi.forEach(e => campi(e, ['titolo', 'quando', 'nota'], `Evento: ${e.titolo || 'senza titolo'}`, ['Cronologia', 'selC', e.id]));
+  P.voci.forEach(x => campi(x, ['nome', 'categoria', 'descrizione'], `Mondo: ${nomeDi(x)}`, ['Mondo', 'selM', x.id]));
   return out;
 }
 function modello() {
@@ -1747,16 +1828,19 @@ const SUGG_VISTE = {
   Luoghi: 'I luoghi della storia, annidabili (dalla stanza al continente)',
   Oggetti: 'Gli oggetti importanti della storia',
   Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
+  Cronologia: 'Scene, relazioni ed eventi in ordine di tempo, secondo il campo Quando',
+  Mondo: 'Voci libere sul mondo della storia: magia, fazioni, culture, storia…',
   Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
   Controlli: 'Segnalazioni su parti mancanti o incongruenti'
 };
-const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo'};
+const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce'};
 const SUGG_AZ = {
   aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
   aggiungiS: 'Crea una nuova scena e ne apre la scheda', aggiungiP: 'Crea un nuovo personaggio', aggiungiL: 'Crea un nuovo luogo', aggiungiO: 'Crea un nuovo oggetto', aggiungiR: 'Crea una nuova relazione',
   aggiungiDentro: 'Crea un luogo contenuto in questo', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
+  aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
   selS: 'Apre questa scena', selP: 'Apre questo personaggio', selL: 'Apre questo luogo', selO: 'Apre questo oggetto',
   ripristina: 'Ripristina il progetto allo stato di questa copia di sicurezza', eliminaProgetto: 'Elimina questo progetto da questo browser'
 };
@@ -1878,7 +1962,7 @@ document.addEventListener('click', async e => {
     await salva(); await copia(P);
     const ids = new Map(r.capitoli.map(c => [c, uid()]));
     if (P.tipo === 'romanzo') r.capitoli.forEach(c => P.capitoli.push({id: ids.get(c), titolo: c}));
-    const nuove = r.scene.map(x => ({id: uid(), titolo: x.titolo, sintesi: '', pov: '', luogo: '', linea: '', stato: 'Bozza', capitolo: P.tipo === 'romanzo' && x.cap ? ids.get(x.cap) : '', tappa: '', testo: x.testo, note: '', presenti: [], commenti: []}));
+    const nuove = r.scene.map(x => ({id: uid(), titolo: x.titolo, sintesi: '', pov: '', luogo: '', linea: '', stato: 'Bozza', capitolo: P.tipo === 'romanzo' && x.cap ? ids.get(x.cap) : '', tappa: '', testo: x.testo, note: '', quando: '', presenti: [], commenti: []}));
     P.scene.push(...nuove); selS = nuove[0].id; vista = 'Scene';
     tocca(); disegna();
   }
