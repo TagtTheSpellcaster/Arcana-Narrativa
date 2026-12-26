@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""Prove automatiche sull'app generata in docs/. GPL-3.0-or-later.
+
+Uso:  python3 build.py && python3 test/prove.py
+Richiede Playwright con Chromium:  pip install playwright && playwright install chromium"""
+import functools, http.server, json, socketserver, sys, tempfile, threading, traceback
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+DOCS = Path(__file__).resolve().parent.parent / 'docs'
+
+# il selettore di file del sistema non è pilotabile: si usa un file nell'archivio privato del browser
+SELETTORE_FINTO = """
+window.showSaveFilePicker = async () => (await navigator.storage.getDirectory()).getFileHandle('prova.json', {create: true});
+FileSystemHandle.prototype.queryPermission = async () => localStorage.getItem('perm') || 'granted';
+FileSystemHandle.prototype.requestPermission = async () => { localStorage.setItem('perm', 'granted'); return 'granted'; };
+"""
+LEGGI = "async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('prova.json')).getFile()).text()"
+SCRIVI = """async t => { const h = await (await navigator.storage.getDirectory()).getFileHandle('prova.json');
+  const w = await h.createWritable(); await w.write(t); await w.close(); }"""
+
+
+class Muto(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def scheda(g, nome):
+    g.click(f'#nav button[data-id={nome}]')
+
+
+def schede(g):
+    return g.locator('#nav button').all_inner_texts()
+
+
+def salvato(g):
+    g.wait_for_timeout(900)
+
+
+def importa(g, dati):
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
+        json.dump(dati, f)
+    g.set_input_files('#file', f.name)
+    g.wait_for_timeout(700)
+
+
+def nuova_scena(g, testo):
+    scheda(g, 'Scene')
+    g.click('[data-a=aggiungiS]')
+    g.fill('textarea[data-k=testo]', testo)
+
+
+def prova_avvio(g):
+    assert schede(g) == ['Progetto', 'Trama', 'Scene', 'Personaggi', 'Lettura', 'Controlli']
+    for nome in schede(g):
+        scheda(g, nome)
+        assert g.inner_text('#main').strip(), nome
+
+
+def prova_persistenza(g):
+    nuova_scena(g, "L'alba arrivò **tardi**.")
+    g.reload()
+    scheda(g, 'Scene')
+    assert g.input_value('textarea[data-k=testo]') == "L'alba arrivò **tardi**."
+    scheda(g, 'Lettura')
+    assert g.locator('.resa strong').inner_text() == 'tardi'
+
+
+def prova_esportazioni(g):
+    nuova_scena(g, 'Testo di prova.')
+    with g.expect_download() as d:
+        g.click('[data-a=md]')
+    assert 'Testo di prova.' in Path(d.value.path()).read_text(encoding='utf-8')
+    with g.expect_download() as d:
+        g.click('[data-a=docx]')
+    import zipfile, re
+    z = zipfile.ZipFile(d.value.path())
+    assert z.testzip() is None
+    doc = z.read('word/document.xml').decode('utf-8')
+    assert 'Testo di prova.' in doc and 'word/styles.xml' in z.namelist()
+    with g.expect_download() as d:
+        g.click('[data-a=esporta]')
+    dati = json.loads(Path(d.value.path()).read_text(encoding='utf-8'))
+    assert dati['formato'] == 'arcana-narrativa' and dati['scene'][0]['testo'] == 'Testo di prova.'
+
+
+def prova_docx_e_cartelle(g):
+    nuova_scena(g, '# Titolo\n"Ciao" disse **lui** e *lei* & <u>sotto</u>.\n* * *\nFine == rimasta.')
+    assert g.inner_text('#contaB') == '58' or int(g.inner_text('#contaB').replace('.', '')) > 40
+    assert g.inner_text('#contaC') == '0,0'
+    with g.expect_download() as d:
+        g.click('[data-a=docx]')
+    import zipfile
+    doc = zipfile.ZipFile(d.value.path()).read('word/document.xml').decode('utf-8')
+    for atteso in ['Heading2', '“Ciao”', '<w:b/>', '<w:i/>', '<w:u w:val="single"/>', '&amp;', 'Stacco']:
+        assert atteso in doc, (atteso, doc[-900:])
+    assert '**' not in doc and '==' in doc  # il «==» isolato resta testo
+
+
+def prova_genere(g):
+    scheda(g, 'Progetto')
+    assert g.locator('#generi option').count() >= 10
+    g.fill('[data-k=genere]', 'Giallo storico')
+    g.reload(); scheda(g, 'Progetto')
+    assert g.input_value('[data-k=genere]') == 'Giallo storico'
+
+
+def prova_suggerimenti(g):
+    for b in g.locator('header button').all():
+        assert b.get_attribute('data-tip'), b.inner_text()
+        assert not b.get_attribute('title')
+    g.hover('[data-a=md]')
+    g.wait_for_selector('#tip', state='visible')
+    assert 'Markdown' in g.inner_text('#tip')
+    g.mouse.move(600, 500)
+    g.wait_for_selector('#tip', state='hidden')
+    nuova_scena(g, 'x')
+    g.hover('.info')
+    g.wait_for_selector('#tip', state='visible')
+    assert 'indicatori di formato' in g.inner_text('#tip')
+
+
+def prova_lettura_navigazione(g):
+    for i in range(4):
+        nuova_scena(g, ('Riga lunga. ' * 400) + str(i))
+    scheda(g, 'Lettura')
+    for b in g.locator('#main button').all():
+        if b.is_visible() and b.get_attribute('data-a') != 'vista':
+            assert b.get_attribute('data-tip') or b.get_attribute('data-nav'), b.inner_text()
+    n = g.locator('article.pezzo').count()
+    assert n >= 4
+    g.click('[data-nav=fine]'); g.wait_for_timeout(300)
+    assert g.evaluate('scrollY + innerHeight >= document.documentElement.scrollHeight - 2')
+    g.click('[data-nav=inizio]'); g.wait_for_timeout(300)
+    assert g.evaluate('scrollY') == 0
+    def cima(k):
+        return g.evaluate(f"document.querySelectorAll('article.pezzo')[{k}].getBoundingClientRect().top")
+    g.click('[data-nav=succ]'); g.wait_for_timeout(300)   # dal titolo si va alla prima scena
+    assert abs(cima(0)) < 12, cima(0)
+    g.click('[data-nav=succ]'); g.wait_for_timeout(300)
+    assert abs(cima(1)) < 12, cima(1)
+    g.click('[data-nav=succ]'); g.wait_for_timeout(300)
+    assert abs(cima(2)) < 12, cima(2)
+    g.click('[data-nav=prec]'); g.wait_for_timeout(300)
+    assert abs(cima(1)) < 12, cima(1)
+    assert g.is_visible('[data-nav=prec]')
+
+
+def prova_indice_e_suggerimenti(g):
+    # racconto: indice piatto, senza capitoli
+    for i in range(3):
+        nuova_scena(g, ('Testo lungo. ' * 300) + str(i))
+    scheda(g, 'Lettura')
+    g.set_viewport_size({'width': 1400, 'height': 800})
+    assert g.locator('.ind-s').count() == 3 and g.locator('.ind-c').count() == 0
+    assert g.is_visible('.ind-s >> nth=2')
+    g.click('.ind-s >> nth=2'); g.wait_for_timeout(300)
+    assert abs(g.evaluate("document.querySelectorAll('article.pezzo')[2].getBoundingClientRect().top")) < 12
+    assert 'on' in g.get_attribute('.ind-s >> nth=2', 'class')
+    # romanzo con capitoli
+    scheda(g, 'Progetto')
+    g.click('[data-a=aggiungiCapitolo]'); g.click('[data-a=aggiungiCapitolo]')
+    scheda(g, 'Scene')
+    caps = g.locator('select[data-k=capitolo] option').all_inner_texts()
+    assert len(caps) == 3, caps
+    for i, c in enumerate([1, 1, 2]):
+        g.click(f'#main button[data-a=selS] >> nth={i}')
+        g.select_option('select[data-k=capitolo]', index=c)
+    scheda(g, 'Lettura')
+    assert g.locator('details.ind-c').count() == 2
+    assert g.locator('details.ind-c[open]').count() <= 2
+    g.click('details.ind-c >> nth=0 >> summary >> .ind-t'); g.wait_for_timeout(300)
+    assert abs(g.evaluate("document.querySelectorAll('h3.capitolo')[0].getBoundingClientRect().top")) < 12
+    # suggerimenti su schede, azioni e dentro una finestra modale
+    g.evaluate('scrollTo(0, 0)')
+    for testo in ('Trama', 'Lettura'):
+        bb = g.locator(f'#nav >> text={testo}').bounding_box(); g.mouse.move(5, 5); g.mouse.move(bb['x'] + 5, bb['y'] + 5)
+        g.wait_for_selector('#tip', state='visible'); g.mouse.move(5, 300); g.wait_for_selector('#tip', state='hidden')
+    g.click('#apriGuida'); g.wait_for_selector('#guida[open]')
+    bb = g.locator('#chiudiGuida').bounding_box(); g.mouse.move(bb['x'] + 5, bb['y'] + 5)
+    g.wait_for_selector('#tip', state='visible')
+    assert g.evaluate("document.elementFromPoint(%d, %d) !== null" % (bb['x'] + 5, bb['y'] + 5))
+    g.keyboard.press('Escape')
+
+
+def prova_apostrofi_in_lettura(g):
+    nuova_scena(g, "Dell'alba.")
+    g.fill('input[data-k=titolo]', "L'alba dell'eroe")
+    scheda(g, 'Lettura')
+    assert "'" not in g.inner_text('article.pezzo .barra .titolo')
+    assert "’" in g.inner_text('article.pezzo .barra .titolo')
+    assert "'" not in g.inner_text('.ind-s >> nth=0')
+    assert "'" not in g.inner_text('article.pezzo p')
+
+
+def prova_scene_del_personaggio(g):
+    scheda(g, 'Personaggi')
+    g.click('[data-a=aggiungiP]'); g.fill('input[data-k=nome]', 'Elena')
+    for t in ('Prima', 'Seconda', 'Terza'):
+        nuova_scena(g, t)
+    scheda(g, 'Scene')
+    g.click('#main button[data-a=selS] >> nth=0')
+    g.check('input[data-k=presenti] >> nth=0')
+    g.click('#main button[data-a=selS] >> nth=2')
+    g.check('input[data-k=presenti] >> nth=0')
+    scheda(g, 'Personaggi')
+    assert 'Presente in 2 scene' in g.inner_text('.scene-di summary')
+    g.click('.scene-di summary')
+    assert g.locator('.scene-di li').count() == 2
+    g.click('.scene-di .vai-scena >> nth=1')
+    assert g.locator('textarea[data-k=testo]').count() == 1
+
+
+def prova_importa_testo(g):
+    # funzione di divisione, provata direttamente
+    d = lambda t, m, u=False: g.evaluate('([t, m, u]) => dividiTesto(t, m, u)', [t, m, u])
+    r = d('Uno.\nDue.\n\n* * *\nTre.\n---\nQuattro.', 'stacchi')
+    assert [x['testo'] for x in r['scene']] == ['Uno.\nDue.', 'Tre.', 'Quattro.'], r
+    r = d('Intro\n# Primo\nA\n## Sotto\nB\n# Secondo\nC', 'h1')
+    assert [x['titolo'] for x in r['scene']] == ['', 'Primo', 'Secondo'] and '## Sotto' in r['scene'][1]['testo'], r
+    r = d('# Cap uno\nA\n***\nB\n# Cap due\nC', 'capitoli')
+    assert r['capitoli'] == ['Cap uno', 'Cap due'] and [x['cap'] for x in r['scene']] == ['Cap uno', 'Cap uno', 'Cap due'], r
+    r = d('riga a\nriga b\n\nnuovo par\nsegue', 'unica', True)
+    assert r['scene'][0]['testo'] == 'riga a riga b\n\nnuovo par segue', r
+    assert d('\ufeff  \n\n', 'stacchi')['scene'] == []
+    # dialogo: romanzo con capitoli
+    scheda(g, 'Progetto')
+    g.click('[data-a=importaTesto]'); g.wait_for_selector('#importaTesto[open]')
+    g.fill('#itTesto', '# Alfa\nPrima scena.\n* * *\nSeconda scena.\n# Beta\nTerza scena.')
+    g.select_option('#itModo', 'capitoli')
+    assert 'aggiunte 3 scene e 2 capitoli' in g.inner_text('#itAnteprima'), g.inner_text('#itAnteprima')
+    g.click('#itOk'); g.wait_for_timeout(500)
+    scheda(g, 'Lettura')
+    assert g.locator('article.pezzo').count() == 3 and g.locator('h3.capitolo').count() == 2
+    assert 'Terza scena.' in g.inner_text('.libro')
+    # file
+    scheda(g, 'Progetto')
+    g.click('[data-a=importaTesto]')
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='cp1252') as f:
+        f.write('Perché sì.\n* * *\nCosì è.')
+    g.set_input_files('#itInput', f.name)
+    g.wait_for_function("document.querySelector('#itTesto').value.length > 0")
+    assert 'Perché' in g.input_value('#itTesto') and 'Così' in g.input_value('#itTesto')
+    g.click('#itOk'); g.wait_for_timeout(400)
+    scheda(g, 'Scene')
+    assert g.locator('#main button[data-a=selS]').count() == 5
+
+
+def prova_stampa(g):
+    for i in range(2):
+        nuova_scena(g, f'Testo della scena {i}. ' * 20)
+    scheda(g, 'Progetto')
+    g.evaluate("dispatchEvent(new Event('beforeprint'))")
+    assert g.locator('article.pezzo').count() == 2
+    g.evaluate("dispatchEvent(new Event('afterprint'))")
+    assert g.locator('#main .card').count() >= 1 and g.locator('article.pezzo').count() == 0
+    scheda(g, 'Lettura')
+    g.emulate_media(media='print')
+    for sel in ('header', '#nav', '.indice', '.barra-nav', '.pezzo > .barra', 'footer'):
+        assert not g.locator(sel).first.is_visible(), sel
+    assert g.locator('.resa').first.is_visible()
+    pdf = Path(tempfile.mkdtemp()) / 'prova.pdf'
+    g.pdf(path=str(pdf))
+    dati = pdf.read_bytes()
+    assert dati.startswith(b'%PDF') and len(dati) > 2000
+
+
+def prova_ortografia(g):
+    nuova_scena(g, 'Elwyndra cavalcava.')
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').spellcheck") is True
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').lang") == 'it'
+    g.click('[data-ort]')
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').spellcheck") is False
+    g.reload(); scheda(g, 'Scene')
+    assert g.evaluate("document.querySelector('textarea[data-k=testo]').spellcheck") is False
+    assert 'no' in g.inner_text('[data-ort]')
+
+
+def prova_annulla_eliminazione(g):
+    nuova_scena(g, 'Prima.')
+    nuova_scena(g, 'Seconda.')
+    scheda(g, 'Scene')
+    g.click('#main button[data-a=togli][data-o=sc]')
+    g.click('dialog button[value=si]')
+    g.wait_for_selector('#annulla', state='visible')
+    assert g.locator('#main button[data-a=selS]').count() == 1
+    g.click('#annullaBtn')
+    assert g.locator('#main button[data-a=selS]').count() == 2
+    assert g.is_hidden('#annulla')
+    # dopo un'altra modifica l'annullamento non è più offerto
+    g.click('#main button[data-a=togli][data-o=sc]')
+    g.click('dialog button[value=si]')
+    g.wait_for_selector('#annulla', state='visible')
+    g.fill('textarea[data-k=testo]', 'Cambiata.')
+    assert g.is_hidden('#annulla')
+
+
+def prova_statistiche(g):
+    nuova_scena(g, ' '.join(['parola'] * 50))
+    g.wait_for_timeout(700)
+    scheda(g, 'Progetto')
+    assert 'Oggi: 50' in ' '.join(g.inner_text('#stat').split()), g.inner_text('#stat')
+    g.fill('[data-k=obiettivoGiorno]', '200')
+    assert g.locator('#stat progress').count() >= 1
+    assert 'di 200' in g.inner_text('#stat')
+    scheda(g, 'Scene')
+    g.fill('textarea[data-k=testo]', ' '.join(['parola'] * 20))   # cancellare riduce, mai sotto zero
+    g.wait_for_timeout(700)
+    scheda(g, 'Progetto')
+    assert 'Oggi: 20' in g.inner_text('#stat').replace('\n', ' ')
+    g.reload(); scheda(g, 'Progetto')
+    assert 'Oggi: 20' in g.inner_text('#stat').replace('\n', ' ')
+
+
+def prova_dati_vecchi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
+                'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],
+                'scene': [{'id': 's', 'testo': 'Prima.'}],
+                'movimenti': [{'luogo': 'l', 'personaggi': ['c'], 'quando': 'lunedì'}]})
+    assert 'Relazioni' in schede(g)
+    scheda(g, 'Relazioni')
+    assert g.input_value('.rel [data-k=rel]') == 'si trova in'
+    assert g.input_value('.rel [data-k=note]') == 'lunedì'
+
+
+def prova_schemi(g):
+    for chiave, quante in (('propp', 31), ('gatto', 15), ('cerchio', 8), ('wells', 7), ('kisho', 4), ('libera', 0)):
+        scheda(g, 'Trama')
+        g.select_option('#schema', chiave)
+        g.wait_for_timeout(150)
+        if g.locator('dialog[open] button[value=si]').count():
+            g.click('dialog[open] button[value=si]')
+        assert g.locator('input[data-o=ta]').count() == quante, chiave
+
+
+def prova_sinonimi(g):
+    nuova_scena(g, 'felice')
+    g.click('.fmt [data-sin]')
+    g.wait_for_selector('#esitoSin h3')
+    g.click('#esitoSin [data-voce=infelice] >> nth=0')
+    assert g.input_value('textarea[data-k=testo]') == 'infelice'
+
+
+def prova_relazioni(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Giallo',
+                'personaggi': [{'id': 'e', 'nome': 'Ettore'}], 'oggetti': [{'id': 'p', 'nome': 'Pistola'}],
+                'luoghi': [{'id': 'c', 'nome': 'Cassetto'}, {'id': 'g', 'nome': 'Poligono'}],
+                'relazioni': [{'a': 'p', 'rel': 'si trova in', 'b': 'c'}, {'a': 'e', 'rel': 'porta con sé', 'b': 'p'},
+                              {'a': 'e', 'rel': 'si trova in', 'b': 'g'}]})
+    scheda(g, 'Relazioni')
+    g.locator('#main details summary').click()
+    assert 'con Ettore (Poligono)' in g.locator('table.pos').inner_text()
+    voci = g.locator('.rel >> nth=0').locator('[data-k=rel] option').all_inner_texts()
+    assert 'si trova in' in voci and 'coniuge di' not in voci
+
+
+def prova_schede_avanzate(g):
+    assert len(schede(g)) == 6
+    g.check('[data-av=luoghi]')
+    assert 'Luoghi' in schede(g) and 'Oggetti' not in schede(g) and 'Relazioni' not in schede(g)
+    g.check('[data-av=relazioni]')
+    assert len(schede(g)) == 8
+    g.check('[data-av=oggetti]')
+    assert len(schede(g)) == 9
+    g.uncheck('[data-av=luoghi]')
+    assert 'Luoghi' not in schede(g) and len(schede(g)) == 8
+    g.reload(); scheda(g, 'Progetto')
+    assert g.is_checked('[data-av=oggetti]') and not g.is_checked('[data-av=luoghi]')
+
+
+def prova_file_automatico(g):
+    g.click('#autoFile')
+    g.wait_for_timeout(1000)
+    g.fill('[data-k=titolo]', 'Uno')
+    g.wait_for_timeout(2500)
+    assert json.loads(g.evaluate(LEGGI))['titolo'] == 'Uno'
+    dati = json.loads(g.evaluate(LEGGI))
+    dati.update(titolo='Altrove', modificato='2099-01-01T00:00:00.000Z')
+    g.evaluate(SCRIVI, json.dumps(dati))
+    g.fill('[data-k=titolo]', 'Due')
+    g.wait_for_timeout(2500)
+    assert json.loads(g.evaluate(LEGGI))['titolo'] == 'Altrove', 'un file cambiato fuori non va sovrascritto'
+    assert g.inner_text('#autoFile') == 'File cambiato'
+
+
+def prova_cerca_sostituisci(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Cerca', 'personaggi': [{'nome': 'Anna'}],
+                'scene': [{'testo': "Anna parlò. ANNA! Annalisa no, l'anna sì."}, {'testo': 'Anna tacque.'}]})
+    g.click('#apriCerca')
+    g.fill('#cq', 'anna')
+    g.fill('#cr', 'Elena')
+    assert g.locator('.trovato').count() == 4
+    g.locator('.trovato input').nth(3).uncheck()
+    g.click('#csost')
+    g.click('#chiudiCerca')
+    scheda(g, 'Scene')
+    assert g.input_value('textarea[data-k=testo]') == "Elena parlò. ELENA! Annalisa no, l'Elena sì."
+    g.click('[data-a=selS] >> nth=1')
+    assert g.input_value('textarea[data-k=testo]') == 'Anna tacque.'
+    g.click('#apriCerca')
+    g.check('#ctutto')
+    assert g.locator('.trovato').count() == 2
+    g.click('[data-vai="1"]')
+    assert g.input_value('[data-o=pe][data-k=nome]') == 'Anna'
+
+
+def prova_concentrazione(g):
+    nuova_scena(g, 'felice')
+    g.click('.fmt [data-conc]')
+    assert g.locator('#nav').is_hidden() and g.locator('[data-k=titolo]').is_hidden()
+    assert g.locator('textarea[data-k=testo]').is_visible()
+    g.click('.barra-conc [data-sin]')
+    g.wait_for_selector('#esitoSin h3')
+    g.keyboard.press('Escape')
+    assert g.locator('#sinonimi').is_hidden() and g.locator('#nav').is_hidden()
+    g.keyboard.press('Escape')
+    g.wait_for_selector('#nav', state='visible')
+    g.wait_for_timeout(400)  # lascia arrivare l'evento asincrono di uscita dallo schermo intero
+    g.keyboard.press('Control+Alt+f')
+    g.click('.barra-conc [data-conc]')
+    g.wait_for_selector('#nav', state='visible')
+
+
+def prova_offline(g):
+    g.evaluate('navigator.serviceWorker.ready')
+    g.reload()
+    g.context.set_offline(True)
+    g.reload()
+    assert schede(g)
+
+
+def prova_schermo_stretto(g):
+    g.set_viewport_size({'width': 390, 'height': 800})
+    for k in ('luoghi', 'oggetti', 'relazioni'):
+        g.check(f'[data-av={k}]')
+    for nome in schede(g):
+        scheda(g, nome)
+        assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, nome
+
+
+def main():
+    if not (DOCS / 'index.html').exists():
+        sys.exit('Manca docs/index.html: eseguire prima python3 build.py')
+    socketserver.TCPServer.allow_reuse_address = True
+    server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Muto, directory=str(DOCS)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    indirizzo = f'http://127.0.0.1:{server.server_address[1]}/index.html'
+    prove = [v for k, v in globals().items() if k.startswith('prova_')]
+    fallite = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for prova in prove:
+            # ogni prova parte da un archivio vuoto
+            contesto = browser.new_context(viewport={'width': 1280, 'height': 800},
+                                           service_workers='allow' if prova is prova_offline else 'block')
+            g = contesto.new_page()
+            g.set_default_timeout(8000)
+            errori = []
+            g.on('pageerror', lambda e: errori.append(str(e)))
+            g.on('request', lambda r: r.url.startswith('http') and '127.0.0.1' not in r.url and errori.append(r.url))
+            if prova is prova_file_automatico:
+                g.add_init_script(SELETTORE_FINTO)
+            try:
+                g.goto(indirizzo)
+                g.wait_for_selector('#nav button')
+                prova(g)
+                assert not errori, errori
+                print('ok     ', prova.__name__)
+            except Exception:
+                fallite += 1
+                print('FALLITA', prova.__name__)
+                traceback.print_exc()
+            contesto.close()
+        browser.close()
+    server.shutdown()
+    print(f'{len(prove) - fallite}/{len(prove)} superate')
+    sys.exit(1 if fallite else 0)
+
+
+if __name__ == '__main__':
+    main()

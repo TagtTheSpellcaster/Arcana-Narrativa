@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 0.13 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 0.23 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -105,6 +105,14 @@ main:has(.scheda-scena){max-width:1200px}
 @media (min-width:1040px){.banco{grid-template-columns:minmax(0,44rem) 280px}.margine{display:block;position:relative}.margine .nota{position:absolute;left:0;right:0}}
 #sinonimi{border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px;max-height:260px;overflow:auto}
 #sinonimi h3{margin:8px 0 2px}#sinonimi p{margin:4px 0}
+.rel .terna{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.rel .coda{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:end;margin-top:8px}
+@media (max-width:720px){.rel .terna,.rel .coda{grid-template-columns:minmax(0,1fr)}}
+.pos{border-collapse:collapse;margin-top:8px;width:100%}.pos th{text-align:left;font-weight:600;padding:4px 8px 4px 0}.pos td{border-top:1px solid var(--line);padding:4px 8px 4px 0;vertical-align:top}
+fieldset .list button{margin-bottom:4px}
+#main .card>.nuovo-pg{margin:6px 0 12px}
+label.opzione{display:flex;gap:8px;align-items:center;color:var(--ink);margin:8px 0}label.opzione input{width:auto;margin:0}
+#autoFile.avviso-file{border-color:var(--warn);color:var(--warn);font-weight:600}
 .senso{margin-bottom:6px}.senso button{padding:2px 8px;font-size:13px}
 #stato{margin-left:auto}
 .libro{max-width:44rem;width:100%;margin:0 auto;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:24px clamp(14px,5vw,48px)}
@@ -124,12 +132,107 @@ dialog::backdrop{background:#0008}
 dialog p{margin:0 0 12px;white-space:pre-line}
 dialog input{margin-bottom:12px}
 dialog .row{justify-content:flex-end}
+#cerca{width:min(640px,94vw);max-width:none;max-height:88vh;padding:0}
+#cerca .testa{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
+#cerca h2{margin:0;font-size:18px}#cerca .corpo{padding:12px 20px 16px}#cerca input{margin-bottom:0}#cerca .row{justify-content:flex-start;margin:8px 0}
+.trovato{display:flex;gap:8px;align-items:flex-start;margin-bottom:4px}.trovato>input{width:auto;margin-top:10px}.trovato>button{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+mark{background:var(--mark);color:inherit}
 #guida{width:min(720px,94vw);max-width:none;max-height:88vh;padding:0;line-height:1.55}
 #guida .testa{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
 #guida .testa h2{margin:0;font-size:18px}
 #guida .corpo{padding:4px 20px 16px}
 #guida h3{margin:18px 0 6px}#guida p{white-space:normal;margin:0 0 8px}#guida li{margin-bottom:4px}#guida ol,#guida ul{margin:0 0 8px;padding-left:22px}
 footer{text-align:center;padding:16px;color:var(--mut);font-size:12px}
+
+/* concentrazione: solo il testo della scena */
+.barra-conc{display:none}
+body.concentrato>nav,body.concentrato>footer,body.concentrato header>:not(#stato):not(.avviso-file),
+body.concentrato .cols>.list,body.concentrato .scheda-scena>div:first-child,body.concentrato .card>.row:first-child,
+body.concentrato .foglio>.fmt,body.concentrato .stesura>label,body.concentrato .stesura>details,body.concentrato .foglio~*{display:none}
+body.concentrato header{position:fixed;right:0;bottom:0;background:none;border:0;z-index:2}
+body.concentrato main{max-width:none;padding:8px 16px}
+body.concentrato .cols{display:block}
+body.concentrato .card{border:0;background:none;margin:0;padding:0}
+body.concentrato .stesura{margin:0 auto;padding:0;border:0;max-width:calc(var(--colonna-scene,540px)*1.125 + 24px)}
+body.concentrato .stesura:has(#sinonimi:not([hidden])){max-width:calc(var(--colonna-scene,540px)*1.125 + 320px)}
+body.concentrato .foglio>*{max-width:calc(var(--colonna-scene,540px)*1.125 + 24px)}
+body.concentrato .barra-conc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+body.concentrato .barra-conc span{margin-right:auto}
+body.concentrato .foglio>.barra-conc{grid-column:1/-1;max-width:none}
+body.concentrato label:has(>textarea.testo){font-size:0}
+body.concentrato label>textarea.testo{font-size:18px;height:calc(100vh - 130px);min-height:240px;resize:none;margin-top:0}
+body.concentrato .foglio>#sinonimi:not([hidden]){margin-top:0;max-width:none}
+
+#tip{position:fixed;z-index:1000;max-width:min(340px,calc(100vw - 16px));background:var(--ink);color:var(--bg);border-radius:6px;padding:7px 10px;font-size:13px;line-height:1.4;white-space:pre-line;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;margin:0;inset:auto;border:0;overflow:visible}
+#tip[hidden]{display:none}
+#tip:popover-open{display:block}
+.info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;border:1px solid var(--mut);border-radius:50%;font:italic 600 11px/1 Georgia,serif;color:var(--mut);cursor:help;vertical-align:1px}
+.info:hover,.info:focus-visible{color:var(--acc);border-color:var(--acc)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:0 3px;border-radius:3px}
+
+.barra-nav{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;padding:8px 12px;background:var(--pan);border-top:1px solid var(--line)}
+nav.barra-nav button{background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.pezzo{scroll-margin-top:8px}
+
+/* indice laterale di Lettura */
+.indice{font-size:14px;min-width:0}
+.indice button{background:none;border:0;border-radius:4px;padding:3px 6px;text-align:left;font:inherit}
+.indice .ind-btn{border:1px solid var(--line);background:var(--pan);padding:4px 12px}
+.indice .ind-corpo{display:none;margin-top:8px}
+.indice.aperto .ind-corpo{display:block}
+.indice .ind-s{display:block;width:100%;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.indice .ind-s:hover,.indice .ind-t:hover{color:var(--ink);background:var(--pan)}
+.indice .ind-s.on{color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--acc)}
+.indice .ind-c>summary{cursor:pointer;padding:2px 0;list-style-position:inside}
+.indice .ind-c>summary .ind-t{display:inline;font-weight:600;color:var(--ink);width:auto;max-width:calc(100% - 20px);vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.indice .ind-c .ind-s,.indice .ind-v{margin-left:14px;width:calc(100% - 14px)}
+.indice .ind-v{display:block;padding:3px 6px}
+.capitolo{scroll-margin-top:8px}
+@media (min-width:1040px){.indice{grid-column:1/-1}}
+@media (min-width:1360px){
+  .banco{grid-template-columns:230px minmax(0,44rem) 280px}
+  .indice{grid-column:1;grid-row:1;position:sticky;top:8px;align-self:start;max-height:calc(100vh - 90px);overflow:auto}
+  .indice .ind-btn{display:none}
+  .indice .ind-corpo{display:block;margin-top:0}
+  .banco>.libro{grid-column:2;grid-row:1}
+  .banco>.margine{grid-column:3;grid-row:1}
+}
+
+.scene-di{margin:8px 0}
+.scene-di>summary{cursor:pointer;color:var(--mut)}
+.scene-di ul{list-style:none;margin:6px 0 0;padding:0}
+.scene-di li{padding:1px 0}
+.scene-di .vai-scena{background:none;border:0;padding:2px 4px;text-align:left;font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);cursor:pointer}
+.scene-di .vai-scena:hover{background:var(--pan)}
+
+/* avanzamento, annulla, importa */
+progress{width:100%;height:8px;accent-color:var(--acc);vertical-align:middle}
+.sett{display:flex;gap:6px;align-items:flex-end;height:90px;margin:8px 0}
+.sett div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mut)}
+.sett div span{width:70%;min-height:2px;background:var(--acc);border-radius:2px 2px 0 0}
+.sett small{line-height:1.3}
+#annulla{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#annulla[hidden]{display:none}
+#annulla button{background:none;border:1px solid currentColor;color:inherit;border-radius:4px;padding:2px 10px}
+#importaTesto{width:min(640px,94vw);max-width:none;max-height:88vh;padding:0}
+#importaTesto .testa{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
+#importaTesto h2{margin:0;font-size:18px}#importaTesto .corpo{padding:12px 20px 16px}#importaTesto .row{justify-content:flex-start;margin:8px 0}
+#importaTesto textarea{min-height:140px}
+@media print{
+  @page{size:A4;margin:2cm}
+  html,body{background:#fff!important;color:#000!important}
+  header,#nav,footer,.indice,.margine,.barra-nav,.scelta-font,.pezzo>.barra,.stacco:has(.agg),#tip,#annulla,dialog{display:none!important}
+  main{padding:0!important;max-width:none!important}
+  .banco{display:block!important}
+  .libro{max-width:none!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+  .resa{font-size:12pt!important;line-height:1.5!important;padding:0!important}
+  .commentato{background:none!important;border:0!important}
+  .libro>h2+p.mut{display:none}
+  .libro>h3.capitolo~h3.capitolo{break-before:page}
+  .libro h2,.libro .capitolo,.resa h4{break-after:avoid}
+  .resa p{orphans:3;widows:3}
+  mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 <style id="font">
 /* Font incorporati:
@@ -291,13 +394,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <body>
 <header>
   <h1>Arcana Narrativa</h1>
-  <select id="progetti" aria-label="Progetto aperto"></select>
-  <button data-a="nuovo">Nuovo</button>
-  <button data-a="importa">Apri JSON</button>
-  <button data-a="esporta">Salva JSON</button>
-  <button data-a="md">Markdown</button>
-  <button id="tema" type="button">Tema scuro</button>
-  <button id="apriGuida" type="button">Istruzioni</button>
+  <select id="progetti" aria-label="Progetto aperto" data-tip="Progetto aperto: scegli quale usare"></select>
+  <button data-a="nuovo" data-tip="Crea un nuovo progetto vuoto">Nuovo</button>
+  <button data-a="importa" data-tip="Apre un progetto da un file JSON, per esempio salvato su un altro dispositivo">Apri JSON</button>
+  <button data-a="esporta" data-tip="Scarica una copia completa del progetto (schede comprese): da conservare o da portare su un altro dispositivo">Salva JSON</button>
+  <button id="autoFile" type="button" data-tip="Salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata (solo Chrome)" hidden>Collega file</button>
+  <button data-a="md" data-tip="Esporta il solo testo delle scene in un file Markdown (.md)">Markdown</button>
+  <button data-a="docx" data-tip="Esporta il solo testo delle scene in un file Word (.docx)">Word (.docx)</button>
+  <button data-a="stampa" data-tip="Stampa la Lettura, o la salva in PDF scegliendo «Salva come PDF» nella finestra di stampa">Stampa / PDF</button>
+  <button id="apriCerca" type="button" data-tip="Cerca e sostituisci nel testo delle scene (Ctrl+Maiusc+F)">Cerca</button>
+  <button id="tema" type="button" data-tip="Passa dal tema chiaro a quello scuro e viceversa">Tema scuro</button>
+  <button id="apriGuida" type="button" data-tip="Apre le istruzioni">Istruzioni</button>
   <span id="stato" class="mut" role="status"></span>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </header>
@@ -308,16 +415,31 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <p>L’ordine delle schede segue una procedura tipica, ma non è obbligatorio: puoi cominciare da una scena, da un personaggio o dallo schema, saltare i campi e tornarci più tardi.</p>
 <ol>
 <li><b>Progetto</b>: titolo, forma, genere, premessa, tema, lunghezza prevista. Nei romanzi, anche i capitoli.</li>
-<li><b>Trama</b>: scegli uno schema (viaggio dell’eroe, funzioni di Propp, Save the Cat!, Story Circle, tre atti, Kishōtenketsu) o lascialo libero. Sotto la casella trovi a che cosa serve ciascuno. Le tappe si possono rinominare, spostare, eliminare e aggiungere.</li>
+<li><b>Trama</b>: scegli uno schema (viaggio dell’eroe, funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu) o lascialo libero. Sotto la casella trovi a che cosa serve ciascuno. Le tappe si possono rinominare, spostare, eliminare e aggiungere.</li>
 <li><b>Scene</b>: compila la scheda (sintesi, tappa, stato, personaggi presenti, punto di vista) e scrivi il testo sotto. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
 <li><b>Personaggi</b>: completa le schede con desiderio, bisogno, difetto, arco, voce, sfere d’azione e archetipi.</li>
+<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, in «Schede avanzate»: puoi sceglierle una per una.</li>
+<li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto).</li>
+<li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
 <li><b>Lettura</b>: rileggi le scene di seguito, spostale con le frecce, commenta i passi da rivedere.</li>
 <li><b>Controlli</b>: guarda le segnalazioni su tappe vuote, campi mancanti, personaggi assenti. Sono indicazioni, non errori.</li>
 </ol>
 <h3>Scrivere il testo</h3>
 <ul>
-<li>La barra applica titoli, grassetto, corsivo, sottolineato, barrato ed evidenziato. Il testo è in Markdown; l’effetto si vede in Lettura. Ogni riga è un paragrafo.</li>
+<li><b>Il testo è in Markdown, non è un editor come Word.</b> Nella casella vedi il testo con dei simboli che indicano il formato: <code>**grassetto**</code>, <code>*corsivo*</code>, <code>&lt;u&gt;sottolineato&lt;/u&gt;</code>, <code>~~barrato~~</code>, <code>==evidenziato==</code>, e <code>#</code>, <code>##</code>, <code>###</code> all’inizio della riga per i titoli. Quei simboli sono normali e non vanno cancellati: l’effetto finale si vede in Lettura e nelle esportazioni. Non devi digitarli a mano: la barra e le scorciatoie li inseriscono per te.</li>
+<li>Ogni riga è un paragrafo. Per un asterisco vero e proprio scrivi <code>\*</code>. Il file salvato resta testo semplice: si può aprire anche con un programma qualsiasi.</li>
+<li><b>Stampa / PDF</b> (pulsante in alto, o Ctrl+P): stampa sempre la Lettura, senza barre, indice e commenti, con ogni capitolo su una nuova pagina. Per ottenere un PDF scegli «Salva come PDF» come stampante.</li>
+<li><b>Importa testo</b> (in Progetto): apre un file .md o .txt, o un testo incollato, e lo divide in scene sugli stacchi («* * *») o sui titoli (<code>#</code>); nei romanzi i titoli di livello 1 possono diventare capitoli. Le scene si aggiungono a quelle esistenti, dopo una copia di sicurezza.</li>
+<li><b>Ortografia</b>: il pulsante nella barra della scena attiva o disattiva la correzione ortografica del browser (utile da spegnere con i nomi inventati). Perché funzioni in italiano, il dizionario italiano deve essere attivo nelle impostazioni del browser o del Chromebook.</li>
+<li>Dopo aver eliminato qualcosa compare in basso «Annulla», valido finché non fai un’altra modifica (o per 15 secondi).</li>
+<li>In <b>Progetto</b>, «Avanzamento» mostra le parole totali rispetto alla lunghezza prevista, quelle scritte oggi (con un obiettivo giornaliero facoltativo) e gli ultimi sette giorni.</li>
+<li>In <b>Lettura</b> un <b>indice</b> a sinistra elenca le scene (numero e titolo) e segue quella che stai leggendo; se il progetto ha capitoli, ognuno ha la freccina per aprire o chiudere le sue scene. Sugli schermi stretti si apre con il pulsante «Indice». Una barra in fondo alla pagina porta all’inizio, alla scena precedente o successiva e alla fine del testo.</li>
+<li>Nella scheda di un <b>personaggio</b> «Presente in N scene» si apre con la freccina e mostra l’elenco delle scene (con il capitolo, nei romanzi); «PdV» indica quelle in cui è il punto di vista. Ogni voce apre la scena. L’elenco riflette le caselle «Personaggi presenti» spuntate nelle scene.</li>
+<li><b>Capitoli</b>: esistono solo se la forma è un <b>romanzo</b>. In Progetto compare il riquadro Capitoli, nella scena il menu Capitolo, e Lettura ed esportazioni raggruppano le scene per capitolo. I <b>racconti</b> e le novelette non hanno capitoli: sono una sequenza di scene separate da «* * *». Per un titolo dentro il testo usa <code>#</code> all’inizio della riga.</li>
+<li><b>Linea narrativa</b> (nella scena): il filo della storia a cui la scena appartiene, per esempio «Principale» o «Secondaria», oppure il nome di un filone («Indagine», «Storia d’amore»). È un’etichetta libera per tuo uso.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
+<li><b>Cerca</b> (Ctrl+Maiusc+F) trova una parola nel testo di tutte le scene o in tutto il progetto e la sostituisce. Togli la spunta alle occorrenze da lasciare. Prima di sostituire viene salvata una copia, ripristinabile da Progetto.</li>
+<li><b>Concentrazione</b> (Ctrl+Alt+F, nella scheda Scene): resta solo il testo, a tutto schermo se il browser lo consente. Esci con Esc.</li>
 <li><b>Sinonimi e contrari</b> (Ctrl+Alt+S): seleziona una parola o mettici sopra il cursore; un clic su una voce la sostituisce. Controlla genere, numero e tempo. I contrari non sono distinti per significato.</li>
 </ul>
 <h3>Lettura e commenti</h3>
@@ -330,7 +452,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <ul>
 <li>L’app salva da sola <b>solo in questo browser</b>. Se cancelli i dati del sito, i progetti si perdono.</li>
 <li><b>Salva JSON</b> crea la copia da conservare o da portare su un altro dispositivo, dove la apri con <b>Apri JSON</b>. Fallo alla fine di ogni sessione di lavoro.</li>
-<li><b>Markdown</b> esporta il solo testo delle scene, senza schede né commenti.</li>
+<li><b>Collega file</b> (Chrome) salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata. Scegli un file nuovo; per continuare un file esistente aprilo prima con «Apri JSON». Alla riapertura il browser può chiedere di nuovo il permesso: premi «Riattiva file». Se il file è cambiato altrove, l’app chiede quale versione tenere.</li>
+<li><b>Markdown</b> e <b>Word (.docx)</b> esportano il solo testo delle scene, senza schede né commenti. Il .docx ha pagina A4, Times New Roman 12, interlinea 1,5, titoli come stili di Word e «* * *» tra le scene.</li>
+<li>Le <b>cartelle</b> sono calcolate a 1.800 battute spazi inclusi (formattazione e a capo esclusi). È una convenzione: alcuni editori usano valori diversi.</li>
 <li>In Progetto trovi le copie automatiche (ogni 10 minuti) da ripristinare. Non sostituiscono il file JSON.</li>
 </ul>
 <h3>Suggerimenti di scrittura</h3>
@@ -347,9 +471,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </ul>
 </div>
 </dialog>
+<dialog id="importaTesto" aria-labelledby="titoloImporta">
+<div class="testa"><h2 id="titoloImporta">Importa testo</h2><button id="itChiudi" type="button">Chiudi</button></div>
+<div class="corpo">
+<p class="mut">Apri un file .md o .txt, oppure incolla il testo. Le scene si aggiungono a quelle già presenti, in stato «Bozza»; prima viene salvata una copia di sicurezza. Un file Word (.docx) va prima aperto in Word e il testo copiato qui.</p>
+<div class="row"><button id="itFile" type="button">Apri file…</button><span class="mut" id="itNome"></span></div>
+<input type="file" id="itInput" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden>
+<label>Testo<textarea id="itTesto" rows="9" spellcheck="false"></textarea></label>
+<label>Dividi in scene<select id="itModo">
+<option value="stacchi">Sugli stacchi («* * *», «***», «---»)</option>
+<option value="h1">Sui titoli di livello 1 («# Titolo»)</option>
+<option value="h2">Sui titoli di livello 2 («## Titolo»)</option>
+<option value="h3">Sui titoli di livello 3 («### Titolo»)</option>
+<option value="capitoli">Romanzo: «# Titolo» = capitoli, stacchi = scene</option>
+<option value="unica">Una sola scena</option>
+</select></label>
+<label class="opzione"><input type="checkbox" id="itUnisci"> Le righe consecutive sono lo stesso paragrafo (testo con a capo manuali)</label>
+<p class="mut" id="itAnteprima" role="status"></p>
+<div class="row"><button id="itOk" type="button" class="primario">Importa</button></div>
+</div>
+</dialog>
+<dialog id="cerca" aria-labelledby="titoloCerca">
+<div class="testa"><h2 id="titoloCerca">Cerca e sostituisci</h2><button id="chiudiCerca" type="button">Chiudi</button></div>
+<div class="corpo">
+<label>Cerca<input id="cq" autocomplete="off" spellcheck="false"></label>
+<label>Sostituisci con<input id="cr" autocomplete="off"></label>
+<label class="opzione"><input type="checkbox" id="cparole" checked> Solo parole intere</label>
+<label class="opzione"><input type="checkbox" id="cmaiusc"> Distingui maiuscole e minuscole</label>
+<label class="opzione"><input type="checkbox" id="ctutto"> Cerca in tutto il progetto (schede, note, titoli), non solo nel testo delle scene</label>
+<div class="row"><button type="button" id="csost" class="pri" disabled>Sostituisci</button><span id="cesito" class="mut" role="status"></span></div>
+<div id="crisultati"></div>
+</div>
+</dialog>
 <nav id="nav"></nav>
 <main id="main"></main>
-<footer>Arcana Narrativa 0.13 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</footer>
+<div id="annulla" role="status" hidden><span></span><button type="button" id="annullaBtn">Annulla</button></div>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.23 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -451,12 +608,22 @@ const KISHO = mk('k', [
  ['Ten · Svolta','Entra un elemento inatteso o si cambia prospettiva.','Che cosa costringe a guardare diversamente ki e shō?'],
  ['Ketsu · Ricomposizione','Mette in relazione la svolta con ciò che precede.','Quale nuovo significato emerge?']
 ]);
+const WELLS = mk('w', [
+ ['Gancio','La situazione di partenza, opposta a quella finale.','Da dove parte il protagonista, e perché interessa?'],
+ ['Prima svolta','Un evento mette in moto il conflitto e introduce qualcosa di nuovo.','Che cosa lo porta dentro la storia?'],
+ ['Primo punto di pressione','La minaccia si manifesta e costringe ad agire.','Quale forza si oppone?'],
+ ['Punto centrale','Il protagonista passa dalla reazione all’azione.','Quale decisione prende?'],
+ ['Secondo punto di pressione','La pressione massima: le risorse vengono meno e tutto sembra perduto.','Che cosa gli viene tolto?'],
+ ['Seconda svolta','Ottiene l’ultimo elemento che gli serve per risolvere.','Che cosa scopre o capisce?'],
+ ['Risoluzione','Il conflitto si chiude e si vede il cambiamento.','Che cosa è diverso rispetto al gancio?']
+]);
 // [nome, tappe, spiegazione]
 const SCHEMI = {
   viaggio: ['Viaggio dell’eroe (12)', VIAGGIO, 'Il protagonista lascia il mondo noto, affronta prove crescenti e torna trasformato (Joseph Campbell, adattato da Christopher Vogler). Adatto ad avventura, fantasy, fantascienza, romanzi di formazione.'],
   propp: ['Funzioni di Propp (31)', PROPP, 'Le azioni ricorrenti che Vladimir Propp individuò nelle fiabe di magia russe, in ordine stabile ma non tutte presenti in ogni fiaba. Adatto a fiabe, fantasy di impianto tradizionale, narrativa per ragazzi.'],
   gatto: ['Save the Cat! (15)', GATTO, 'Quindici momenti con un ritmo serrato, ideati da Blake Snyder per la sceneggiatura e poi applicati al romanzo. Adatto a narrativa commerciale e di genere, commedia, romance, Young Adult.'],
   cerchio: ['Story Circle (8)', CERCHIO, 'Versione ridotta e circolare del viaggio dell’eroe, proposta da Dan Harmon: bisogno, ricerca, prezzo, ritorno, cambiamento. Adatto a racconti, episodi di una serie, singoli archi di un personaggio.'],
+  wells: ['Struttura in 7 punti (Dan Wells)', WELLS, 'Sette snodi proposti da Dan Wells; si progetta di solito partendo dalla risoluzione e costruendo il gancio come suo opposto. Adatto a narrativa di genere e a trame da pianificare a ritroso, dal racconto al romanzo.'],
   tre: ['Tre atti (3)', TRE, 'Impostazione, conflitto, risoluzione: la struttura più generale, con pochi vincoli. Adatto a quasi ogni genere e lunghezza, quando si vuole solo un’ossatura.'],
   kisho: ['Kishōtenketsu (4)', KISHO, 'Struttura in quattro parti di origine cinese, diffusa in Giappone e Corea: l’interesse nasce da una svolta di prospettiva e può non dipendere da un conflitto. Adatto a racconti brevi, storie contemplative o di vita quotidiana.'],
   libera: ['Schema libero', [], 'Nessuna tappa predefinita: le crei tu. Adatto a narrativa sperimentale, strutture non lineari o a chi preferisce pianificare a modo proprio.']
@@ -495,6 +662,30 @@ function impostaForma(k) {
   const proposto = !P.obiettivo.trim() || FORMATI_NARRATIVI.some(x => String(x[3]) === P.obiettivo);
   if (f && proposto) P.obiettivo = String(f[3]);
 }
+// un luogo non può stare dentro se stesso, nemmeno indirettamente
+function senzaCicli(luoghi) {
+  for (const l of luoghi) {
+    const visti = new Set([l.id]);
+    for (let x = l; x.dentro; ) {
+      const su = luoghi.find(y => y.id === x.dentro);
+      if (!su || visti.has(su.id)) { x.dentro = ''; break; }
+      visti.add(su.id); x = su;
+    }
+  }
+  return luoghi;
+}
+// i «movimenti» della 0.14 diventano relazioni «si trova in»
+function daMovimenti(movimenti) {
+  return movimenti.flatMap(m => [...(Array.isArray(m.personaggi) ? m.personaggi : []), ...(Array.isArray(m.oggetti) ? m.oggetti : [])]
+    .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
+}
+// schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
+const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni']];
+function avanzate(d) {
+  const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti'])};
+  return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : d.estese === true ? true : d.estese === false ? false : auto[k]]));
+}
 function normalizza(d) {
   if (!d || d.formato !== 'arcana-narrativa') throw new Error('Il file non è un progetto di Arcana Narrativa 0.1 o successivo.');
   if (d.schemaDati !== 1) throw new Error('Versione dei dati non supportata: serve un’app più recente.');
@@ -505,19 +696,26 @@ function normalizza(d) {
   const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, s(o[k])]));
   return {
     formato: 'arcana-narrativa', schemaDati: 1, id: id(d.id),
-    ...pick(d, ['titolo','genere','premessa','tema','obiettivo','note','modificato','esportato']),
+    ...pick(d, ['titolo','genere','premessa','tema','obiettivo','obiettivoGiorno','note','modificato','esportato']),
+    paroleTot: Number.isFinite(d.paroleTot) && d.paroleTot >= 0 ? Math.floor(d.paroleTot) : undefined,
+    diario: Object.fromEntries(Object.entries(d.diario && typeof d.diario === 'object' ? d.diario : {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && Number.isFinite(v) && v >= 0).map(([k, v]) => [k, Math.floor(v)])),
     taglia: formatoNarrativo(d.taglia)?.[0] || '',
     tipo: formatoNarrativo(d.taglia)?.[1] || (d.tipo === 'racconto' ? 'racconto' : 'romanzo'),
     schema: Object.hasOwn(SCHEMI, d.schema) ? d.schema : 'libera',
     tappe: arr(d.tappe).map(t => ({id: id(t.id), ...pick(t, ['nome','desc','domanda'])})),
     capitoli: arr(d.capitoli).map(c => ({id: id(c.id), ...pick(c, ['titolo'])})),
     personaggi: arr(d.personaggi).map(p => ({id: id(p.id), ...pick(p, ['nome','descrizione','ruolo','desiderio','bisogno','difetto','arco','voce','relazioni','note']), sfere: str(p.sfere), archetipi: str(p.archetipi)})),
+    luoghi: senzaCicli(arr(d.luoghi).map(x => ({id: id(x.id), ...pick(x, ['nome','tipo','dentro','descrizione','note'])}))),
+    oggetti: arr(d.oggetti).map(x => ({id: id(x.id), ...pick(x, ['nome','descrizione','importanza','note'])})),
+    // schede Luoghi, Oggetti, Relazioni: di norma nascoste, visibili se il progetto ha già quei dati
+    avanzate: avanzate(d),
+    relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note']), altro: x.altro === true})),
     scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note']), presenti: str(x.presenti),
       commenti: arr(x.commenti).map(c => ({id: id(c.id), ...pick(c, ['testo','cit','mostra','prima','dopo','creato']), pos: Number.isFinite(c.pos) ? c.pos : 0}))}))
   };
 }
 function nuovoProgetto(titolo, tipo, schema) {
-  return normalizza({formato: 'arcana-narrativa', schemaDati: 1, id: uid(), titolo, tipo, schema, tappe: tappeDi(schema), modificato: new Date().toISOString()});
+  return normalizza({formato: 'arcana-narrativa', schemaDati: 1, id: uid(), titolo, tipo, schema, tappe: tappeDi(schema), paroleTot: 0, modificato: new Date().toISOString()});
 }
 
 /* ---------- Archivio: IndexedDB, con ripiego su localStorage ---------- */
@@ -525,11 +723,12 @@ let db = null;
 const req = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 async function apriDb() {
   try {
-    const r = indexedDB.open('arcana-narrativa', 2);
+    const r = indexedDB.open('arcana-narrativa', 3);
     r.onupgradeneeded = () => {
       const d = r.result;
       if (!d.objectStoreNames.contains('progetti')) d.createObjectStore('progetti', {keyPath: 'id'});
       if (!d.objectStoreNames.contains('copie')) d.createObjectStore('copie', {keyPath: 'n', autoIncrement: true}).createIndex('pid', 'pid');
+      if (!d.objectStoreNames.contains('file')) d.createObjectStore('file', {keyPath: 'pid'});
     };
     r.onblocked = () => $('#stato').textContent = 'Chiudi le altre schede di Arcana Narrativa';
     db = await req(r);
@@ -548,6 +747,7 @@ async function scrivi(pr) {
   } else {
     const a = lsLeggi(); a[pr.id] = pr; localStorage.setItem('arcana-progetti', JSON.stringify(a));
   }
+  programmaFile(pr);
 }
 async function cancella(id) {
   if (db) await req(db.transaction('progetti', 'readwrite').objectStore('progetti').delete(id));
@@ -586,25 +786,46 @@ async function salva() {
   clearTimeout(timer); timer = null;
   if (!P) return;
   const pr = P, versione = pr.modificato;
-  try { await scrivi(pr); salvato = versione; togliEmergenza(pr.id, versione); stato(); }
+  try { aggiornaDiario(); await scrivi(pr); salvato = versione; togliEmergenza(pr.id, versione); stato(); }
   catch (e) { $('#stato').textContent = 'ERRORE di salvataggio: usa «Salva JSON»'; console.error(e); }
 }
+// «Annulla» dopo un'eliminazione: vale finché non si fa un'altra modifica
+let annullaDati = null, annullaTimer = 0;
+function nascondiAnnulla() { clearTimeout(annullaTimer); annullaDati = null; const t = $('#annulla'); if (t) t.hidden = true; }
+function mostraAnnulla(msg, snap) {
+  annullaDati = {snap, pid: P.id};
+  $('#annulla span').textContent = msg; $('#annulla').hidden = false;
+  clearTimeout(annullaTimer); annullaTimer = setTimeout(nascondiAnnulla, 15000);
+}
 function tocca() {
+  nascondiAnnulla();
   P.modificato = new Date().toISOString();
   $('#stato').textContent = 'Salvataggio…';
   clearTimeout(timer); timer = setTimeout(salva, 400);
 }
 function stato() {
-  $('#stato').textContent = !P ? '' : (P.esportato && P.esportato >= P.modificato ? 'Salvato · JSON aggiornato' : 'Salvato nel browser · JSON non aggiornato');
+  const b = $('#autoFile');
+  b.hidden = !fileDisponibile();
+  b.textContent = !fr ? 'Collega file' : {ok: 'File collegato', permesso: 'Riattiva file', cambiato: 'File cambiato', errore: 'File non scritto'}[fileStato] || 'File collegato';
+  b.classList.toggle('avviso-file', !!fr && fileStato !== 'ok');
+  if (!P) return $('#stato').textContent = '';
+  if (!fr) return $('#stato').textContent = P.esportato && P.esportato >= P.modificato ? 'Salvato · JSON aggiornato' : 'Salvato nel browser · JSON non aggiornato';
+  $('#stato').textContent = fileStato !== 'ok' ? 'Salvato nel browser · file NON aggiornato'
+    : fr.versione >= P.modificato ? `Salvato · file aggiornato alle ${new Date(fr.quando).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}` : 'Salvato nel browser · aggiorno il file…';
 }
 function apri(pr) {
-  P = pr; salvato = pr.modificato; selP = P.personaggi[0]?.id ?? null; selS = P.scene[0]?.id ?? null;
+  P = pr; nascondiAnnulla(); if (typeof P.paroleTot !== 'number') P.paroleTot = totale(); salvato = pr.modificato; selP = P.personaggi[0]?.id ?? null; selS = P.scene[0]?.id ?? null;
+  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; filtroR = ''; alRel = '';
   try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
-  copie = [];
-  disegna(); stato(); mostraCopie();
+  copie = []; fr = null; fileStato = '';
+  disegna(); stato(); mostraCopie(); mostraFile();
 }
 
 /* ---------- Componenti ---------- */
+// proposte per il campo Genere; il campo resta libero
+const GENERI_LETTERARI = ['Giallo', 'Thriller', 'Noir', 'Poliziesco', 'Spionaggio', 'Horror', 'Gotico', 'Fantasy', 'Fantasy storico', 'Fantascienza', 'Distopico', 'Steampunk', 'Romanzo storico', 'Avventura', 'Western', 'Romance', 'Narrativa contemporanea', 'Narrativa letteraria', 'Romanzo di formazione', 'Umoristico', 'Satira', 'Fiaba', 'Favola', 'Realismo magico', 'Young Adult', 'Per ragazzi', 'Mistero', 'Psicologico', 'Drammatico', 'Sperimentale'];
+// spiegazione mostrata accanto a «Testo (Markdown)»; \n va a capo nel suggerimento
+const INFO_MD = esc('Questa casella usa il Markdown: non è un editor come Word. I simboli che vedi sono indicatori di formato, non errori:\n**grassetto**  *corsivo*  ~~barrato~~  ==evidenziato==  # titolo\nL’effetto si vede in Lettura e nelle esportazioni. La barra sopra e Ctrl+B / Ctrl+I / Ctrl+U li inseriscono per te. Ogni riga è un paragrafo.');
 const campo = (et, o, k, id = '', area = false, extra = '') => {
   const v = (o === 'p' ? P : trova(o, id))[k];
   const at = `data-o="${o}" data-id="${id}" data-k="${k}"`;
@@ -612,14 +833,44 @@ const campo = (et, o, k, id = '', area = false, extra = '') => {
 };
 const opzioni = (voci, sel) => voci.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 const scelta = (et, o, k, id, voci) => `<label>${et}<select data-o="${o}" data-id="${id}" data-k="${k}">${opzioni(voci, (o === 'p' ? P : trova(o, id))[k])}</select></label>`;
-const spunte = (et, o, k, id, voci) => `<fieldset><legend>${et}</legend>${voci.map(([v, t]) => `<label><input type="checkbox" data-o="${o}" data-id="${id}" data-k="${k}" value="${esc(v)}" ${trova(o, id)[k].includes(v) ? 'checked' : ''}>${esc(t)}</label>`).join('') || '<span class="mut">Nessun personaggio.</span>'}</fieldset>`;
-const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli'};
+const spunte = (et, o, k, id, voci) => `<fieldset><legend>${et}</legend>${voci.map(([v, t]) => `<label><input type="checkbox" data-o="${o}" data-id="${id}" data-k="${k}" value="${esc(v)}" ${trova(o, id)[k].includes(v) ? 'checked' : ''}>${esc(t)}</label>`).join('') || '<span class="mut">Nessuna voce.</span>'}</fieldset>`;
+const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni'};
 function trova(o, id) { return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
 const nomeP = p => p.nome || 'Senza nome';
 const nomeS = s => s.titolo || 'Scena senza titolo';
 const parole = t => (t.replace(/<\/?u>/g, '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 const totale = () => P.scene.reduce((n, s) => n + parole(s.testo), 0);
-const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù">↓</button>`;
+// cartella editoriale: 1800 battute (spazi compresi); i segni di formattazione e gli a capo non contano
+const BATTUTE_CARTELLA = 1800;
+// parole scritte per giorno: a ogni salvataggio si somma la differenza di totale; le cancellazioni la riducono, mai sotto zero
+const giorno = (d = new Date()) => d.toLocaleDateString('sv-SE');
+function aggiornaDiario() {
+  if (!P) return;
+  const t = totale();
+  if (typeof P.paroleTot !== 'number') { P.paroleTot = t; return; }
+  if (t === P.paroleTot) return;
+  const g = giorno();
+  P.diario[g] = Math.max(0, (P.diario[g] || 0) + t - P.paroleTot);
+  P.paroleTot = t;
+  const limite = giorno(new Date(Date.now() - 400 * 864e5));
+  for (const k of Object.keys(P.diario)) if (k < limite) delete P.diario[k];
+}
+const intero = v => parseInt(String(v).replace(/\D/g, ''), 10) || 0;
+function datiStat() {
+  aggiornaDiario();
+  const n = totale(), ob = intero(P.obiettivo), og = intero(P.obiettivoGiorno), oggi = P.diario[giorno()] || 0;
+  const barra = (v, m) => m ? `<progress value="${Math.min(v, m)}" max="${m}"></progress>` : '';
+  const sett = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return [d.toLocaleDateString('it-IT', {weekday: 'short'}), P.diario[giorno(d)] || 0]; });
+  const max = Math.max(1, og, ...sett.map(x => x[1])), somma = sett.reduce((a, x) => a + x[1], 0);
+  return `<p>Parole: <b>${n.toLocaleString('it-IT')}</b>${ob ? ` di ${ob.toLocaleString('it-IT')} (${Math.round(n / ob * 100)}%)` : ''} ${barra(n, ob)}</p>
+    <p>Oggi: <b>${oggi.toLocaleString('it-IT')}</b> parole${og ? ` di ${og.toLocaleString('it-IT')}` : ''} ${barra(oggi, og)}</p>
+    <div class="sett" aria-label="Parole negli ultimi sette giorni">${sett.map(([e, v]) => `<div title="${v} parole"><span style="height:${Math.round(v / max * 100)}%"></span><small>${e}</small><small>${v}</small></div>`).join('')}</div>
+    <p class="mut">Ultimi 7 giorni: ${somma.toLocaleString('it-IT')} parole (media ${Math.round(somma / 7).toLocaleString('it-IT')} al giorno). Le parole cancellate riducono il conteggio del giorno, che non scende sotto zero; il conteggio parte da quando apri il progetto con questa versione.</p>`;
+}
+const battute = t => [...t.replace(/<\/?u>/g, '').replace(/^\s*#{1,3}\s+/gm, '').replace(/\*\*\*|\*\*|\*|~~|==|\\(?=[\\*_~=#<>"'])/g, '').replace(/\n+/g, ' ').trim()].length;
+const totaleBattute = () => P.scene.reduce((n, s) => n + battute(s.testo), 0);
+const cartelle = b => (b / BATTUTE_CARTELLA).toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const frecce = (o, id) => `<button data-a="su" data-o="${o}" data-id="${id}" aria-label="Sposta su" data-tip="Sposta su di una posizione">↑</button><button data-a="giu" data-o="${o}" data-id="${id}" aria-label="Sposta giù" data-tip="Sposta giù di una posizione">↓</button>`;
 
 /* ---------- Finestre interne: confirm/prompt del browser possono essere bloccati ---------- */
 function chiedi(msg, {testo = false, annulla = true} = {}) {
@@ -671,7 +922,7 @@ const nuovoPersonaggio = (nome = '') => ({id: uid(), nome, descrizione: '', ruol
 const FORMATI = [['h1','H1','Titolo 1'],['h2','H2','Titolo 2'],['h3','H3','Titolo 3'],['g','<b>G</b>','Grassetto (Ctrl+B)'],['c','<i>C</i>','Corsivo (Ctrl+I)'],
   ['gc','<b><i>GC</i></b>','Grassetto corsivo'],['s','<u>S</u>','Sottolineato (Ctrl+U)'],['b','<del>abc</del>','Barrato'],['e','<mark>ab</mark>','Evidenziato']];
 // la barra ha anche il pulsante dei sinonimi
-const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" title="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin title="Ctrl+Alt+S">Sinonimi e contrari</button></div><div id="sinonimi" hidden></div>`;
+const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" data-tip="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin data-tip="Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)">Sinonimi e contrari</button><button type="button" data-ort aria-pressed="true" data-tip="Attiva o disattiva la correzione ortografica del browser (sottolinea le parole che non conosce)">Ortografia</button><button type="button" data-conc data-tip="Mostra solo il testo, a tutto schermo (Ctrl+Alt+F). Esci con Esc">Concentrazione</button></div><div id="sinonimi" hidden></div>`;
 
 function sostituisci(el, da, a, testo) {
   el.focus(); el.setSelectionRange(da, a);
@@ -729,6 +980,8 @@ function tipografiche(t) {
     return (inizio || prima === '"') && /\p{L}/u.test(dopo) ? '‘' : '’';
   });
 }
+// titoli mostrati in Lettura: stesse virgolette e apostrofi tipografici del testo (nei dati restano come scritti)
+const tit = t => esc(tipografiche(t));
 function inRiga(t) {
   const fissi = [];
   return esc(tipografiche(t.replace(/\\([\\*_~=#<>"'])/g, (_, c) => `\u0000${fissi.push(c) - 1}\u0000`)))
@@ -809,6 +1062,115 @@ async function mostraCopie() {
 async function giroCopie() {
   try { await salva(); for (const pr of elenco) await copia(pr); await mostraCopie(); }
   catch (e) { console.warn('Copia automatica non riuscita', e); $('#stato').textContent = 'Copia automatica non riuscita: usa «Salva JSON»'; }
+}
+
+/* ---------- Salvataggio automatico su file (File System Access: Chrome e derivati) ----------
+   Un file per progetto. Se il file cambia fuori dall'app (cartella sincronizzata, altro dispositivo)
+   non viene sovrascritto: decide l'utente. */
+let fr = null, fileStato = '', fileTimer = new Map(), fileCoda = Promise.resolve(); // fr: {pid, handle, visto, versione, quando}
+const fileDisponibile = () => !!db && 'showSaveFilePicker' in window;
+const fileArchivio = modo => db.transaction('file', modo).objectStore('file');
+const leggiFile = pid => req(fileArchivio('readonly').get(pid));
+const PERMESSO = {mode: 'readwrite'};
+function segnaFile(rec, esito) {
+  if (rec.pid !== P?.id) return;
+  fr = rec; fileStato = esito;
+  if (!timer) stato();
+}
+function programmaFile(pr) {
+  if (!fileDisponibile()) return;
+  clearTimeout(fileTimer.get(pr.id));
+  fileTimer.set(pr.id, setTimeout(() => accodaFile(pr), 1500));
+}
+const accodaFile = pr => fileCoda = fileCoda.then(() => scriviFile(pr)).catch(e => console.warn('File', e));
+// il file è ancora come l'abbiamo lasciato?
+async function fileEstraneo(rec, f) {
+  if (rec.visto === undefined || f.lastModified === rec.visto) return false;
+  try { return JSON.parse(await f.text()).modificato !== rec.versione; } catch { return true; }
+}
+async function scriviFile(pr) {
+  const rec = await leggiFile(pr.id);
+  if (!rec) return;
+  try {
+    if (await rec.handle.queryPermission(PERMESSO) !== 'granted') return segnaFile(rec, 'permesso');
+    if (await fileEstraneo(rec, await rec.handle.getFile())) return segnaFile(rec, 'cambiato');
+    if (rec.versione !== pr.modificato) {
+      const versione = pr.modificato, testo = JSON.stringify(pr, null, 2);
+      const w = await rec.handle.createWritable();
+      await w.write(testo); await w.close();
+      Object.assign(rec, {versione, quando: Date.now(), visto: (await rec.handle.getFile()).lastModified});
+      await req(fileArchivio('readwrite').put(rec));
+    }
+    segnaFile(rec, 'ok');
+  } catch (e) { console.warn('Scrittura su file non riuscita', e); segnaFile(rec, 'errore'); }
+}
+async function mostraFile() {
+  if (!fileDisponibile()) return;
+  const pr = P, rec = await leggiFile(pr.id);
+  if (!rec || pr !== P) return;
+  fr = rec; await accodaFile(pr);
+}
+const scollega = async pid => { if (db) await req(fileArchivio('readwrite').delete(pid)); if (P?.id === pid) { fr = null; fileStato = ''; } };
+function scegliAzione(msg, scelte) {
+  return new Promise(ok => {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<p>${esc(msg)}</p><div class="row">${scelte.map(([v, t]) => `<button type="button" value="${v}">${t}</button>`).join('')}<button type="button" value="" class="pri">Annulla</button></div>`;
+    const chiudi = v => { d.close(); d.remove(); ok(v); };
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) chiudi(b.value); });
+    d.addEventListener('cancel', e => { e.preventDefault(); chiudi(''); });
+    document.body.append(d); d.showModal();
+  });
+}
+async function collegaFile() {
+  let handle;
+  try {
+    handle = await showSaveFilePicker({suggestedName: nomeFile() + '.arcana.json', types: [{description: 'Progetto Arcana Narrativa', accept: {'application/json': ['.json']}}]});
+  } catch (e) {
+    if (e.name !== 'AbortError') await chiedi('Qui non è possibile scegliere un file. Apri l’app direttamente in Chrome, non in un’anteprima dentro un’altra pagina.', {annulla: false});
+    return;
+  }
+  const pr = P, f = await handle.getFile(), rec = {pid: pr.id, handle};
+  if (f.size) {
+    let d = null; try { d = normalizza(JSON.parse(await f.text())); } catch {}
+    if (d?.id !== pr.id) {
+      if (!await chiedi(d ? `Il file contiene un altro progetto («${d.titolo || 'Senza titolo'}»). Sovrascriverlo?` : 'Il file non è vuoto e non è un progetto di Arcana Narrativa. Sovrascriverlo?')) return;
+    } else if (d.modificato > pr.modificato) Object.assign(rec, {visto: 0, versione: ''}); // più recente del browser: si chiede
+  }
+  await req(fileArchivio('readwrite').put(rec));
+  fr = rec; await accodaFile(pr);
+  if (fileStato === 'cambiato') await risolviFile();
+}
+async function risolviFile() {
+  const rec = fr, pr = P;
+  const scelta = await scegliAzione('Il file collegato è stato modificato fuori da questa finestra. Quale versione vuoi tenere?', [['carica', 'Quella del file'], ['scrivi', 'Quella del browser']]);
+  if (!scelta) return;
+  if (scelta === 'scrivi') {
+    Object.assign(rec, {visto: undefined, versione: ''});
+    await req(fileArchivio('readwrite').put(rec));
+    return accodaFile(pr);
+  }
+  try {
+    const f = await rec.handle.getFile(), n = normalizza(JSON.parse(await f.text()));
+    if (n.id !== pr.id) throw new Error('contiene un altro progetto.');
+    await salva(); await copia(pr); // la versione del browser resta tra le copie automatiche
+    Object.assign(rec, {visto: f.lastModified, versione: n.modificato, quando: f.lastModified});
+    await req(fileArchivio('readwrite').put(rec));
+    await scrivi(n);
+    elenco = elenco.map(x => x.id === n.id ? n : x);
+    apri(n);
+  } catch (e) { await chiedi('Impossibile leggere il file: ' + e.message, {annulla: false}); }
+}
+async function premiFile() {
+  if (!fr) return collegaFile();
+  if (fileStato === 'permesso') {
+    // la richiesta di permesso deve partire direttamente dal clic
+    if (await fr.handle.requestPermission(PERMESSO) === 'granted') { await accodaFile(P); if (fileStato === 'cambiato') await risolviFile(); }
+    return;
+  }
+  if (fileStato === 'cambiato') return risolviFile();
+  const scelta = await scegliAzione(`File collegato: ${fr.handle.name}${fileStato === 'errore' ? '\nL’ultima scrittura non è riuscita: il file potrebbe essere stato spostato o eliminato.' : ''}`, [['riprova', 'Aggiorna ora'], ['scollega', 'Scollega']]);
+  if (scelta === 'scollega') { await scollega(P.id); stato(); }
+  if (scelta === 'riprova') await accodaFile(P);
 }
 
 /* ---------- Commenti in Lettura ----------
@@ -1035,15 +1397,163 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Viste ---------- */
+/* ---------- Luoghi, oggetti, relazioni ---------- */
+let selL = null, selO = null, filtroR = '', alRel = ''; // alRel: situazione dopo quella relazione ('' = l'ultima)
+const TIPI_LUOGO = ['Continente','Paese','Regione','Città','Quartiere','Edificio','Piano','Stanza','Mobile','Contenitore','Scomparto','Ambiente naturale','Veicolo'];
+const nomeDi = x => x?.nome || 'Senza nome';
+const luogoDi = id => P.luoghi.find(l => l.id === id);
+function percorso(id) {
+  const out = [];
+  for (let l = luogoDi(id); l; l = luogoDi(l.dentro)) out.unshift(nomeDi(l));
+  return out.join(' › ');
+}
+function dentroDi(id, contenitore) {
+  for (let l = luogoDi(id); l; l = luogoDi(l.dentro)) if (l.id === contenitore) return true;
+  return false;
+}
+// luoghi in ordine gerarchico: [luogo, profondità]
+const albero = (su = '', liv = 0) => P.luoghi.filter(l => (luogoDi(l.dentro) ? l.dentro : '') === su).flatMap(l => [[l, liv], ...albero(l.id, liv + 1)]);
+// relazioni predefinite: [nome, tipi ammessi per il soggetto, tipi ammessi per il complemento]; p personaggio, o oggetto, l luogo
+const RELAZIONI = [
+  ['Parentela', ['coniuge di','partner di','ex di','genitore di','figlio/a di','fratello o sorella di','nonno/a di','nipote (di nonno/a) di','zio/a di','nipote (di zio/a) di','cugino/a di','parente di'].map(n => [n, 'p', 'p'])],
+  ['Rapporti fra personaggi', ['amico/a di','nemico/a di','innamorato/a di','rivale di','alleato/a di','collega di','capo di','maestro/a di','allievo/a di','sospetta di','non si fida di','ricatta','protegge','ha ucciso'].map(n => [n, 'p', 'p'])],
+  ['Azioni e conoscenza', [['conosce','p','plo'],['cerca','p','plo'],['segue','p','p'],['possiede','p','ol'],['porta con sé','p','o'],['usa','p','o'],['ha rubato','p','o'],['ha creato','p','o'],['ha distrutto','p','ol']]],
+  ['Posizione', [['si trova in','po','l'],['si nasconde in','p','l'],['è nascosto in','o','lo'],['si trova dentro','o','o'],['contiene','lo','o'],['ospita','l','p']]],
+  ['Personaggi e luoghi', [['abita in','p','l'],['lavora in','p','l'],['è nato/a in','p','l'],['è diretto/a a','p','l'],['è morto/a in','p','l']]],
+  ['Oggetti e luoghi', [['appartiene a','ol','p'],['è stato creato da','o','p'],['è destinato a','o','p'],['raffigura','o','plo'],['proviene da','o','l'],['apre','o','ol'],['fa parte di','o','o'],['è collegato a','o','o']]],
+  ['Fra luoghi', [['comunica con','l','l'],['confina con','l','l'],['è vicino a','l','l'],['si vede da','l','l']]]
+];
+const DEF_REL = new Map(RELAZIONI.flatMap(([, v]) => v.map(([n, da, a]) => [n, {da, a}])));
+const GENERI = [['p','personaggi','Personaggi','personaggio'],['l','luoghi','Luoghi','luogo'],['o','oggetti','Oggetti','oggetto']];
+const tuttiE = () => GENERI.flatMap(([g, coll]) => P[coll].map(x => ({g, x})));
+const entita = id => tuttiE().find(e => e.x.id === id);
+const nomeE = id => entita(id) ? nomeDi(entita(id).x) : '…';
+const frase = r => `${nomeE(r.a)} ${r.rel || '…'} ${nomeE(r.b)}`;
+function titoloR(r) {
+  const i = P.scene.findIndex(x => x.id === r.scena);
+  return `${P.relazioni.indexOf(r) + 1}. ${frase(r)}${i < 0 ? '' : ` (scena ${i + 1})`}`;
+}
+// ultima posizione nota, secondo l'ordine dell'elenco: in un luogo, oppure insieme a chi o a che cosa porta o contiene
+function posizioni(fino = '') {
+  const pos = new Map();
+  const metti = (chi, dove) => {
+    const e = entita(dove), c = entita(chi);
+    if (!e || !c || c.g === 'l') return;
+    pos.set(chi, e.g === 'l' ? {luogo: dove} : {con: dove});
+  };
+  for (const r of P.relazioni) {
+    if (['si trova in','si nasconde in','è nascosto in','si trova dentro','è morto/a in'].includes(r.rel)) metti(r.a, r.b);
+    if (['contiene','ospita','porta con sé'].includes(r.rel)) metti(r.b, r.a);
+    if (r.id === fino) break;
+  }
+  return pos;
+}
+// risale la catena «con …» fino al luogo
+function dove(pos, id) {
+  const catena = [], visti = new Set([id]);
+  let q = pos.get(id);
+  while (q?.con && !visti.has(q.con)) { visti.add(q.con); catena.push(q.con); q = pos.get(q.con); }
+  return {luogo: q?.luogo || '', con: catena[0] || ''};
+}
+function testoDove(pos, id) {
+  const d = dove(pos, id), luogo = d.luogo ? percorso(d.luogo) : '';
+  if (d.con) return `con ${nomeE(d.con)}${luogo ? ` (${luogo})` : ''}`;
+  return luogo;
+}
+const linkR = elenco => elenco.map(r => `<button type="button" data-a="apriRel" data-id="${r.id}">${esc(titoloR(r))}</button>`).join('');
+// scene in cui un personaggio è presente o è il punto di vista, con il capitolo nei romanzi
+function sceneDi(id) {
+  const elenco = P.scene.map((s, i) => [s, i + 1]).filter(([s]) => inScena(s, id));
+  if (!elenco.length) return '<p class="mut">Non è presente in nessuna scena.</p>';
+  const righe = elenco.map(([s, n]) => {
+    const c = P.tipo === 'romanzo' && P.capitoli.find(c => c.id === s.capitolo);
+    return `<li><button type="button" class="vai-scena" data-a="apriScena" data-id="${s.id}" data-tip="Apre questa scena">${c ? `<span class="mut">${tit(c.titolo || 'Capitolo ' + (P.capitoli.indexOf(c) + 1))} · </span>` : ''}${n}. ${tit(nomeS(s))}</button>${povId(s) === id ? ' <span class="mut" title="Punto di vista">(PdV)</span>' : ''}</li>`;
+  }).join('');
+  return `<details class="scene-di"><summary>Presente in ${elenco.length} ${elenco.length === 1 ? 'scena' : 'scene'}</summary><ul>${righe}</ul></details>`;
+}
+function legami(id, posizione = true) {
+  if (!P.avanzate.relazioni) return '';
+  const mie = P.relazioni.filter(r => r.a === id || r.b === id), ora = posizione ? testoDove(posizioni(), id) : '';
+  return `<h3>Relazioni</h3>${posizione ? `<p>${ora ? `Ultima posizione: <b>${esc(ora)}</b>` : '<span class="mut">Nessuna posizione registrata.</span>'}</p>` : ''}<div class="list">${linkR(mie)}</div><button type="button" data-a="relDi" data-id="${id}">+ Relazione</button>`;
+}
+const veloce = (id, a, nome) => `<div class="row nuovo-pg"><input id="${id}" aria-label="${nome}" placeholder="${nome}…" autocomplete="off"><button type="button" data-a="${a}">Aggiungi</button></div>`;
+function elencoE(voci, sel, azione, nuovo, et) {
+  return `<div class="list">${voci.map(([x, liv]) => `<button data-a="${azione}" data-id="${x.id}" class="${x.id === sel ? 'on' : ''}" style="padding-left:${10 + liv * 14}px">${esc(nomeDi(x))}</button>`).join('')}<button data-a="${nuovo}" class="agg">+ ${et}</button></div>`;
+}
+function vistaLuoghi() {
+  const l = luogoDi(selL);
+  let dettaglio = '<p class="mut">Un luogo può contenerne altri: continente, paese, città, casa, studio, scrivania, cassetto. Parti dal livello che ti serve.</p>';
+  if (l) {
+    const sopra = albero().filter(([x]) => !dentroDi(x.id, l.id));
+    const pos = posizioni(), qui = [...pos.keys()].map(id => [entita(id).x, dove(pos, id)]).filter(([, d]) => d.luogo && dentroDi(d.luogo, l.id));
+    dettaglio = `<div class="card">${l.dentro ? `<p class="mut">${esc(percorso(l.id))}</p>` : ''}
+      ${campo('Nome', 'lu', 'nome', l.id)}
+      <div class="g2">${campo('Tipo', 'lu', 'tipo', l.id, false, 'list="tipiLuogo"')}${scelta('Si trova dentro', 'lu', 'dentro', l.id, [['', '—'], ...sopra.map(([x, liv]) => [x.id, '· '.repeat(liv) + nomeDi(x)])])}</div>
+      <datalist id="tipiLuogo">${TIPI_LUOGO.map(t => `<option value="${t}">`).join('')}</datalist>
+      ${campo('Descrizione (disposizione, accessi, atmosfera)', 'lu', 'descrizione', l.id, true)}${campo('Note', 'lu', 'note', l.id, true)}
+      <h3>Chi e che cosa si trova qui ora</h3>${qui.length ? `<ul>${qui.map(([x, d]) => `<li>${esc(nomeDi(x))}${d.luogo === l.id ? '' : ` <span class="mut">(${esc(percorso(d.luogo))})</span>`}</li>`).join('')}</ul>` : '<p class="mut">Nessuno e niente.</p>'}
+      ${legami(l.id, false)}
+      <div class="row" style="margin-top:12px"><button data-a="aggiungiDentro" data-id="${l.id}">+ Luogo al suo interno</button><button data-a="togli" data-o="lu" data-id="${l.id}">Elimina luogo</button></div></div>`;
+  }
+  return `<div class="cols">${elencoE(albero(), selL, 'selL', 'aggiungiL', 'Aggiungi luogo')}<div>${dettaglio}</div></div>`;
+}
+function vistaOggetti() {
+  const x = P.oggetti.find(o => o.id === selO);
+  const dettaglio = !x ? '<p class="mut">Aggiungi un oggetto per compilarne la scheda. La posizione si ricava dalle Relazioni.</p>' : `<div class="card">
+    ${campo('Nome', 'og', 'nome', x.id)}${campo('Descrizione', 'og', 'descrizione', x.id, true)}
+    ${campo('Importanza nella storia', 'og', 'importanza', x.id, true)}${campo('Note', 'og', 'note', x.id, true)}
+    ${legami(x.id)}<div class="row" style="margin-top:12px"><button data-a="togli" data-o="og" data-id="${x.id}">Elimina oggetto</button></div></div>`;
+  return `<div class="cols">${elencoE(P.oggetti.map(o => [o, 0]), selO, 'selO', 'aggiungiO', 'Aggiungi oggetto')}<div>${dettaglio}</div></div>`;
+}
+const opzioniE = (generi, sel, escluso) => `<option value="">—</option>` + GENERI.filter(([g]) => generi.includes(g)).map(([g, coll, et, uno]) =>
+  `<optgroup label="${et}">${opzioni((g === 'l' ? albero().map(([x]) => [x.id, percorso(x.id)]) : P[coll].map(x => [x.id, nomeDi(x)])).filter(([v]) => v !== escluso), sel)}<option value="+${g}">+ nuovo ${uno}…</option></optgroup>`).join('');
+function rigaR(r) {
+  const da = entita(r.a)?.g, def = !r.altro && DEF_REL.get(r.rel);
+  const voci = RELAZIONI.map(([gruppo, v]) => {
+    const adatte = v.filter(([, g]) => !da || g.includes(da));
+    return adatte.length ? `<optgroup label="${gruppo}">${opzioni(adatte.map(([n]) => [n, n]), r.altro ? null : r.rel)}</optgroup>` : '';
+  }).join('');
+  const at = k => `data-o="rl" data-id="${r.id}" data-k="${k}"`;
+  return `<div class="card rel" id="r-${r.id}"><div class="terna">
+    <label>${P.relazioni.indexOf(r) + 1}. Chi o che cosa<select ${at('a')}>${opzioniE('plo', r.a)}</select></label>
+    <div><label>Relazione<select ${at('rel')}><option value="">—</option>${voci}<option value="__" ${r.altro ? 'selected' : ''}>altra (scrivila tu)…</option></select></label>
+      ${r.altro ? `<input ${at('rel')} aria-label="Relazione libera" placeholder="La tua relazione…" value="${esc(r.rel)}">` : ''}</div>
+    <label>Con chi o che cosa<select ${at('b')}>${opzioniE(def ? def.a : 'plo', r.b, r.a)}</select></label></div>
+    <div class="coda"><label>Scena<select ${at('scena')}>${opzioni([['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])], r.scena)}</select></label>
+    <label>Note<input ${at('note')} value="${esc(r.note)}"></label>
+    <div class="row">${filtroR ? '' : frecce('rl', r.id)}<button data-a="togli" data-o="rl" data-id="${r.id}">Elimina</button></div></div></div>`;
+}
+function vistaRelazioni() {
+  if (!P.relazioni.some(r => r.id === alRel)) alRel = '';
+  if (filtroR && !entita(filtroR)) filtroR = '';
+  const pos = posizioni(alRel);
+  const righe = tuttiE().filter(e => e.g !== 'l').map(({x}) => `<tr><td>${esc(nomeDi(x))}</td><td>${esc(testoDove(pos, x.id)) || '<span class="mut">non registrata</span>'}</td></tr>`).join('');
+  const situazione = !righe ? '' : `<div class="card"><details><summary>Riepilogo: dove si trovano personaggi e oggetti</summary>
+    <p class="mut">Calcolato dalle relazioni di posizione qui sotto. Per sapere dov’erano in un momento precedente, scegli fino a quale relazione contare.</p>
+    <label>Conta le relazioni<select id="alRel">${opzioni([['', 'tutte (posizioni più recenti)'], ...P.relazioni.map(r => [r.id, 'fino alla n. ' + titoloR(r)])], alRel)}</select></label>
+    <table class="pos"><tr><th>Chi o che cosa</th><th>Dove si trova</th></tr>${righe}</table></details></div>`;
+  const mostrate = P.relazioni.filter(r => !filtroR || r.a === filtroR || r.b === filtroR);
+  return `${situazione}<div class="card"><label>Mostra le relazioni di<select id="filtroR"><option value="">tutti</option>${GENERI.map(([, coll, et]) => `<optgroup label="${et}">${opzioni(P[coll].map(x => [x.id, nomeDi(x)]), filtroR)}</optgroup>`).join('')}</select></label>
+    <p class="mut">L’elenco va letto in ordine di tempo: per le posizioni vale l’ultima indicata.</p></div>
+    ${mostrate.map(rigaR).join('')}<button data-a="aggiungiR">+ Aggiungi relazione</button>`;
+}
+const relazioniScena = s => `<fieldset><legend>Relazioni stabilite in questa scena</legend><div class="list">${linkR(P.relazioni.filter(r => r.scena === s.id))}</div><button type="button" data-a="relInScena" data-id="${s.id}">+ Relazione</button></fieldset>`;
+
 const VISTE = {
+  Luoghi: vistaLuoghi,
+  Oggetti: vistaOggetti,
+  Relazioni: vistaRelazioni,
   Progetto() {
     return `<div class="card">${campo('Titolo', 'p', 'titolo')}
-    <div class="g2">${sceltaForma()}${campo('Genere', 'p', 'genere')}</div>
+    <div class="g2">${sceltaForma()}${campo('Genere', 'p', 'genere', '', false, 'list="generi" autocomplete="off" placeholder="Scegli o scrivi"')}<datalist id="generi">${GENERI_LETTERARI.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
     ${formatoNarrativo(P.taglia) ? `<p class="mut">${formatoNarrativo(P.taglia)[4]}. ${formatoNarrativo(P.taglia)[5]}</p>` : ''}
     ${campo('Premessa', 'p', 'premessa', '', true)}${campo('Tema', 'p', 'tema', '', true)}
-    ${campo('Lunghezza prevista (parole)', 'p', 'obiettivo', '', false, 'inputmode="numeric"')}
+    <div class="g2">${campo('Lunghezza prevista (parole)', 'p', 'obiettivo', '', false, 'inputmode="numeric"')}${campo('Obiettivo giornaliero (parole)', 'p', 'obiettivoGiorno', '', false, 'inputmode="numeric" placeholder="facoltativo"')}</div>
+    <fieldset><legend>Avanzamento</legend><div id="stat">${datiStat()}</div></fieldset>
+    <fieldset><legend>Testo scritto altrove</legend><p class="mut">Hai già un testo in un file .md o .txt, o negli appunti? Si divide in scene, che vengono aggiunte a quelle esistenti.</p><button type="button" data-a="importaTesto">Importa testo…</button></fieldset>
     ${campo('Note', 'p', 'note', '', true)}
-    <p class="mut">Parole scritte: <b>${totale()}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
+    <fieldset><legend>Schede avanzate (utili per gialli e storie complesse)</legend>${SCHEDE_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
+    <p class="mut">Parole scritte: <b>${totale()}</b> · Battute: <b>${totaleBattute().toLocaleString('it-IT')}</b> · Cartelle: <b>${cartelle(totaleBattute())}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
     ${P.tipo === 'romanzo' ? `<div class="card"><h2>Capitoli</h2>${P.capitoli.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="mut">${i + 1}</span><input aria-label="Titolo del capitolo" data-o="ca" data-id="${c.id}" data-k="titolo" value="${esc(c.titolo)}">${frecce('ca', c.id)}<button data-a="togli" data-o="ca" data-id="${c.id}">Elimina</button></div>`).join('')}<button data-a="aggiungiCapitolo">Aggiungi capitolo</button></div>` : ''}
     <div class="card"><details><summary>Copie automatiche (ogni 10 minuti, ultime ${MASSIMO})</summary><div id="copie">${elencoCopie()}</div>
     <p class="mut">Restano in questo browser: non sostituiscono «Salva JSON».</p></details></div>
@@ -1058,11 +1568,12 @@ const VISTE = {
       ${campo('Ruolo nella storia', 'pe', 'ruolo', p.id)}
       ${campo('Desiderio (ciò che vuole)', 'pe', 'desiderio', p.id, true)}${campo('Bisogno (ciò che gli serve)', 'pe', 'bisogno', p.id, true)}
       ${campo('Difetto o ferita', 'pe', 'difetto', p.id, true)}${campo('Arco di trasformazione', 'pe', 'arco', p.id, true)}
-      ${campo('Voce e modo di parlare', 'pe', 'voce', p.id, true)}${campo('Relazioni', 'pe', 'relazioni', p.id, true)}
+      ${campo('Voce e modo di parlare', 'pe', 'voce', p.id, true)}${campo('Note sui rapporti', 'pe', 'relazioni', p.id, true)}
       ${spunte('Sfere d’azione (Propp)', 'pe', 'sfere', p.id, SFERE.map(x => [x, x]))}
       ${spunte('Archetipi (Vogler)', 'pe', 'archetipi', p.id, ARCHETIPI.map(x => [x, x]))}
       ${campo('Note', 'pe', 'note', p.id, true)}
-      <p class="mut">Presente in ${P.scene.filter(s => inScena(s, p.id)).length} scene.</p>
+      ${sceneDi(p.id)}
+      ${legami(p.id)}
       <button data-a="togli" data-o="pe" data-id="${p.id}">Elimina personaggio</button></div>`;
     return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button></div><div>${scheda}</div></div>`;
   },
@@ -1088,7 +1599,7 @@ const VISTE = {
       return `${testa}<button data-a="selS" data-id="${x.id}" class="${x.id === selS ? 'on' : ''}">${i + 1}. ${esc(nomeS(x))}</button>`;
     }).join('');
     const t = s && trova('ta', s.tappa);
-    const sugg = (id, k) => `<datalist id="${id}">${[...new Set(P.scene.map(x => x[k]).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+    const sugg = (id, k) => `<datalist id="${id}">${[...new Set([...(k === 'luogo' ? P.luoghi.map(l => l.nome) : []), ...P.scene.map(x => x[k])].filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
     const editor = !s ? '<p class="mut">Aggiungi una scena. Un racconto breve può averne una sola.</p>' : `<div class="card">
       <div class="row" style="justify-content:flex-end;margin-bottom:8px">${frecce('sc', s.id)}<button data-a="togli" data-o="sc" data-id="${s.id}">Elimina scena</button></div>
       <div class="scheda-scena"><div>
@@ -1098,29 +1609,39 @@ const VISTE = {
       ${scelta('Stato', 'sc', 'stato', s.id, STATI.map(x => [x, x]))}
       ${campo('Luogo', 'sc', 'luogo', s.id, false, 'list="luoghi"')}${campo('Linea narrativa', 'sc', 'linea', s.id, false, 'list="linee"')}</div>
       ${sugg('luoghi', 'luogo')}${sugg('linee', 'linea')}
+      <p class="mut">Linea narrativa: il filo della storia a cui appartiene la scena. Scrivi «Principale» per la trama centrale, oppure il nome di un filone parallelo (per esempio «Indagine», «Storia d’amore», «Passato di Elena»). Serve solo a te, per distinguere le trame; il campo è libero e suggerisce i valori già usati.</p>
       ${t?.domanda ? `<p class="mut">Domanda guida (${esc(t.nome)}): ${esc(t.domanda)}</p>` : ''}
       <div id="cast">${cast(s)}</div>
       <div id="pov">${puntoDiVista(s)}</div>
+      ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       </div><div class="stesura"><div class="foglio">
+      <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
-      ${campo('Testo (Markdown)', 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
-      <p class="mut"><span id="conta">${parole(s.testo)}</span> parole</p></div>
+      ${campo(`Testo (Markdown) <span class="info" tabindex="0" role="note" aria-label="Informazioni sul Markdown" data-tip="${INFO_MD}">i</span>`, 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
+      <p class="mut"><span id="conta">${parole(s.testo)}</span> parole · <span id="contaB">${battute(s.testo).toLocaleString('it-IT')}</span> battute · <span id="contaC">${cartelle(battute(s.testo))}</span> cartelle</p></div>
       ${campo('Note di revisione', 'sc', 'note', s.id, true)}
       ${s.commenti.length ? `<details open><summary>Commenti dalla Lettura (${s.commenti.length})</summary>${s.commenti.map(c => `<p><q class="mut">${esc(c.mostra || c.cit)}</q><br>${esc(c.testo)}</p>`).join('')}</details>` : ''}</div></div></div>`;
     return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiS" class="agg">+ Aggiungi scena</button></div><div>${editor}</div></div>`;
   },
   Lettura() {
+    const barraNav = `<nav class="barra-nav" aria-label="Spostamento nella lettura"><button type="button" data-nav="inizio" data-tip="Torna all’inizio del testo">Inizio</button><button type="button" data-nav="prec" data-tip="Va all’inizio della scena precedente">Scena precedente</button><button type="button" data-nav="succ" data-tip="Va all’inizio della scena successiva">Scena successiva</button><button type="button" data-nav="fine" data-tip="Va alla fine del testo">Fine</button></nav>`;
     const romanzo = P.tipo === 'romanzo' && P.capitoli.length;
     const pezzo = (x, n) => `<article id="l-${x.id}" class="pezzo">
-      <div class="barra"><span>${n}</span><span class="titolo">${esc(x.titolo)}</span>
-        ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}">Scheda</button></div>
+      <div class="barra"><span>${n}</span><span class="titolo">${tit(x.titolo)}</span>
+        ${frecce('sc', x.id)}<button data-a="apriScena" data-id="${x.id}" data-tip="Apre la scheda della scena per modificarla">Scheda</button></div>
       ${paginaResa(x)}</article>`;
     const blocco = scene => scene.map(x => pezzo(x, P.scene.indexOf(x) + 1)).join('<div class="stacco">* * *</div>');
-    const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}">+ Aggiungi scena</button></div>`;
-    const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo">${esc(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
-      + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
-    const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo">+</button></div>`;
-    return `<div class="banco"><div class="libro">${font}<h2>${esc(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>`;
+    const piu = cap => `<div class="stacco"><button class="agg" data-a="scenaInLettura" data-id="${cap}" data-tip="Crea una nuova scena in questo punto e ne apre la scheda">+ Aggiungi scena</button></div>`;
+    const corpo = !romanzo ? blocco(P.scene) + piu('') : P.capitoli.map((c, i) => `<h3 class="capitolo" id="c-${c.id}">${tit(c.titolo || 'Capitolo ' + (i + 1))}</h3>${blocco(P.scene.filter(x => x.capitolo === c.id))}${piu(c.id)}`).join('')
+      + (P.scene.some(x => ordineCap(x) === P.capitoli.length) ? `<h3 class="capitolo mut" id="c-senza">Senza capitolo</h3>${blocco(P.scene.filter(x => ordineCap(x) === P.capitoli.length))}` : '');
+    const vs = x => `<button type="button" class="ind-s" data-ind="l-${x.id}" data-sc="${x.id}" data-tip="Va a questa scena">${P.scene.indexOf(x) + 1}. ${tit(nomeS(x))}</button>`;
+    const gruppo = (id, tit, sc) => `<details class="ind-c"><summary data-tip="Mostra o nasconde le scene del capitolo"><button type="button" class="ind-t" data-ind="${id}" data-tip="Va all’inizio del capitolo">${tit}</button></summary>${sc.length ? sc.map(vs).join('') : '<span class="mut ind-v">Nessuna scena</span>'}</details>`;
+    const senza = romanzo ? P.scene.filter(x => ordineCap(x) === P.capitoli.length) : [];
+    const voci = !romanzo ? P.scene.map(vs).join('')
+      : P.capitoli.map((c, i) => gruppo('c-' + c.id, tit(c.titolo || 'Capitolo ' + (i + 1)), P.scene.filter(x => x.capitolo === c.id))).join('') + (senza.length ? gruppo('c-senza', 'Senza capitolo', senza) : '');
+    const indice = `<aside class="indice${indiceAperto ? ' aperto' : ''}" aria-label="Indice"><button type="button" class="ind-btn" data-ind-toggle data-tip="Mostra o nasconde l’indice">Indice</button><div class="ind-corpo">${voci || '<p class="mut">Nessuna scena.</p>'}</div></aside>`;
+    const font = `<div class="scelta-font"><label class="scelta-font" style="margin:0">Carattere <select id="carattere" data-tip="Carattere usato per la lettura">${opzioni(CARATTERI.map(c => [c, c]), carattere)}</select></label><button type="button" data-corpo="-1" aria-label="Riduci il testo" data-tip="Riduci il corpo del testo">−</button><button type="button" data-corpo="1" aria-label="Ingrandisci il testo" data-tip="Ingrandisci il corpo del testo">+</button></div>`;
+    return `<div class="banco">${indice}<div class="libro">${font}<h2>${tit(P.titolo || 'Senza titolo')}</h2><p class="mut" style="text-align:center"><span id="totale">${totale()}</span> parole · ${cartelle(totaleBattute())} cartelle</p>${corpo}</div><aside class="margine" aria-label="Commenti"></aside></div>${barraNav}`;
   },
   Controlli() {
     const a = controlli();
@@ -1131,7 +1652,15 @@ const VISTE = {
 function controlli() {
   const out = [], sc = P.scene, add = (t, d) => out.push([t, d]);
   const elencoS = f => sc.map((s, i) => f(s) ? `${i + 1}. ${nomeS(s)}` : null).filter(Boolean).join('; ');
-  if (!sc.length) return [['Nessuna scena', 'I controlli partono quando esiste almeno una scena.']];
+  if (P.avanzate.relazioni) {
+    const monche = P.relazioni.map((r, i) => !entita(r.a) || !entita(r.b) || !r.rel.trim() ? i + 1 : null).filter(Boolean);
+    if (monche.length) add('Relazioni incomplete', 'N. ' + monche.join(', '));
+  }
+  if (P.avanzate.relazioni && P.avanzate.oggetti) {
+    const pos = posizioni(), persi = P.oggetti.filter(o => !testoDove(pos, o.id)).map(nomeDi);
+    if (persi.length) add('Oggetti senza posizione', persi.join('; '));
+  }
+  if (!sc.length) return out.length ? out : [['Nessuna scena', 'I controlli sulla trama partono quando esiste almeno una scena.']];
   const vuote = P.tappe.filter(t => !sc.some(s => s.tappa === t.id)).map(t => t.nome);
   if (vuote.length) add(`Tappe senza scene (${vuote.length})`, vuote.join('; '));
   if (P.tappe.length) { const x = elencoS(s => !P.tappe.some(t => t.id === s.tappa)); if (x) add('Scene senza tappa', x); }
@@ -1170,12 +1699,14 @@ function spostaScena(id, d) {
   tocca();
 }
 function disegna() {
+  if (vista !== 'Scene' || !trova('sc', selS)) concentra(false);
   ordina();
   $('#progetti').innerHTML = opzioni(elenco.map(p => [p.id, p.titolo || 'Senza titolo']), P?.id);
-  $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
+  $('#nav').innerHTML = ['Progetto', 'Trama', 'Scene', 'Personaggi', ...SCHEDE_AV.filter(([k]) => P.avanzate[k]).map(([, t]) => t), 'Lettura', 'Controlli'].map(v => `<button data-a="vista" data-id="${v}" class="${v === vista ? 'on' : ''}">${v}</button>`).join('');
   $('#main').innerHTML = VISTE[vista]();
+  applicaOrtografia();
   fumetto.hidden = true;
-  if (vista === 'Lettura') decora();
+  if (vista === 'Lettura') { decora(); aggiornaIndice(); }
 }
 
 /* ---------- Azioni ---------- */
@@ -1204,6 +1735,99 @@ function ordineCap(s) {
   return i < 0 ? P.capitoli.length : i;
 }
 
+/* ---------- Esportazione DOCX (OOXML scritto a mano, senza librerie) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+// zip senza compressione (metodo "stored"): basta e avanza per un documento di testo
+function zip(file) {
+  const enc = new TextEncoder(), parti = [], centrale = [];
+  let pos = 0;
+  const u16 = n => [n & 255, n >> 8 & 255], u32 = n => [n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24 & 255];
+  for (const [nome, testo] of file) {
+    const n = enc.encode(nome), d = enc.encode(testo), c = crc32(d);
+    const comune = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0)];
+    const locale = new Uint8Array([0x50, 0x4B, 3, 4, ...comune, ...n]);
+    parti.push(locale, d);
+    centrale.push(new Uint8Array([0x50, 0x4B, 1, 2, ...u16(20), ...comune.slice(0, 26), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(pos), ...n]));
+    pos += locale.length + d.length;
+  }
+  const dim = centrale.reduce((a, x) => a + x.length, 0);
+  const fine = new Uint8Array([0x50, 0x4B, 5, 6, 0, 0, 0, 0, ...u16(file.length), ...u16(file.length), ...u32(dim), ...u32(pos), 0, 0]);
+  return new Blob([...parti, ...centrale, fine], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+const xml = t => t.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+// una riga di testo con il Markdown dell'app diventa una serie di «run» Word
+function corse(riga) {
+  const t = tipografiche(riga.replace(/\\([\\*_~=#<>"'])/g, (_, c) => `\u0000${c}`));
+  const stato = {b: false, i: false, u: false, s: false, h: false};
+  const segni = [['<u>', 'u'], ['</u>', 'u'], ['***', 'bi'], ['**', 'b'], ['*', 'i'], ['~~', 's'], ['==', 'h']];
+  let out = '', buf = '', i = 0;
+  const vuota = () => {
+    if (!buf) return;
+    const pr = (stato.b ? '<w:b/>' : '') + (stato.i ? '<w:i/>' : '') + (stato.u ? '<w:u w:val="single"/>' : '') + (stato.s ? '<w:strike/>' : '') + (stato.h ? '<w:highlight w:val="yellow"/>' : '');
+    out += `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(buf)}</w:t></w:r>`;
+    buf = '';
+  };
+  while (i < t.length) {
+    if (t[i] === '\u0000') { buf += t[i + 1]; i += 2; continue; }
+    const m = segni.find(([x]) => t.startsWith(x, i));
+    if (m) {
+      const [x, k] = m, apre = x !== '</u>' && !(k.length === 1 && stato[k]) && !(k === 'bi' && stato.b && stato.i);
+      const chiude = x === '</u>' || (k.length === 1 ? stato[k] : stato.b && stato.i);
+      // un segno vale solo se ha il suo compagno più avanti nella riga, come nella resa a video
+      const compagno = x === '<u>' ? t.indexOf('</u>', i + 3) > 0 : x === '</u>' ? true : t.indexOf(x, i + x.length) > 0;
+      if (chiude || (apre && compagno && !/\s/.test(t[i + x.length] || ' '))) {
+        vuota();
+        for (const c of k) stato[c] = !chiude;
+        i += x.length; continue;
+      }
+    }
+    buf += t[i++];
+  }
+  vuota();
+  return out;
+}
+const par = (stile, contenuto, extra = '') => `<w:p><w:pPr><w:pStyle w:val="${stile}"/>${extra}</w:pPr>${contenuto}</w:p>`;
+function corpoDocx() {
+  const romanzo = P.tipo === 'romanzo';
+  let x = par('Title', corse(P.titolo || 'Senza titolo')), ultimo = null, prima = true;
+  const titolo = t => { x += par('Heading1', corse(t)); };
+  P.scene.filter(s => s.testo.trim()).sort((a, b) => ordineCap(a) - ordineCap(b)).forEach(s => {
+    const c = romanzo ? P.capitoli.find(c => c.id === s.capitolo) : null;
+    if (!c && ultimo) { titolo('Senza capitolo'); ultimo = null; prima = true; }
+    if (c && c.id !== ultimo) { titolo(c.titolo || 'Capitolo ' + (P.capitoli.indexOf(c) + 1)); ultimo = c.id; prima = true; }
+    if (!prima) x += par('Stacco', '<w:r><w:t>* * *</w:t></w:r>');
+    prima = false;
+    s.testo.split('\n').filter(r => r.trim()).forEach(r => {
+      if (/^\s*(\*\s*){3,}$|^\s*(-\s*){3,}$/.test(r)) return x += par('Stacco', '<w:r><w:t>* * *</w:t></w:r>');
+      const h = r.match(/^(#{1,3})\s+(.*)$/);
+      x += h ? par('Heading' + Math.min(3, h[1].length + (romanzo ? 1 : 0)), corse(h[2])) : par('Normal', corse(r.trim()));
+    });
+  });
+  return x;
+}
+function docx() {
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const stile = (id, nome, rpr, ppr, base = 'Normal', extra = '') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nome}"/>${base ? `<w:basedOn w:val="${base}"/>` : ''}<w:qFormat/>${extra}<w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
+  const stili = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:lang w:val="it-IT"/></w:rPr></w:rPrDefault></w:docDefaults>`
+    + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="567"/><w:jc w:val="both"/></w:pPr></w:style>`
+    + stile('Title', 'Title', '<w:b/><w:sz w:val="40"/>', '<w:spacing w:before="0" w:after="480"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>')
+    + stile('Heading1', 'heading 1', '<w:b/><w:sz w:val="32"/>', '<w:keepNext/><w:spacing w:before="480" w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/>')
+    + stile('Heading2', 'heading 2', '<w:b/><w:sz w:val="28"/>', '<w:keepNext/><w:spacing w:before="360" w:after="200"/><w:ind w:firstLine="0"/><w:jc w:val="left"/><w:outlineLvl w:val="1"/>')
+    + stile('Heading3', 'heading 3', '<w:b/><w:i/><w:sz w:val="24"/>', '<w:keepNext/><w:spacing w:before="280" w:after="160"/><w:ind w:firstLine="0"/><w:jc w:val="left"/><w:outlineLvl w:val="2"/>')
+    + stile('Stacco', 'Stacco', '', '<w:spacing w:before="240" w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>')
+    + '</w:styles>';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${corpoDocx()}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zip([
+    ['[Content_Types].xml', `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ['word/_rels/document.xml.rels', `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['word/document.xml', doc],
+    ['word/styles.xml', stili]
+  ]);
+}
+
 async function aggiungiAllElenco(pr) {
   await salva();
   await scrivi(pr);
@@ -1225,13 +1849,29 @@ const AZIONI = {
   scenaInLettura: cap => { nuovaScena(); P.scene.at(-1).capitolo = cap; },
   aggiungiP: () => { const p = nuovoPersonaggio(); P.personaggi.push(p); selP = p.id; tocca(); },
   pgVeloce,
+  selL: id => selL = id,
+  selO: id => selO = id,
+  aggiungiL: () => nuovoLuogo(),
+  aggiungiDentro: su => nuovoLuogo('', su),
+  aggiungiO: () => nuovoOggetto(),
+  aggiungiR: () => nuovaRelazione(filtroR),
+  relDi: id => { nuovaRelazione(id); filtroR = id; vista = 'Relazioni'; },
+  relInScena: id => { nuovaRelazione('', id); filtroR = ''; vista = 'Relazioni'; },
+  apriRel: id => { filtroR = ''; vista = 'Relazioni'; },
   aggiungiCapitolo: () => { P.capitoli.push({id: uid(), titolo: ''}); tocca(); },
   aggiungiTappa: () => { P.tappe.push({id: uid(), nome: 'Nuova tappa', desc: '', domanda: ''}); tocca(); },
   su: (id, o) => sposta(o, id, -1),
   giu: (id, o) => sposta(o, id, 1),
   togli: async (id, o) => {
-    const nomi = {pe: 'il personaggio', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
-    if (!await chiedi(`Eliminare ${nomi[o]}?`)) return;
+    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
+    if (!await chiedi(`Eliminare ${nomi[o]}?${['pe', 'lu', 'og'].includes(o) && P.relazioni.some(r => r.a === id || r.b === id) ? ' Saranno eliminate anche le relazioni che lo riguardano.' : ''}`)) return;
+    const snap = structuredClone(P);
+    if (o === 'lu') {
+      const su = luogoDi(id).dentro;
+      P.luoghi.forEach(l => { if (l.dentro === id) l.dentro = su; });
+    }
+    if (['pe', 'lu', 'og'].includes(o)) P.relazioni = P.relazioni.filter(r => r.a !== id && r.b !== id);
+    if (o === 'sc') P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; });
     P[COLL[o]] = P[COLL[o]].filter(x => x.id !== id);
     P.scene.forEach(s => {
       if (o === 'pe') { if (povId(s) === id) s.pov = ''; s.presenti = s.presenti.filter(x => x !== id); }
@@ -1241,6 +1881,7 @@ const AZIONI = {
     if (selP === id) selP = P.personaggi[0]?.id ?? null;
     if (selS === id) selS = P.scene[0]?.id ?? null;
     tocca();
+    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata'}[o] || 'Elemento eliminato', snap);
   },
   nuovo: async () => {
     const t = await chiedi('Titolo del nuovo progetto:', {testo: true});
@@ -1251,12 +1892,14 @@ const AZIONI = {
     if (!await chiedi(`Eliminare «${P.titolo || 'Senza titolo'}» da questo browser? L’operazione non è reversibile.`)) return;
     clearTimeout(timer);
     await cancella(P.id);
+    await scollega(P.id);
     for (const c of await leggiCopie(P.id)) await req(archivio().delete(c.n));
     elenco = elenco.filter(x => x.id !== P.id);
     if (!elenco.length) { const n = nuovoProgetto('Nuovo progetto', 'romanzo', 'viaggio'); await scrivi(n); elenco = [n]; }
     apri(elenco[0]);
   },
   importa: () => $('#file').click(),
+  stampa: () => print(),
   esporta: async () => {
     P.esportato = new Date().toISOString();
     scarica(nomeFile() + '.arcana.json', JSON.stringify(P, null, 2), 'application/json');
@@ -1275,8 +1918,45 @@ const AZIONI = {
   md: () => {
     if (!P.scene.some(s => s.testo.trim())) return chiedi('Non c’è ancora testo nelle scene.', {annulla: false});
     scarica(nomeFile() + '.md', markdown(), 'text/markdown;charset=utf-8');
+  },
+  docx: () => {
+    if (!P.scene.some(s => s.testo.trim())) return chiedi('Non c’è ancora testo nelle scene.', {annulla: false});
+    scarica(nomeFile() + '.docx', docx(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   }
 };
+function nuovoLuogo(nome = '', dentro = '') {
+  const l = {id: uid(), nome, tipo: '', dentro, descrizione: '', note: ''};
+  P.luoghi.push(l); selL = l.id; tocca(); return l;
+}
+function nuovoOggetto(nome = '') {
+  const o = {id: uid(), nome, descrizione: '', importanza: '', note: ''};
+  P.oggetti.push(o); selO = o.id; tocca(); return o;
+}
+function nuovaRelazione(a = '', scena = '') {
+  const r = {id: uid(), a, rel: '', b: '', scena, note: '', altro: false};
+  P.relazioni.push(r); tocca();
+}
+// dopo una scelta nei menu di una relazione: nuova voce, relazione libera, complemento non più compatibile
+async function scegliRelazione(el) {
+  const r = P.relazioni.find(x => x.id === el.dataset.id), k = el.dataset.k;
+  if (el.value.startsWith('+')) {
+    const [g, , , uno] = GENERI.find(x => x[0] === el.value[1]);
+    r[k] = '';
+    const nome = (await chiedi(`Nome del nuovo ${uno}:`, {testo: true}))?.trim();
+    if (nome) {
+      if (g === 'p') { const x = nuovoPersonaggio(); x.nome = nome; P.personaggi.push(x); r[k] = x.id; }
+      else r[k] = (g === 'l' ? nuovoLuogo(nome) : nuovoOggetto(nome)).id;
+    }
+  }
+  if (el.value === '__') { r.altro = true; r.rel = ''; } else if (k === 'rel') r.altro = false;
+  const def = !r.altro && DEF_REL.get(r.rel);
+  if (def && r.a && !def.da.includes(entita(r.a).g)) r.rel = '';
+  else if (def && r.b && !def.a.includes(entita(r.b).g)) r.b = '';
+  if (r.b === r.a) r.b = '';
+  if (filtroR && r.a !== filtroR && r.b !== filtroR) filtroR = '';
+  tocca(); disegna();
+  $(`#r-${r.id} [data-k="${k}"]`)?.focus({preventScroll: true});
+}
 function sposta(o, id, d) {
   if (o === 'sc') return spostaScena(id, d);
   const a = P[COLL[o]], i = a.findIndex(x => x.id === id), j = i + d;
@@ -1284,13 +1964,55 @@ function sposta(o, id, d) {
   [a[i], a[j]] = [a[j], a[i]]; tocca();
 }
 
+// indice laterale di Lettura: segue la scena che si sta leggendo
+let indiceAperto = false, rafI = 0;
+function aggiornaIndice() {
+  if (vista !== 'Lettura') return;
+  const pezzi = [...document.querySelectorAll('#main article.pezzo')];
+  if (!pezzi.length) return;
+  let c = 0;
+  pezzi.forEach((a, i) => { if (a.getBoundingClientRect().top <= innerHeight * 0.35) c = i; });
+  const id = pezzi[c].id.slice(2), cur = document.querySelector('.ind-s.on');
+  if (cur?.dataset.sc === id) return;
+  cur?.classList.remove('on'); cur?.removeAttribute('aria-current');
+  const b = document.querySelector(`.ind-s[data-sc="${id}"]`);
+  if (!b) return;
+  b.classList.add('on'); b.setAttribute('aria-current', 'location');
+  const d = b.closest('details'); if (d && !d.open) d.open = true;
+  const box = b.closest('.indice'), r = b.getBoundingClientRect(), q = box.getBoundingClientRect();
+  if (box.scrollHeight > box.clientHeight && (r.top < q.top || r.bottom > q.bottom)) box.scrollTop += r.top - q.top - 40;
+}
+addEventListener('scroll', () => { cancelAnimationFrame(rafI); rafI = requestAnimationFrame(aggiornaIndice); }, {passive: true});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ind-toggle]');
+  if (t) { indiceAperto = !indiceAperto; t.closest('.indice').classList.toggle('aperto', indiceAperto); return; }
+  const b = e.target.closest('button[data-ind]');
+  if (b) document.getElementById(b.dataset.ind)?.scrollIntoView({block: 'start'});
+});
+// barra di spostamento in Lettura: la scena «corrente» è l'ultima la cui testata è già in cima alla finestra
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-nav]');
+  if (!b) return;
+  const pezzi = [...document.querySelectorAll('#main article.pezzo')], n = b.dataset.nav;
+  const vai = el => el.scrollIntoView({block: 'start'});
+  if (n === 'inizio') return scrollTo(0, 0);
+  if (n === 'fine') return scrollTo(0, document.documentElement.scrollHeight);
+  if (!pezzi.length) return;
+  let c = -1;
+  pezzi.forEach((a, i) => { if (a.getBoundingClientRect().top <= 16) c = i; });
+  const i = n === 'prec' ? Math.max(0, c - 1) : Math.min(pezzi.length - 1, c + 1);
+  if (n === 'prec' && c <= 0) return scrollTo(0, 0);
+  vai(pezzi[i]);
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]');
   if (!b) return;
   const a = b.dataset.a;
   await AZIONI[a](b.dataset.id, b.dataset.o);
-  if (!['importa', 'esporta', 'md', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
+  if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
   if (a === 'apriScena' || a === 'scenaInLettura') scrollTo(0, 0);
+  if (a === 'apriRel') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
+  if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
   if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
     const art = document.getElementById('l-' + b.dataset.id);
     art?.scrollIntoView({block: 'nearest'});
@@ -1303,14 +2025,19 @@ document.addEventListener('input', e => {
   const ogg = trova(o, id);
   if (el.type === 'checkbox') ogg[k] = el.checked ? [...ogg[k], el.value] : ogg[k].filter(x => x !== el.value);
   else ogg[k] = el.value;
+  if (o === 'p' && (k === 'obiettivo' || k === 'obiettivoGiorno') && $('#stat')) $('#stat').innerHTML = datiStat();
   if (k === 'testo') {
     $('#conta').textContent = parole(el.value);
+    const b = battute(el.value);
+    $('#contaB').textContent = b.toLocaleString('it-IT');
+    $('#contaC').textContent = cartelle(b);
   }
   // aggiorna le etichette senza ridisegnare (un ridisegno farebbe perdere il clic successivo)
   if (o === 'p' && k === 'titolo') $('#progetti').selectedOptions[0].textContent = el.value || 'Senza titolo';
   if (o === 'pe' && k === 'nome') $(`[data-a="selP"][data-id="${id}"]`).textContent = nomeP(ogg);
   if (o === 'sc' && k === 'titolo') (vista === 'Scene' ? $(`[data-a="selS"][data-id="${id}"]`) : {}).textContent = `${P.scene.indexOf(ogg) + 1}. ${nomeS(ogg)}`;
   if (k === 'presenti') $('#pov').innerHTML = puntoDiVista(ogg);
+  if ((o === 'lu' || o === 'og') && k === 'nome') $(`[data-a="${o === 'lu' ? 'selL' : 'selO'}"][data-id="${id}"]`).textContent = nomeDi(ogg);
   tocca();
 });
 document.addEventListener('mousedown', e => { if (e.target.closest('[data-f]')) e.preventDefault(); }); // la selezione resta
@@ -1325,6 +2052,14 @@ document.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nuovoPg') { e.preventDefault(); pgVeloce(); } });
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#annullaBtn') || !annullaDati || annullaDati.pid !== P?.id) return;
+  const snap = annullaDati.snap;
+  for (const k of Object.keys(P)) delete P[k];
+  Object.assign(P, snap);
+  tocca(); disegna();
+});
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'carattere') {
@@ -1332,7 +2067,12 @@ document.addEventListener('change', async e => {
     try { localStorage.setItem('arcana-carattere', carattere); } catch {}
     return;
   }
+  if (el.dataset.av) { P.avanzate[el.dataset.av] = el.checked; tocca(); disegna(); $(`[data-av="${el.dataset.av}"]`).focus({preventScroll: true}); return; }
   if (el.id === 'forma') { impostaForma(el.value); tocca(); disegna(); return; }
+  if (el.id === 'alRel' || el.id === 'filtroR') { if (el.id === 'alRel') alRel = el.value; else filtroR = el.value; const aperto = $('#main details')?.open; disegna(); if (aperto) $('#main details').open = true; return; }
+  if (el.dataset.o === 'rl' && el.tagName === 'SELECT') return scegliRelazione(el);
+  // solo scelte e spunte: ridisegnare all'uscita da un campo di testo farebbe perdere il clic successivo
+  if (el.dataset.o === 'lu' && el.dataset.k === 'dentro') { disegna(); return; }
   if (el.id === 'progetti') { await salva(); apri(elenco.find(p => p.id === el.value)); return; }
   if (el.id === 'schema') {
     const usate = P.scene.some(s => s.tappa);
@@ -1383,9 +2123,291 @@ tema(!!document.documentElement.dataset.tema);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(console.warn);
 })();
 
+$('#autoFile').addEventListener('click', premiFile);
+
+/* ---------- Cerca e sostituisci ---------- */
+let esclusi = new Set(), trovati = [];
+// tutti i campi di testo in cui cercare: oggetto, chiave, dove si trova, come raggiungerlo
+function campiTesto(tutto) {
+  const out = [], campi = (ogg, chiavi, dove, vai) => chiavi.forEach(k => ogg[k] && out.push({ogg, k, dove, vai}));
+  P.scene.forEach((s, i) => {
+    const dove = `Scena ${i + 1}`, vai = ['Scene', 'selS', s.id];
+    campi(s, ['testo'], dove, vai);
+    if (!tutto) return;
+    campi(s, ['titolo', 'sintesi', 'note', 'luogo', 'linea', 'povAltro'], dove, vai);
+    s.commenti.forEach(c => campi(c, ['testo'], dove + ', commento', vai));
+  });
+  if (!tutto) return out;
+  campi(P, ['titolo', 'genere', 'premessa', 'tema', 'note'], 'Progetto', ['Progetto']);
+  P.capitoli.forEach(c => campi(c, ['titolo'], 'Capitolo', ['Progetto']));
+  P.tappe.forEach(t => campi(t, ['nome'], 'Trama', ['Trama']));
+  P.personaggi.forEach(p => campi(p, ['nome', 'descrizione', 'ruolo', 'desiderio', 'bisogno', 'difetto', 'arco', 'voce', 'relazioni', 'note'], `Personaggio: ${nomeP(p)}`, ['Personaggi', 'selP', p.id]));
+  P.luoghi.forEach(l => campi(l, ['nome', 'tipo', 'descrizione', 'note'], `Luogo: ${nomeDi(l)}`, ['Luoghi', 'selL', l.id]));
+  P.oggetti.forEach(o => campi(o, ['nome', 'descrizione', 'importanza', 'note'], `Oggetto: ${nomeDi(o)}`, ['Oggetti', 'selO', o.id]));
+  P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note'] : ['note'], `Relazione ${i + 1}`, ['Relazioni']));
+  return out;
+}
+function modello() {
+  const q = $('#cq').value;
+  if (!q) return null;
+  // apostrofo dritto e tipografico si equivalgono
+  let re = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]");
+  if ($('#cparole').checked) re = `(?<![\\p{L}\\p{N}_])${re}(?![\\p{L}\\p{N}_])`;
+  return new RegExp(re, $('#cmaiusc').checked ? 'gu' : 'giu');
+}
+// senza distinzione di maiuscole, la sostituzione riprende l'iniziale maiuscola o il tutto maiuscolo
+function adatta(trovato, nuovo) {
+  if ($('#cmaiusc').checked || !nuovo) return nuovo;
+  if (trovato.length > 1 && trovato === trovato.toUpperCase() && trovato !== trovato.toLowerCase()) return nuovo.toUpperCase();
+  return /^\p{Lu}/u.test(trovato) ? nuovo[0].toUpperCase() + nuovo.slice(1) : nuovo;
+}
+function cercaNelProgetto() {
+  const re = modello();
+  trovati = !re ? [] : campiTesto($('#ctutto').checked).flatMap((c, n) => [...c.ogg[c.k].matchAll(re)].map(m => ({...c, chiave: `${n}:${m.index}`, da: m.index, a: m.index + m[0].length})));
+  const scelti = trovati.filter(t => !esclusi.has(t.chiave)).length;
+  $('#cesito').textContent = !re ? '' : `${trovati.length} occorrenze${scelti < trovati.length ? `, ${scelti} da sostituire` : ''}`;
+  $('#csost').disabled = !scelti;
+  $('#crisultati').innerHTML = trovati.slice(0, 300).map((t, i) => {
+    const v = t.ogg[t.k], prima = v.slice(Math.max(0, t.da - 30), t.da), dopo = v.slice(t.a, t.a + 30);
+    return `<div class="trovato"><input type="checkbox" data-t="${i}" aria-label="Sostituisci questa" ${esclusi.has(t.chiave) ? '' : 'checked'}><button type="button" data-vai="${i}"><span class="mut">${esc(t.dove)}</span><br>…${esc(prima)}<mark>${esc(v.slice(t.da, t.a))}</mark>${esc(dopo)}…</button></div>`;
+  }).join('') + (trovati.length > 300 ? '<p class="mut">Sono elencate le prime 300; la sostituzione vale anche per le altre.</p>' : '');
+}
+async function sostituisciTutto() {
+  const re = modello(), nuovo = $('#cr').value, scelti = trovati.filter(t => !esclusi.has(t.chiave));
+  if (!re || !scelti.length) return;
+  await salva(); await copia(P);
+  const perCampo = new Map();
+  for (const t of scelti) {
+    if (!perCampo.has(t.ogg)) perCampo.set(t.ogg, new Map());
+    const m = perCampo.get(t.ogg);
+    if (!m.has(t.k)) m.set(t.k, []);
+    m.get(t.k).push(t);
+  }
+  for (const [ogg, campi] of perCampo) for (const [k, voci] of campi) {
+    let v = ogg[k];
+    for (const t of [...voci].reverse()) v = v.slice(0, t.da) + adatta(v.slice(t.da, t.a), nuovo) + v.slice(t.a);
+    ogg[k] = v;
+    // i commenti restano agganciati al testo sostituito (solo se in quella scena si sostituisce ovunque)
+    if (k === 'testo' && ogg.commenti && voci.length === trovati.filter(t => t.ogg === ogg && t.k === k).length)
+      for (const c of ogg.commenti) for (const x of ['cit', 'mostra', 'prima', 'dopo']) c[x] = c[x].replace(re, m => adatta(m, nuovo));
+  }
+  esclusi.clear(); tocca(); disegna(); cercaNelProgetto();
+  $('#cesito').textContent = `Sostituite ${scelti.length}. La versione precedente è in Progetto → Copie automatiche.`;
+}
+function vaiA(t) {
+  $('#cerca').close();
+  const [v, sel, id] = t.vai;
+  vista = v; if (sel) AZIONI[sel](id);
+  if (P.avanzate[v.toLowerCase()] === false) P.avanzate[v.toLowerCase()] = true;
+  disegna();
+  const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (v === 'Progetto' ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
+  if (!campo || !campo.setSelectionRange) return;
+  campo.focus(); campo.setSelectionRange(t.da, t.a);
+  campo.scrollIntoView({block: 'center'});
+}
+function apriCerca() {
+  if (document.querySelector('dialog[open]')) return;
+  esclusi.clear(); $('#cerca').showModal(); $('#cq').select(); cercaNelProgetto();
+}
+$('#apriCerca').addEventListener('click', apriCerca);
+$('#chiudiCerca').addEventListener('click', () => $('#cerca').close());
+$('#csost').addEventListener('click', sostituisciTutto);
+$('#cerca').addEventListener('input', e => {
+  if (e.target.dataset.t !== undefined) {
+    const chiave = trovati[e.target.dataset.t].chiave;
+    if (e.target.checked) esclusi.delete(chiave); else esclusi.add(chiave);
+    const scelti = trovati.length - esclusi.size;
+    $('#cesito').textContent = `${trovati.length} occorrenze, ${scelti} da sostituire`;
+    $('#csost').disabled = !scelti;
+  } else if (e.target.id !== 'cr') { esclusi.clear(); cercaNelProgetto(); }
+});
+$('#cerca').addEventListener('click', e => { const b = e.target.closest('[data-vai]'); if (b) vaiA(trovati[b.dataset.vai]); });
+
+/* ---------- Modalità concentrazione ---------- */
+let inSchermoIntero = false; // lo schermo intero è stato davvero ottenuto da questa modalità
+function concentra(si) {
+  if (si === document.body.classList.contains('concentrato')) return;
+  document.body.classList.toggle('concentrato', si);
+  if (si) {
+    document.documentElement.requestFullscreen?.().then(() => { inSchermoIntero = document.body.classList.contains('concentrato'); if (!inSchermoIntero) document.exitFullscreen().catch(() => {}); }).catch(() => {}); // non concesso nelle anteprime: resta a finestra
+    $('textarea[data-k=testo]')?.focus({preventScroll: true});
+    scrollTo(0, 0);
+  } else { inSchermoIntero = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+}
+const alternaConcentrazione = () => concentra(!document.body.classList.contains('concentrato'));
+document.addEventListener('click', e => { if (e.target.closest('[data-conc]')) alternaConcentrazione(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && inSchermoIntero) concentra(false); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyF') { e.preventDefault(); apriCerca(); }
+  if (e.ctrlKey && e.altKey && e.code === 'KeyF' && vista === 'Scene' && trova('sc', selS)) { e.preventDefault(); alternaConcentrazione(); }
+});
+// Esc chiude prima il pannello dei sinonimi, poi la concentrazione
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]') && ($('#sinonimi')?.hidden ?? true)) concentra(false);
+}, true);
+
 /* ---------- Istruzioni ---------- */
 $('#apriGuida').addEventListener('click', () => { $('#guida').showModal(); $('#guida').scrollTop = 0; });
 $('#chiudiGuida').addEventListener('click', () => $('#guida').close());
+
+/* ---------- Suggerimenti (tooltip) nello stile dell'app ---------- */
+const SUGG_VISTE = {
+  Progetto: 'Titolo, forma, genere, lunghezza prevista, capitoli, copie di sicurezza e opzioni del progetto',
+  Trama: 'Schema narrativo e tappe: la struttura della storia',
+  Scene: 'Le scene: sintesi, personaggi presenti, punto di vista e testo da scrivere',
+  Personaggi: 'Le schede dei personaggi',
+  Luoghi: 'I luoghi della storia, annidabili (dalla stanza al continente)',
+  Oggetti: 'Gli oggetti importanti della storia',
+  Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
+  Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
+  Controlli: 'Segnalazioni su parti mancanti o incongruenti'
+};
+const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo'};
+const SUGG_AZ = {
+  aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
+  importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
+  aggiungiS: 'Crea una nuova scena e ne apre la scheda', aggiungiP: 'Crea un nuovo personaggio', aggiungiL: 'Crea un nuovo luogo', aggiungiO: 'Crea un nuovo oggetto', aggiungiR: 'Crea una nuova relazione',
+  aggiungiDentro: 'Crea un luogo contenuto in questo', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
+  relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
+  selS: 'Apre questa scena', selP: 'Apre questo personaggio', selL: 'Apre questo luogo', selO: 'Apre questo oggetto',
+  ripristina: 'Ripristina il progetto allo stato di questa copia di sicurezza', eliminaProgetto: 'Elimina questo progetto da questo browser'
+};
+const SUGG_ALTRI = [
+  ['[data-cm=salva]', 'Salva il commento'], ['[data-cm=annulla]', 'Chiude senza salvare'], ['[data-cm=modifica]', 'Modifica il testo del commento'], ['[data-cm=elimina]', 'Elimina il commento'],
+  ['[data-cerca]', 'Cerca nel dizionario'], ['[data-chiudi]', 'Chiude il pannello dei sinonimi'], ['[data-vai]', 'Va a questo punto del progetto'],
+  ['[data-sin]', 'Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)'], ['[data-conc]', 'Esce dalla modalità concentrazione (Esc)'],
+  ['#chiudiGuida', 'Chiude le istruzioni (Esc)'], ['#chiudiCerca', 'Chiude la ricerca (Esc)'], ['#csost', 'Sostituisce le occorrenze con la casella spuntata']
+];
+const suggerimento = el => {
+  if (el.dataset.tip) return el.dataset.tip;
+  if (el.tagName !== 'BUTTON') return '';
+  const d = el.dataset;
+  if (d.a === 'vista') return SUGG_VISTE[d.id] || '';
+  if (d.a === 'togli') return SUGG_TOGLI[d.o] || '';
+  if (d.a) return SUGG_AZ[d.a] || '';
+  return SUGG_ALTRI.find(([sel]) => el.matches(sel))?.[1] || '';
+};
+(() => {
+  const t = document.createElement('div');
+  // popover: sta sopra anche alle finestre di dialogo modali
+  const pop = 'showPopover' in t;
+  t.id = 'tip'; t.setAttribute('role', 'tooltip');
+  if (pop) t.popover = 'manual'; else t.hidden = true;
+  document.body.append(t);
+  let su = null, timer = 0;
+  const nascondi = () => { clearTimeout(timer); if (pop) { if (t.matches(':popover-open')) t.hidePopover(); } else t.hidden = true; su = null; };
+  const mostra = el => {
+    su = el; t.textContent = suggerimento(el);
+    if (pop) { if (!t.matches(':popover-open')) t.showPopover(); } else t.hidden = false;
+    const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+    let x = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+    let y = r.bottom + 8;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  };
+  const cerca = e => { const el = e.target.closest?.('[data-tip],button'); return el && suggerimento(el) ? el : null; };
+  const prepara = el => { if (!el.hasAttribute('aria-description')) el.setAttribute('aria-description', suggerimento(el)); };
+  document.addEventListener('mouseover', e => { const el = cerca(e); if (!el || el === su) return; prepara(el); clearTimeout(timer); timer = setTimeout(() => mostra(el), 350); });
+  document.addEventListener('mouseout', e => { const el = cerca(e); if (el && !el.contains(e.relatedTarget)) nascondi(); });
+  document.addEventListener('focusin', e => { const el = cerca(e); if (el && el.matches(':focus-visible')) { prepara(el); mostra(el); } });
+  document.addEventListener('focusout', nascondi);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && su) nascondi(); }, true);
+  // su schermi tattili non c'è il passaggio del mouse: il tocco sulla «i» mostra la spiegazione
+  document.addEventListener('click', e => { const el = e.target.closest?.('.info'); if (el) { prepara(el); su === el ? nascondi() : mostra(el); } else nascondi(); });
+  addEventListener('scroll', nascondi, true);
+})();
+
+/* ---------- Stampa e PDF: si stampa sempre la Lettura ---------- */
+let vistaPrimaStampa = null;
+addEventListener('beforeprint', () => { if (P && vista !== 'Lettura') { vistaPrimaStampa = vista; vista = 'Lettura'; disegna(); } });
+addEventListener('afterprint', () => { if (vistaPrimaStampa) { vista = vistaPrimaStampa; vistaPrimaStampa = null; disegna(); } });
+
+/* ---------- Correzione ortografica del browser ---------- */
+let ortografia = true;
+try { ortografia = localStorage.getItem('arcana-ortografia') !== '0'; } catch {}
+function applicaOrtografia() {
+  document.querySelectorAll('#main textarea, #main input:not([type]), #main input[type=text]').forEach(el => { el.lang = 'it'; el.spellcheck = ortografia; });
+  document.querySelectorAll('[data-ort]').forEach(b => { b.setAttribute('aria-pressed', ortografia); b.textContent = 'Ortografia: ' + (ortografia ? 'sì' : 'no'); });
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-ort]')) return;
+  ortografia = !ortografia;
+  try { localStorage.setItem('arcana-ortografia', ortografia ? '1' : '0'); } catch {}
+  applicaOrtografia();
+});
+
+/* ---------- Importa testo esistente ---------- */
+const SEPARATORE = /^\s*(?:([*\-_])\s*){3,}$/;
+// divide un testo in scene (ed eventualmente capitoli); funzione pura, provata dai test
+function dividiTesto(t, modo, unisci = false) {
+  t = t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const blocchi = [], capitoli = [];
+  let cur = {titolo: '', righe: []}, cap = '';
+  const chiudi = () => { if (cur.titolo || cur.righe.some(r => r.trim())) blocchi.push({...cur, cap}); };
+  const livello = {h1: 1, h2: 2, h3: 3}[modo];
+  for (const r of t.split('\n')) {
+    const h = r.match(/^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/);
+    if (modo === 'capitoli' && h && h[1].length === 1) { chiudi(); cap = h[2]; capitoli.push(cap); cur = {titolo: '', righe: []}; continue; }
+    if (livello && h && h[1].length === livello) { chiudi(); cur = {titolo: h[2], righe: []}; continue; }
+    if ((modo === 'stacchi' || modo === 'capitoli') && SEPARATORE.test(r)) { chiudi(); cur = {titolo: '', righe: []}; continue; }
+    cur.righe.push(r);
+  }
+  chiudi();
+  const testo = righe => {
+    let par = [], out = [];
+    for (const r of righe) { if (r.trim()) par.push(r.trim()); else if (par.length) { out.push(par); par = []; } }
+    if (par.length) out.push(par);
+    return out.map(p => unisci ? p.join(' ') : p.join('\n')).join(unisci ? '\n\n' : '\n\n').trim();
+  };
+  return {scene: blocchi.map(b => ({titolo: b.titolo, testo: testo(b.righe), cap: b.cap})), capitoli: [...new Set(capitoli)]};
+}
+async function leggiTestoFile(f) {
+  const b = await f.arrayBuffer();
+  let t = new TextDecoder('utf-8').decode(b);
+  if (t.includes('\uFFFD')) t = new TextDecoder('windows-1252').decode(b);
+  return t;
+}
+function anteprimaImporta() {
+  const r = dividiTesto($('#itTesto').value, $('#itModo').value, $('#itUnisci').checked);
+  const parole = r.scene.reduce((n, x) => n + (x.testo.match(/[\p{L}\p{N}]+/gu) || []).length, 0);
+  $('#itAnteprima').textContent = !r.scene.length ? 'Nessun testo da importare.' : `Verranno aggiunte ${r.scene.length} ${r.scene.length === 1 ? 'scena' : 'scene'}${r.capitoli.length ? ` e ${r.capitoli.length} ${r.capitoli.length === 1 ? 'capitolo' : 'capitoli'}` : ''} (${parole.toLocaleString('it-IT')} parole).`;
+  $('#itOk').disabled = !r.scene.length;
+}
+AZIONI.importaTesto = () => {
+  $('#itTesto').value = ''; $('#itNome').textContent = ''; $('#itUnisci').checked = false;
+  const cap = $('#itModo option[value=capitoli]'); cap.hidden = cap.disabled = P.tipo !== 'romanzo';
+  if (P.tipo !== 'romanzo' && $('#itModo').value === 'capitoli') $('#itModo').value = 'stacchi';
+  anteprimaImporta(); $('#importaTesto').showModal();
+};
+document.addEventListener('click', async e => {
+  const d = $('#importaTesto');
+  if (e.target.closest('#itFile')) $('#itInput').click();
+  if (e.target.closest('#itChiudi')) d.close();
+  if (e.target.closest('#itOk')) {
+    const r = dividiTesto($('#itTesto').value, $('#itModo').value, $('#itUnisci').checked);
+    if (!r.scene.length) return;
+    d.close();
+    await salva(); await copia(P);
+    const ids = new Map(r.capitoli.map(c => [c, uid()]));
+    if (P.tipo === 'romanzo') r.capitoli.forEach(c => P.capitoli.push({id: ids.get(c), titolo: c}));
+    const nuove = r.scene.map(x => ({id: uid(), titolo: x.titolo, sintesi: '', pov: '', luogo: '', linea: '', stato: 'Bozza', capitolo: P.tipo === 'romanzo' && x.cap ? ids.get(x.cap) : '', tappa: '', testo: x.testo, note: '', presenti: [], commenti: []}));
+    P.scene.push(...nuove); selS = nuove[0].id; vista = 'Scene';
+    tocca(); disegna();
+  }
+});
+document.addEventListener('input', e => { if (['itTesto', 'itUnisci'].includes(e.target.id)) anteprimaImporta(); });
+document.addEventListener('change', async e => {
+  if (e.target.id === 'itModo') anteprimaImporta();
+  if (e.target.id === 'itInput') {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (f.size > 8e6) { $('#itNome').textContent = 'File troppo grande.'; return; }
+    $('#itTesto').value = await leggiTestoFile(f); $('#itNome').textContent = f.name;
+    const t = $('#itTesto').value;
+    if (/^#\s/m.test(t) && !SEPARATORE.test(t) && $('#itModo').value === 'stacchi') $('#itModo').value = P.tipo === 'romanzo' ? 'capitoli' : 'h1';
+    anteprimaImporta();
+  }
+});
 </script>
 </body>
 </html>
