@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 0.23 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 0.23.1 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -506,7 +506,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="annulla" role="status" hidden><span></span><button type="button" id="annullaBtn">Annulla</button></div>
-<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.23 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 0.23.1 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -782,11 +782,19 @@ async function recupera() {
   } catch (e) { console.warn('Recupero non riuscito', e); }
 }
 
+// chiede al browser di non cancellare l'archivio locale quando manca spazio; una volta sola, dopo il primo salvataggio
+// (Chrome decide da solo; Firefox può mostrare una richiesta di permesso)
+let durevoleChiesto = false;
+function archivioDurevole() {
+  if (durevoleChiesto) return;
+  durevoleChiesto = true;
+  try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+}
 async function salva() {
   clearTimeout(timer); timer = null;
   if (!P) return;
   const pr = P, versione = pr.modificato;
-  try { aggiornaDiario(); await scrivi(pr); salvato = versione; togliEmergenza(pr.id, versione); stato(); }
+  try { aggiornaDiario(); await scrivi(pr); salvato = versione; togliEmergenza(pr.id, versione); stato(); archivioDurevole(); }
   catch (e) { $('#stato').textContent = 'ERRORE di salvataggio: usa «Salva JSON»'; console.error(e); }
 }
 // «Annulla» dopo un'eliminazione: vale finché non si fa un'altra modifica

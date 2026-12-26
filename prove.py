@@ -312,6 +312,15 @@ def prova_statistiche(g):
     assert 'Oggi: 20' in g.inner_text('#stat').replace('\n', ' ')
 
 
+def prova_archivio_durevole(g):
+    g.evaluate("window.__persist = 0; navigator.storage.persist = async () => { window.__persist++; return true; }")
+    nuova_scena(g, 'Testo.')
+    g.wait_for_timeout(900)
+    nuova_scena(g, 'Altro testo.')
+    g.wait_for_timeout(900)
+    assert g.evaluate('window.__persist') == 1
+
+
 def prova_dati_vecchi(g):
     importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'Vecchio',
                 'personaggi': [{'id': 'c', 'nome': 'Cugino'}], 'luoghi': [{'id': 'l', 'nome': 'Poligono'}],

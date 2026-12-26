@@ -262,11 +262,19 @@ async function recupera() {
   } catch (e) { console.warn('Recupero non riuscito', e); }
 }
 
+// chiede al browser di non cancellare l'archivio locale quando manca spazio; una volta sola, dopo il primo salvataggio
+// (Chrome decide da solo; Firefox può mostrare una richiesta di permesso)
+let durevoleChiesto = false;
+function archivioDurevole() {
+  if (durevoleChiesto) return;
+  durevoleChiesto = true;
+  try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+}
 async function salva() {
   clearTimeout(timer); timer = null;
   if (!P) return;
   const pr = P, versione = pr.modificato;
-  try { aggiornaDiario(); await scrivi(pr); salvato = versione; togliEmergenza(pr.id, versione); stato(); }
+  try { aggiornaDiario(); await scrivi(pr); salvato = versione; togliEmergenza(pr.id, versione); stato(); archivioDurevole(); }
   catch (e) { $('#stato').textContent = 'ERRORE di salvataggio: usa «Salva JSON»'; console.error(e); }
 }
 // «Annulla» dopo un'eliminazione: vale finché non si fa un'altra modifica
