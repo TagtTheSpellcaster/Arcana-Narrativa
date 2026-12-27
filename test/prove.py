@@ -281,7 +281,7 @@ def prova_annulla_eliminazione(g):
     nuova_scena(g, 'Seconda.')
     scheda(g, 'Scene')
     g.click('#main button[data-a=togli][data-o=sc]')
-    g.click('dialog button[value=si]')
+    g.click('dialog[open] button[value=si]')
     g.wait_for_selector('#annulla', state='visible')
     assert g.locator('#main button[data-a=selS]').count() == 1
     g.click('#annullaBtn')
@@ -289,7 +289,7 @@ def prova_annulla_eliminazione(g):
     assert g.is_hidden('#annulla')
     # dopo un'altra modifica l'annullamento non è più offerto
     g.click('#main button[data-a=togli][data-o=sc]')
-    g.click('dialog button[value=si]')
+    g.click('dialog[open] button[value=si]')
     g.wait_for_selector('#annulla', state='visible')
     g.fill('textarea[data-k=testo]', 'Cambiata.')
     assert g.is_hidden('#annulla')
@@ -354,7 +354,7 @@ def prova_cronologia(g):
     assert d('Giorno 3')['r'] == 1 and d('')['r'] == 2 and d('1 gennaio 1900')['k'].startswith('1900-01-01')
     assert g.evaluate("['Giorno 10', 'Giorno 2'].sort((a, b) => confrontaQuando(chiaveQuando(a), chiaveQuando(b)))") == ['Giorno 2', 'Giorno 10']
     # eliminazione e annulla
-    g.click('#main button[data-a=togli][data-o=ev]'); g.click('dialog button[value=si]')
+    g.click('#main button[data-a=togli][data-o=ev]'); g.click('dialog[open] button[value=si]')
     assert not any('Evento' in x for x in ordine())
     g.click('#annullaBtn')
     assert any('Evento' in x for x in ordine())
@@ -427,6 +427,132 @@ def prova_relazioni(g):
     assert 'con Ettore (Poligono)' in g.locator('table.pos').inner_text()
     voci = g.locator('.rel >> nth=0').locator('[data-k=rel] option').all_inner_texts()
     assert 'si trova in' in voci and 'coniuge di' not in voci
+
+
+def prova_luoghi_gruppi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Mappa', 'luoghi': [
+        {'id': 'it', 'nome': 'Italia', 'tipo': 'Paese'}, {'id': 'ro', 'nome': 'Roma', 'tipo': 'Città', 'dentro': 'it'},
+        {'id': 'ca', 'nome': 'Casa', 'tipo': 'Edificio', 'dentro': 'ro'}, {'id': 'st', 'nome': 'Studio', 'tipo': 'Stanza', 'dentro': 'ca'},
+        {'id': 'ap', 'nome': 'Appia', 'tipo': 'Via', 'dentro': 'ro'}, {'id': 'ri', 'nome': 'Rifugio', 'tipo': 'Bunker', 'dentro': 'ro'}]})
+    scheda(g, 'Progetto')
+    g.check('[data-av=luoghi]')
+    scheda(g, 'Luoghi')
+    voce = lambda n: g.locator('.list button', has_text=n).first
+    assert 'k-geo' in voce('Italia').get_attribute('class') and 'k-interno' in voce('Studio').get_attribute('class')
+    assert 'k-altro' in voce('Rifugio').get_attribute('class') and '⚠' not in g.locator('.list').inner_text()
+    assert 'geografico' in g.inner_text('.legenda')
+    voce('Studio').click()
+    tipi = g.locator('[data-tipoluogo] option').all_inner_texts()
+    assert all(t in tipi for t in ['Via', 'Piazza', 'Viale', 'Strada', 'Altro…'])
+    assert g.locator('[data-tipoluogo] optgroup').count() == 2 and g.locator('[data-k=dentro] optgroup').count() == 3
+    # collocazione insolita: la conferma può essere rifiutata (si torna al valore precedente) o accettata (mai blocco)
+    g.select_option('[data-k=dentro]', 'ro')
+    assert g.locator('dialog[open]').count() == 1 and 'insolita' in g.inner_text('dialog[open]')
+    g.click('dialog[open] button[value=no]')
+    assert g.input_value('[data-k=dentro]') == 'ca' and '⚠' not in g.locator('.list').inner_text()
+    g.select_option('[data-k=dentro]', 'ro')
+    g.click('dialog[open] button[value=si]')
+    assert g.input_value('[data-k=dentro]') == 'ro' and '⚠' in voce('Studio').inner_text() and 'insolita' in g.inner_text('#main .avviso')
+    # la collocazione ammessa non chiede nulla; il cambio di tipo controlla anche i contenuti
+    g.select_option('[data-k=dentro]', 'ca')
+    assert g.locator('dialog[open]').count() == 0 and '⚠' not in g.locator('.list').inner_text()
+    voce('Casa').click()
+    g.select_option('[data-tipoluogo]', 'Paese')
+    assert 'insolita' in g.inner_text('dialog[open]')
+    g.click('dialog[open] button[value=si]')
+    assert '⚠' in voce('Casa').inner_text() and '⚠' in voce('Studio').inner_text()
+    # tipo libero
+    g.select_option('[data-tipoluogo]', '__altro')
+    g.fill('input[data-k=tipo]', 'Pianeta')
+    salvato(g)
+    g.reload(); scheda(g, 'Luoghi'); voce('Casa').click()
+    assert g.input_value('input[data-k=tipo]') == 'Pianeta' and g.input_value('[data-tipoluogo]') == '__altro'
+    assert 'k-altro' in voce('Casa').get_attribute('class')
+
+
+CONTROLLO_MOTORE = """async () => {
+  let seme = 12345; Math.random = () => (seme = (seme * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const prima = nomi === null, N = await caricaNomi(), male = [], tot = {n: 0};
+  const buono = (d, v) => { tot.n++; if (typeof v !== 'string' || !v.trim() || /undefined|NaN|\\bnull\\b|\\[object|\\$/.test(v)) male.push(d + ' -> ' + JSON.stringify(v)); };
+  const sotto = [...new Set(Object.values(N.sottotipiDiTipo).flat())];
+  for (const cat of ['reali', 'sounding']) for (const lang of Object.keys(N.lingue)) {
+    N.config({category: cat, language: lang});
+    for (const t of ['maschile', 'femminile']) for (let i = 0; i < 8; i++) buono(`${cat}/${lang}/${t}`, N.genera(t));
+    for (const s of ['all', ...sotto]) for (let i = 0; i < 3; i++) buono(`${cat}/${lang}/${s}`, N.genera('localita', s));
+  }
+  for (const [cat, razze] of [['fantasy', N.razzeFantasy], ['scifi', N.razzeScifi]]) for (const r of Object.keys(razze)) {
+    N.config({category: cat, race: r});
+    for (const t of ['maschile', 'femminile']) for (let i = 0; i < 8; i++) buono(`${cat}/${r}/${t}`, N.genera(t));
+    for (const s of sotto) for (let i = 0; i < 3; i++) buono(`${cat}/${r}/${s}`, N.genera('localita', s));
+  }
+  for (const setting of ['auto', 'contemporanea', 'fantasy', 'fantascienza']) for (const cat of ['reali', 'fantasy', 'scifi']) {
+    N.config({category: cat, setting, language: 'it', race: cat === 'fantasy' ? 'orchi' : 'umani_scifi'});
+    for (let i = 0; i < 10; i++) {
+      const c = N.personaggio(N.chiaviPersonaggio, i % 2 ? 'maschile' : 'femminile', {altri: ['Marta']});
+      for (const k of N.chiaviPersonaggio) {
+        if (k === 'sfere' || k === 'archetipi') { tot.n++; if (!Array.isArray(c[k]) || c[k].length !== 1) male.push('pers/' + k); }
+        else buono(`pers/${cat}/${setting}/${k}`, c[k]);
+      }
+    }
+  }
+  N.config({category: 'reali', language: 'ja'});
+  const vie = new Set(Array.from({length: 40}, () => N.genera('localita', 'via')));
+  N.config({category: 'reali', language: 'it'});
+  const paesi = new Set(Array.from({length: 80}, () => N.genera('localita', 'paese')));
+  return {prima, male, n: tot.n, vie: [...vie], paesi: [...paesi], lingue: Object.keys(N.lingue).length};
+}"""
+
+
+def prova_motore_nomi(g):
+    assert g.evaluate('nomi') is None  # caricamento pigro: non all'avvio
+    r = g.evaluate(CONTROLLO_MOTORE)
+    assert r['prima'] and r['n'] > 3000 and r['lingue'] == 22, r['n']
+    assert not r['male'], r['male'][:10]
+    # toponimi stranieri: forma originale col solo generico tradotto tra parentesi
+    assert any(v.endswith(')') and ' (Via ' in v for v in r['vie']), r['vie'][:5]
+    assert r['paesi'] and all('(' not in v for v in r['paesi']), r['paesi'][:5]
+    assert g.evaluate('(async () => (await caricaNomi()) === (await caricaNomi()))()')
+
+
+def prova_proponi_nomi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Nomi',
+                'personaggi': [{'id': 'a', 'nome': ''}, {'id': 'b', 'nome': 'Bruno'}],
+                'luoghi': [{'id': 'v', 'nome': '', 'tipo': 'Via'}, {'id': 'x', 'nome': '', 'tipo': 'Bunker'}]})
+    assert g.evaluate('nomi') is None
+    scheda(g, 'Personaggi')
+    g.locator('.list button', has_text='Senza nome').click()
+    assert g.locator('#nm [data-nm]').count() == 0  # impostazioni solo dopo il primo caricamento
+    g.click('#nm [data-a=nomiProponi]')
+    g.wait_for_selector('.nm-chip')
+    chip = g.locator('.nm-chip')
+    assert 1 <= chip.count() <= 8 and 'Reale' in g.inner_text('.nm-fonte')
+    nome = chip.nth(1).inner_text()
+    chip.nth(1).click()
+    assert g.input_value('#main input[data-k=nome]') == nome
+    assert nome in g.locator('.list').inner_text()          # sostituzione immediata, l'elenco si aggiorna
+    assert g.evaluate('P.personaggi[0].nome') == nome
+    # impostazioni: dipendono dalla categoria, restano nel browser e non nel progetto
+    g.locator('#nmImp summary').click()
+    g.select_option('[data-nm=category]', 'fantasy')
+    assert g.locator('[data-nm=race]').count() == 1 and g.locator('[data-nm=language]').count() == 0
+    assert g.locator('[data-nm=fantasyIdentity]').count() == 1 and g.locator('[data-nm=includeEpithet]').count() == 1
+    g.select_option('[data-nm=genere]', 'femminile')
+    g.click('#nm [data-a=nomiProponi]')
+    g.wait_for_function("document.querySelector('.nm-fonte')?.textContent.includes('Fantasy')")
+    assert 'Altri nomi' in g.inner_text('#nm .nm-azioni')
+    assert g.evaluate("JSON.parse(localStorage.getItem('arcana-nomi')).category") == 'fantasy'
+    assert 'arcana-nomi' not in json.dumps(g.evaluate('P')) and 'category' not in g.evaluate('JSON.stringify(P)')
+    # luoghi: il tipo guida il generatore; tipo senza generatore specifico: avviso e nomi geografici generici
+    g.select_option('[data-nm=category]', 'reali'); g.select_option('[data-nm=language]', 'ja')
+    scheda(g, 'Progetto'); g.check('[data-av=luoghi]'); scheda(g, 'Luoghi')
+    g.locator('.list button', has_text='Senza nome').first.click()
+    g.click('#nm [data-a=nomiProponi]'); g.wait_for_selector('.nm-chip')
+    assert 'Reale · Giapponese' in g.inner_text('.nm-fonte') and 'nessun generatore' not in g.inner_text('.nm-fonte')
+    assert any(c.endswith(')') and '(Via ' in c for c in g.locator('.nm-chip').all_inner_texts()), g.locator('.nm-chip').all_inner_texts()
+    g.locator('.list button', has_text='Senza nome').last.click()
+    g.click('#nm [data-a=nomiProponi]'); g.wait_for_function("document.querySelector('.nm-fonte')?.textContent.includes('Bunker')")
+    g.locator('.nm-chip').first.click()
+    assert g.evaluate("P.luoghi.filter(l => l.nome).length") == 1 and g.evaluate("P.luoghi.find(l => l.tipo === 'Bunker').nome") != ''
 
 
 def prova_schede_avanzate(g):
