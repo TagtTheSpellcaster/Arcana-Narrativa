@@ -24,6 +24,24 @@ def caratteri():
     return re.sub(r'url\(@@FONT:(.+?)@@\)', incorpora, leggi(DATI / 'caratteri' / 'caratteri.css'))
 
 
+def anteprima():
+    """Meta tag per le anteprime sui social. L'indirizzo assoluto del sito sta nel file SITO (una riga);
+    senza quel file i tag non vengono scritti."""
+    f = RADICE / 'SITO'
+    sito = f.read_text(encoding='utf-8').strip() if f.exists() else ''
+    if not sito:
+        return ''
+    sito = sito.rstrip('/') + '/'
+    desc = 'Racconti e romanzi offline: trama, scene, personaggi, luoghi e lettura in un solo file, senza account.'
+    righe = [('name', 'description', desc), ('property', 'og:type', 'website'), ('property', 'og:locale', 'it_IT'),
+             ('property', 'og:site_name', 'Arcana Narrativa'), ('property', 'og:title', 'Arcana Narrativa'),
+             ('property', 'og:description', desc), ('property', 'og:url', sito), ('property', 'og:image', sito + 'og-image.png'),
+             ('property', 'og:image:width', '1200'), ('property', 'og:image:height', '630'),
+             ('property', 'og:image:alt', 'Arcana Narrativa: racconti e romanzi offline'),
+             ('name', 'twitter:card', 'summary_large_image'), ('name', 'twitter:image', sito + 'og-image.png')]
+    return '\n'.join(f'<meta {a}="{b}" content="{c}">' for a, b, c in righe)
+
+
 def contrari():
     """Pulisce l'estratto del Wikizionario: una riga per parola: parola, categorie (v/n), contrari."""
     with gzip.open(DATI / 'contrari' / 'contrari-it.json.gz', 'rt', encoding='utf-8') as f:
@@ -65,6 +83,7 @@ def main():
         '@@CONTRARI@@': contrari(),
         '@@SINONIMI@@': comprimi((DATI / 'sinonimi' / 'th_it_IT_v2.dat').read_bytes()),
         '@@NOMI@@': comprimi(leggi(SRC / 'nomi-motore.js').encode()),
+        '@@OG@@': anteprima(),
     }
     for segnaposto in parti:
         if pagina.count(segnaposto) != 1:
@@ -75,7 +94,7 @@ def main():
     USCITA.mkdir(exist_ok=True)
     (USCITA / 'index.html').write_bytes(pagina.encode('utf-8'))
     (USCITA / 'sw.js').write_bytes(leggi(SRC / 'sw.js').replace('@@VERSIONE@@', versione).encode('utf-8'))
-    for nome in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'):
+    for nome in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'og-image.png'):
         shutil.copy(SRC / nome, USCITA / nome)
     shutil.copy(RADICE / 'LICENSE', USCITA / 'LICENSE')
     (USCITA / '.nojekyll').touch()

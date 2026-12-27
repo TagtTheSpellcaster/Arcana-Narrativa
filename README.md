@@ -54,6 +54,8 @@ Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrom
 | `strumenti/estrai_contrari.py` | rigenera l'estratto dei contrari (scarica i dati da kaikki.org) |
 | `test/prove.py` | prove automatiche |
 | `build.py` | compone tutto in `docs/` |
+| `SITO` | indirizzo pubblico del sito, per i meta tag delle anteprime |
+| `src/og-image.png` | immagine dell'anteprima sui social |
 | `docs/` | **file generati**: l'app pronta. Non modificarli a mano |
 
 ## Modificare l'app
@@ -67,6 +69,8 @@ Per le prove, la prima volta:
     playwright install chromium
 
 Per una nuova versione cambiare il numero in `VERSIONE` ed eseguire di nuovo `build.py`: il numero viene riportato nell'app e nella cache di `sw.js`. Includere `docs/` nel commit.
+
+L'anteprima sui social usa `src/og-image.png` (1200×630, copiata in `docs/`) e l'indirizzo assoluto scritto nel file `SITO`; senza quel file `build.py` non scrive i meta tag `og:`. Dopo la pubblicazione le anteprime già memorizzate dai social si aggiornano con i loro strumenti di verifica (per esempio il Debugger di Facebook).
 
 ## Uso senza compilare
 Basta `docs/index.html`, aperto in Chrome.

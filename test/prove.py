@@ -533,6 +533,9 @@ def prova_proponi_nomi(g):
     assert g.evaluate('P.personaggi[0].nome') == nome
     # impostazioni: dipendono dalla categoria, restano nel browser e non nel progetto
     g.locator('#nmImp summary').click()
+    g.select_option('[data-nm=category]', 'sounding')
+    lingue = g.locator('[data-nm=language] option').all_inner_texts()
+    assert lingue[0] == 'Italiano' and lingue[1:] == sorted(lingue[1:], key=lambda t: t.casefold()) and len(lingue) == 22, lingue
     g.select_option('[data-nm=category]', 'fantasy')
     assert g.locator('[data-nm=race]').count() == 1 and g.locator('[data-nm=language]').count() == 0
     assert g.locator('[data-nm=fantasyIdentity]').count() == 1 and g.locator('[data-nm=includeEpithet]').count() == 1
@@ -595,6 +598,15 @@ def prova_genera_personaggi_e_luoghi(g):
     assert l['tipo'] == 'Stanza' and l['nome'].strip() and l['dentro'] == ''
     assert g.input_value('#main input[data-k=nome]') == l['nome']
     assert g.input_value('#nmTipoGen') == 'Stanza'
+
+
+def prova_anteprima_social(g):
+    og = g.evaluate("Object.fromEntries([...document.querySelectorAll('meta[property]')].filter(m => m.getAttribute('property').startsWith('og:')).map(m => [m.getAttribute('property'), m.content]))")
+    assert og['og:image'] == og['og:url'] + 'og-image.png' and og['og:url'].startswith('https://') and og['og:url'].endswith('/'), og
+    assert og['og:image:width'] == '1200' and og['og:image:height'] == '630' and og['og:title'] == 'Arcana Narrativa'
+    assert g.evaluate("[...document.querySelectorAll('meta')].find(m => m.name === 'twitter:card').content") == 'summary_large_image'
+    png = (Path(__file__).resolve().parent.parent / 'docs' / 'og-image.png').read_bytes()
+    assert png[:8] == b'\x89PNG\r\n\x1a\n' and int.from_bytes(png[16:20], 'big') == 1200 and int.from_bytes(png[20:24], 'big') == 630
 
 
 def prova_schede_avanzate(g):
