@@ -803,6 +803,12 @@ async function righeCompresse(sel) {
   const byte = Uint8Array.from(atob($(sel).textContent), c => c.charCodeAt(0));
   return (await new Response(new Blob([byte]).stream().pipeThrough(new DecompressionStream('gzip'))).text()).split('\n');
 }
+// motore dei nomi (src/nomi-motore.js): decompresso e creato solo alla prima richiesta
+let nomi = null;
+async function caricaNomi() {
+  if (!nomi) nomi = new Function((await righeCompresse('#nomi')).join('\n') + '\nreturn Nomi;')();
+  return nomi;
+}
 async function caricaDizionario() {
   if (dizionario) return;
   const righe = await righeCompresse('#thes');
@@ -891,7 +897,34 @@ document.addEventListener('keydown', e => {
 /* ---------- Viste ---------- */
 /* ---------- Luoghi, oggetti, relazioni ---------- */
 let selL = null, selO = null, selM = null, selC = null, filtroR = '', alRel = ''; // alRel: situazione dopo quella relazione ('' = l'ultima)
-const TIPI_LUOGO = ['Continente','Paese','Regione','Città','Quartiere','Edificio','Piano','Stanza','Mobile','Contenitore','Scomparto','Ambiente naturale','Veicolo'];
+const TIPI_GEO = ['Continente','Paese','Regione','Città','Quartiere','Via','Piazza','Viale','Strada','Ambiente naturale'];
+const TIPI_INTERNI = ['Edificio','Piano','Stanza','Mobile','Contenitore','Scomparto','Veicolo'];
+const TIPI_LUOGO = [...TIPI_GEO, ...TIPI_INTERNI];
+const GRUPPI_LUOGO = {geo: 'Luoghi geografici', interno: 'Edifici, interni, veicoli', altro: 'Altri luoghi (tipo libero o non indicato)'};
+const STRADE = ['Via','Piazza','Viale','Strada'];
+const ALL_APERTO = ['Continente','Paese','Regione','Città','Quartiere',...STRADE,'Ambiente naturale'];
+// per ogni tipo, i tipi di contenitore che non richiedono conferma (il primo livello è sempre ammesso)
+const AMMESSO_IN = {
+  'Continente': [],
+  'Paese': ['Continente'],
+  'Regione': ['Continente','Paese','Regione'],
+  'Città': ['Continente','Paese','Regione','Ambiente naturale'],
+  'Quartiere': ['Città','Quartiere'],
+  'Via': ['Città','Quartiere'], 'Piazza': ['Città','Quartiere'], 'Viale': ['Città','Quartiere'],
+  'Strada': ['Continente','Paese','Regione','Città','Quartiere','Ambiente naturale'],
+  'Ambiente naturale': ['Continente','Paese','Regione','Città','Quartiere','Ambiente naturale'],
+  'Edificio': [...ALL_APERTO, 'Edificio'],
+  'Piano': ['Edificio','Veicolo'],
+  'Stanza': ['Edificio','Piano','Stanza','Veicolo','Ambiente naturale'],
+  'Mobile': ['Edificio','Piano','Stanza','Veicolo','Ambiente naturale',...STRADE],
+  'Contenitore': ['Edificio','Piano','Stanza','Mobile','Contenitore','Scomparto','Veicolo','Ambiente naturale',...STRADE],
+  'Scomparto': ['Edificio','Stanza','Mobile','Contenitore','Scomparto','Veicolo'],
+  'Veicolo': [...ALL_APERTO, 'Edificio','Piano','Stanza','Veicolo']
+};
+const CON_ARTICOLO = {'Continente':'un continente','Paese':'un paese','Regione':'una regione','Città':'una città','Quartiere':'un quartiere','Via':'una via','Piazza':'una piazza','Viale':'un viale','Strada':'una strada','Ambiente naturale':'un ambiente naturale','Edificio':'un edificio','Piano':'un piano','Stanza':'una stanza','Mobile':'un mobile','Contenitore':'un contenitore','Scomparto':'uno scomparto','Veicolo':'un veicolo'};
+// il tipo resta testo libero: si riconoscono solo quelli in elenco, senza badare alle maiuscole
+const tipoNoto = t => TIPI_LUOGO.find(k => k.toLocaleLowerCase('it') === String(t || '').trim().toLocaleLowerCase('it')) || null;
+const famigliaLuogo = t => TIPI_GEO.includes(tipoNoto(t)) ? 'geo' : tipoNoto(t) ? 'interno' : 'altro';
 const nomeDi = x => x?.nome || 'Senza nome';
 const luogoDi = id => P.luoghi.find(l => l.id === id);
 function percorso(id) {
@@ -903,6 +936,21 @@ function dentroDi(id, contenitore) {
   for (let l = luogoDi(id); l; l = luogoDi(l.dentro)) if (l.id === contenitore) return true;
   return false;
 }
+// collocazione insolita: si confronta col primo antenato di tipo riconosciuto (un livello senza tipo non nasconde l'anomalia)
+function fuoriPosto(l) {
+  const tipo = tipoNoto(l.tipo);
+  if (!tipo) return null;
+  for (let su = luogoDi(l.dentro), n = 0; su && n < 50; su = luogoDi(su.dentro), n++) {
+    const tipoSu = tipoNoto(su.tipo);
+    if (tipoSu) return AMMESSO_IN[tipo].includes(tipoSu) ? null : {luogo: l, tipo, su, tipoSu};
+  }
+  return null;
+}
+const descriviLuogo = (l, tipo) => CON_ARTICOLO[tipo] + (l.nome.trim() ? ` («${l.nome.trim()}»)` : '');
+const chiaveFuori = a => `${a.luogo.id}|${a.tipo}|${a.su.id}|${a.tipoSu}`;
+const messaggioFuori = a => { const m = `${descriviLuogo(a.luogo, a.tipo)} dentro ${descriviLuogo(a.su, a.tipoSu)} è una collocazione insolita.`; return m[0].toUpperCase() + m.slice(1); };
+// anomalie del luogo e di tutto ciò che contiene (cambiando tipo o posizione cambiano anche quelle dei discendenti)
+const fuoriPostoDi = l => [l, ...P.luoghi.filter(x => x !== l && dentroDi(x.id, l.id))].map(fuoriPosto).filter(Boolean);
 // luoghi in ordine gerarchico: [luogo, profondità]
 const albero = (su = '', liv = 0) => P.luoghi.filter(l => (luogoDi(l.dentro) ? l.dentro : '') === su).flatMap(l => [[l, liv], ...albero(l.id, liv + 1)]);
 // relazioni predefinite: [nome, tipi ammessi per il soggetto, tipi ammessi per il complemento]; p personaggio, o oggetto, l luogo
@@ -969,25 +1017,40 @@ function legami(id, posizione = true) {
   return `<h3>Relazioni</h3>${posizione ? `<p>${ora ? `Ultima posizione: <b>${esc(ora)}</b>` : '<span class="mut">Nessuna posizione registrata.</span>'}</p>` : ''}<div class="list">${linkR(mie)}</div><button type="button" data-a="relDi" data-id="${id}">+ Relazione</button>`;
 }
 const veloce = (id, a, nome) => `<div class="row nuovo-pg"><input id="${id}" aria-label="${nome}" placeholder="${nome}…" autocomplete="off"><button type="button" data-a="${a}">Aggiungi</button></div>`;
-function elencoE(voci, sel, azione, nuovo, et) {
-  return `<div class="list">${voci.map(([x, liv]) => `<button data-a="${azione}" data-id="${x.id}" class="${x.id === sel ? 'on' : ''}" style="padding-left:${10 + liv * 14}px">${esc(nomeDi(x))}</button>`).join('')}<button data-a="${nuovo}" class="agg">+ ${et}</button></div>`;
+function elencoE(voci, sel, azione, nuovo, et, marca = null) {
+  return `<div class="list">${voci.map(([x, liv]) => `<button data-a="${azione}" data-id="${x.id}" class="${x.id === sel ? 'on' : ''}${marca ? ' ' + marca(x).cl : ''}" ${marca && marca(x).tip ? `title="${esc(marca(x).tip)}"` : ''} style="padding-left:${10 + liv * 14}px">${esc(nomeDi(x))}${marca && marca(x).odd ? ' ⚠' : ''}</button>`).join('')}<button data-a="${nuovo}" class="agg">+ ${et}</button></div>`;
+}
+// il tipo è testo libero: il menu propone i tipi noti, in gruppi; «Altro…» apre un campo di testo
+let tipoLibero = null; // id del luogo con campo di testo aperto
+function selezioneTipoLuogo(l) {
+  const libero = tipoLibero === l.id || (!tipoNoto(l.tipo) && l.tipo.trim() !== ''), noto = libero ? null : tipoNoto(l.tipo);
+  const gruppo = (et, voci) => `<optgroup label="${et}">${voci.map(t => `<option ${t === noto ? 'selected' : ''}>${t}</option>`).join('')}</optgroup>`;
+  return `<div><label>Tipo<select data-tipoluogo="${l.id}" data-prev="${esc(l.tipo)}"><option value="">—</option>${gruppo(GRUPPI_LUOGO.geo, TIPI_GEO)}${gruppo(GRUPPI_LUOGO.interno, TIPI_INTERNI)}<option value="__altro" ${libero ? 'selected' : ''}>Altro…</option></select></label>${libero ? `<input data-o="lu" data-id="${l.id}" data-k="tipo" value="${esc(l.tipo)}" aria-label="Tipo scritto a mano" placeholder="Scrivi il tipo" autocomplete="off" style="margin-top:6px">` : ''}</div>`;
+}
+function selezioneDentro(l, sopra) {
+  const per = {geo: [], interno: [], altro: []};
+  sopra.forEach(([x]) => per[famigliaLuogo(x.tipo)].push(x));
+  const gruppi = Object.keys(per).filter(g => per[g].length).map(g => `<optgroup label="${GRUPPI_LUOGO[g]}">${opzioni(per[g].map(x => [x.id, percorso(x.id)]), l.dentro)}</optgroup>`).join('');
+  return `<label>Si trova dentro<select data-o="lu" data-id="${l.id}" data-k="dentro" data-prev="${esc(l.dentro)}"><option value="">—</option>${gruppi}</select></label>`;
 }
 function vistaLuoghi() {
   const l = luogoDi(selL);
   let dettaglio = '<p class="mut">Un luogo può contenerne altri: continente, paese, città, casa, studio, scrivania, cassetto. Parti dal livello che ti serve.</p>';
   if (l) {
-    const sopra = albero().filter(([x]) => !dentroDi(x.id, l.id));
+    const sopra = albero().filter(([x]) => !dentroDi(x.id, l.id)), fuori = fuoriPosto(l);
     const pos = posizioni(), qui = [...pos.keys()].map(id => [entita(id).x, dove(pos, id)]).filter(([, d]) => d.luogo && dentroDi(d.luogo, l.id));
     dettaglio = `<div class="card">${l.dentro ? `<p class="mut">${esc(percorso(l.id))}</p>` : ''}
       ${campo('Nome', 'lu', 'nome', l.id)}
-      <div class="g2">${campo('Tipo', 'lu', 'tipo', l.id, false, 'list="tipiLuogo"')}${scelta('Si trova dentro', 'lu', 'dentro', l.id, [['', '—'], ...sopra.map(([x, liv]) => [x.id, '· '.repeat(liv) + nomeDi(x)])])}</div>
-      <datalist id="tipiLuogo">${TIPI_LUOGO.map(t => `<option value="${t}">`).join('')}</datalist>
+      <div class="g2">${selezioneTipoLuogo(l)}${selezioneDentro(l, sopra)}</div>
+      ${fuori ? `<p class="avviso" role="status">⚠ ${esc(messaggioFuori(fuori))} Puoi lasciarla così.</p>` : ''}
       ${campo('Descrizione (disposizione, accessi, atmosfera)', 'lu', 'descrizione', l.id, true)}${campo('Note', 'lu', 'note', l.id, true)}
       <h3>Chi e che cosa si trova qui ora</h3>${qui.length ? `<ul>${qui.map(([x, d]) => `<li>${esc(nomeDi(x))}${d.luogo === l.id ? '' : ` <span class="mut">(${esc(percorso(d.luogo))})</span>`}</li>`).join('')}</ul>` : '<p class="mut">Nessuno e niente.</p>'}
       ${legami(l.id, false)}
       <div class="row" style="margin-top:12px"><button data-a="aggiungiDentro" data-id="${l.id}">+ Luogo al suo interno</button><button data-a="togli" data-o="lu" data-id="${l.id}">Elimina luogo</button></div></div>`;
   }
-  return `<div class="cols">${elencoE(albero(), selL, 'selL', 'aggiungiL', 'Aggiungi luogo')}<div>${dettaglio}</div></div>`;
+  const marca = x => ({cl: 'k-' + famigliaLuogo(x.tipo), odd: !!fuoriPosto(x), tip: fuoriPosto(x) ? messaggioFuori(fuoriPosto(x)) : ''});
+  const legenda = '<p class="legenda"><span class="k-geo">geografico</span><span class="k-interno">edificio, interno, veicolo</span><span class="k-altro">altro</span></p>';
+  return `<div class="cols"><div>${elencoE(albero(), selL, 'selL', 'aggiungiL', 'Aggiungi luogo', marca)}${legenda}</div><div>${dettaglio}</div></div>`;
 }
 // scheda Mondo: voci libere (magia, fazioni, culture…), raggruppate per categoria
 const CATEGORIE_MONDO = ['Magia', 'Fazione', 'Cultura', 'Religione', 'Lingua', 'Storia', 'Creatura', 'Tecnologia', 'Regola', 'Geografia'];
@@ -1627,6 +1690,16 @@ document.addEventListener('click', e => {
   Object.assign(P, snap);
   tocca(); disegna();
 });
+// collocazione insolita: si chiede conferma, ma non si blocca mai (l'annullamento ripristina il valore precedente)
+async function confermaCollocazione(l, campo, prima) {
+  const dopo = fuoriPostoDi(l), valore = l[campo];
+  l[campo] = prima; const vecchie = new Set(fuoriPostoDi(l).map(chiaveFuori)); l[campo] = valore;
+  const nuove = dopo.filter(a => !vecchie.has(chiaveFuori(a)));
+  if (nuove.length && !await chiedi(`${messaggioFuori(nuove[0])}${nuove.length > 1 ? `\nAltre collocazioni insolite: ${nuove.length - 1}.` : ''}\nVuoi mantenerla?`)) {
+    l[campo] = prima; if (campo === 'tipo') tipoLibero = null;
+  }
+  tocca(); disegna();
+}
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'carattere') {
@@ -1639,7 +1712,13 @@ document.addEventListener('change', async e => {
   if (el.id === 'alRel' || el.id === 'filtroR') { if (el.id === 'alRel') alRel = el.value; else filtroR = el.value; const aperto = $('#main details')?.open; disegna(); if (aperto) $('#main details').open = true; return; }
   if (el.dataset.o === 'rl' && el.tagName === 'SELECT') return scegliRelazione(el);
   // solo scelte e spunte: ridisegnare all'uscita da un campo di testo farebbe perdere il clic successivo
-  if (el.dataset.o === 'lu' && el.dataset.k === 'dentro') { disegna(); return; }
+  if (el.dataset.o === 'lu' && el.dataset.k === 'dentro') { await confermaCollocazione(trova('lu', el.dataset.id), 'dentro', el.dataset.prev); return; }
+  if (el.dataset.tipoluogo) {
+    const l = trova('lu', el.dataset.tipoluogo);
+    if (el.value === '__altro') { tipoLibero = l.id; disegna(); $('#main [data-k="tipo"]')?.focus(); return; }
+    tipoLibero = null; l.tipo = el.value; tocca();
+    await confermaCollocazione(l, 'tipo', el.dataset.prev); return;
+  }
   if (el.id === 'progetti') { await salva(); apri(elenco.find(p => p.id === el.value)); return; }
   if (el.id === 'schema') {
     const usate = P.scene.some(s => s.tappa);

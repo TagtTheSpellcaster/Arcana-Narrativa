@@ -64,6 +64,7 @@ def main():
         '@@CARATTERI@@': caratteri(),
         '@@CONTRARI@@': contrari(),
         '@@SINONIMI@@': comprimi((DATI / 'sinonimi' / 'th_it_IT_v2.dat').read_bytes()),
+        '@@NOMI@@': comprimi(leggi(SRC / 'nomi-motore.js').encode()),
     }
     for segnaposto in parti:
         if pagina.count(segnaposto) != 1:

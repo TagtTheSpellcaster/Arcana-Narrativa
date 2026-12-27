@@ -281,7 +281,7 @@ def prova_annulla_eliminazione(g):
     nuova_scena(g, 'Seconda.')
     scheda(g, 'Scene')
     g.click('#main button[data-a=togli][data-o=sc]')
-    g.click('dialog button[value=si]')
+    g.click('dialog[open] button[value=si]')
     g.wait_for_selector('#annulla', state='visible')
     assert g.locator('#main button[data-a=selS]').count() == 1
     g.click('#annullaBtn')
@@ -289,7 +289,7 @@ def prova_annulla_eliminazione(g):
     assert g.is_hidden('#annulla')
     # dopo un'altra modifica l'annullamento non è più offerto
     g.click('#main button[data-a=togli][data-o=sc]')
-    g.click('dialog button[value=si]')
+    g.click('dialog[open] button[value=si]')
     g.wait_for_selector('#annulla', state='visible')
     g.fill('textarea[data-k=testo]', 'Cambiata.')
     assert g.is_hidden('#annulla')
@@ -319,6 +319,72 @@ def prova_archivio_durevole(g):
     nuova_scena(g, 'Altro testo.')
     g.wait_for_timeout(900)
     assert g.evaluate('window.__persist') == 1
+
+
+def prova_cronologia(g):
+    scheda(g, 'Progetto')
+    assert 'Cronologia' not in schede(g) and 'Mondo' not in schede(g)
+    g.check('[data-av=cronologia]'); g.check('[data-av=mondo]')
+    assert 'Cronologia' in schede(g) and 'Mondo' in schede(g)
+    for t in ('Uno', 'Due', 'Tre'):
+        nuova_scena(g, t)
+        g.fill('input[data-k=titolo]', t)
+    scheda(g, 'Scene')
+    quando = {0: '14/03/1894 21:30', 1: '13 marzo 1894', 2: ''}
+    for i, q in quando.items():
+        g.click(f'#main button[data-a=selS] >> nth={i}')
+        g.fill('input[data-k=quando]', q)
+    scheda(g, 'Cronologia')
+    def ordine():
+        return [' '.join(t.split()) for t in g.locator('#cronoLista button[data-a=selC]').all_inner_texts()]
+    o = ordine()
+    assert [x.split('Scena')[1].split()[0] for x in o] == ['2', '1', '3'], o
+    assert 'Senza data' in g.inner_text('#cronoLista')
+    # evento fuori scena, prima di tutto; l'elenco si riordina mentre si scrive
+    g.click('[data-a=aggiungiEv]')
+    g.fill('input[data-k=titolo]', 'Il delitto')
+    g.fill('input[data-k=quando]', '12/03/1894 23:00')
+    assert ordine()[0].startswith('12/03/1894 23:00 · Evento'), ordine()
+    g.fill('input[data-k=quando]', '15-03-1894')   # formato non riconosciuto: finisce dopo le date
+    g.fill('input[data-k=quando]', '1894-03-20')
+    assert [x for x in ordine() if 'Evento' in x][0].startswith('1894-03-20')
+    assert ordine().index([x for x in ordine() if 'Evento' in x][0]) == 2, ordine()
+    # ordine naturale per i testi
+    d = lambda q: g.evaluate('q => chiaveQuando(q)', q)
+    assert d('Giorno 3')['r'] == 1 and d('')['r'] == 2 and d('1 gennaio 1900')['k'].startswith('1900-01-01')
+    assert g.evaluate("['Giorno 10', 'Giorno 2'].sort((a, b) => confrontaQuando(chiaveQuando(a), chiaveQuando(b)))") == ['Giorno 2', 'Giorno 10']
+    # eliminazione e annulla
+    g.click('#main button[data-a=togli][data-o=ev]'); g.click('dialog[open] button[value=si]')
+    assert not any('Evento' in x for x in ordine())
+    g.click('#annullaBtn')
+    assert any('Evento' in x for x in ordine())
+    # Mondo
+    scheda(g, 'Mondo')
+    g.click('[data-a=aggiungiVc]')
+    g.fill('input[data-k=nome]', 'Il Velo')
+    g.fill('input[data-k=categoria]', 'Magia')
+    g.fill('textarea[data-k=descrizione]', 'Il confine tra i mondi.')
+    g.click('[data-a=aggiungiVc]')
+    g.fill('input[data-k=nome]', 'Casata Orsini')
+    g.fill('input[data-k=categoria]', 'Fazione')
+    g.reload(); scheda(g, 'Mondo')
+    testo = g.inner_text('.cols .list')
+    assert 'Magia' in testo and 'Fazione' in testo and 'Il Velo' in testo
+    g.click('.cols .list button:has-text("Il Velo")')
+    assert g.input_value('textarea[data-k=descrizione]') == 'Il confine tra i mondi.'
+
+
+def prova_cronologia_dati_vecchi(g):
+    base = {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'vecchio', 'titolo': 'V', 'estese': True,
+            'luoghi': [{'id': 'l1', 'nome': 'Sala'}], 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x'}]}
+    importa(g, base)
+    av = g.evaluate('() => P.avanzate')
+    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False}, av
+    assert g.evaluate('() => P.eventi.length + P.voci.length + (P.scene[0].quando === "" ? 0 : 1)') == 0
+    base2 = {**base, 'id': 'nuovo', 'estese': False, 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x', 'quando': '1 maggio 1900'}], 'voci': [{'id': 'v1', 'nome': 'N'}]}
+    importa(g, base2)
+    av = g.evaluate('() => P.avanzate')
+    assert av['cronologia'] is True and av['mondo'] is True and av['luoghi'] is False, av
 
 
 def prova_dati_vecchi(g):
@@ -361,6 +427,91 @@ def prova_relazioni(g):
     assert 'con Ettore (Poligono)' in g.locator('table.pos').inner_text()
     voci = g.locator('.rel >> nth=0').locator('[data-k=rel] option').all_inner_texts()
     assert 'si trova in' in voci and 'coniuge di' not in voci
+
+
+def prova_luoghi_gruppi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Mappa', 'luoghi': [
+        {'id': 'it', 'nome': 'Italia', 'tipo': 'Paese'}, {'id': 'ro', 'nome': 'Roma', 'tipo': 'Città', 'dentro': 'it'},
+        {'id': 'ca', 'nome': 'Casa', 'tipo': 'Edificio', 'dentro': 'ro'}, {'id': 'st', 'nome': 'Studio', 'tipo': 'Stanza', 'dentro': 'ca'},
+        {'id': 'ap', 'nome': 'Appia', 'tipo': 'Via', 'dentro': 'ro'}, {'id': 'ri', 'nome': 'Rifugio', 'tipo': 'Bunker', 'dentro': 'ro'}]})
+    scheda(g, 'Progetto')
+    g.check('[data-av=luoghi]')
+    scheda(g, 'Luoghi')
+    voce = lambda n: g.locator('.list button', has_text=n).first
+    assert 'k-geo' in voce('Italia').get_attribute('class') and 'k-interno' in voce('Studio').get_attribute('class')
+    assert 'k-altro' in voce('Rifugio').get_attribute('class') and '⚠' not in g.locator('.list').inner_text()
+    assert 'geografico' in g.inner_text('.legenda')
+    voce('Studio').click()
+    tipi = g.locator('[data-tipoluogo] option').all_inner_texts()
+    assert all(t in tipi for t in ['Via', 'Piazza', 'Viale', 'Strada', 'Altro…'])
+    assert g.locator('[data-tipoluogo] optgroup').count() == 2 and g.locator('[data-k=dentro] optgroup').count() == 3
+    # collocazione insolita: la conferma può essere rifiutata (si torna al valore precedente) o accettata (mai blocco)
+    g.select_option('[data-k=dentro]', 'ro')
+    assert g.locator('dialog[open]').count() == 1 and 'insolita' in g.inner_text('dialog[open]')
+    g.click('dialog[open] button[value=no]')
+    assert g.input_value('[data-k=dentro]') == 'ca' and '⚠' not in g.locator('.list').inner_text()
+    g.select_option('[data-k=dentro]', 'ro')
+    g.click('dialog[open] button[value=si]')
+    assert g.input_value('[data-k=dentro]') == 'ro' and '⚠' in voce('Studio').inner_text() and 'insolita' in g.inner_text('#main .avviso')
+    # la collocazione ammessa non chiede nulla; il cambio di tipo controlla anche i contenuti
+    g.select_option('[data-k=dentro]', 'ca')
+    assert g.locator('dialog[open]').count() == 0 and '⚠' not in g.locator('.list').inner_text()
+    voce('Casa').click()
+    g.select_option('[data-tipoluogo]', 'Paese')
+    assert 'insolita' in g.inner_text('dialog[open]')
+    g.click('dialog[open] button[value=si]')
+    assert '⚠' in voce('Casa').inner_text() and '⚠' in voce('Studio').inner_text()
+    # tipo libero
+    g.select_option('[data-tipoluogo]', '__altro')
+    g.fill('input[data-k=tipo]', 'Pianeta')
+    salvato(g)
+    g.reload(); scheda(g, 'Luoghi'); voce('Casa').click()
+    assert g.input_value('input[data-k=tipo]') == 'Pianeta' and g.input_value('[data-tipoluogo]') == '__altro'
+    assert 'k-altro' in voce('Casa').get_attribute('class')
+
+
+CONTROLLO_MOTORE = """async () => {
+  let seme = 12345; Math.random = () => (seme = (seme * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const prima = nomi === null, N = await caricaNomi(), male = [], tot = {n: 0};
+  const buono = (d, v) => { tot.n++; if (typeof v !== 'string' || !v.trim() || /undefined|NaN|\\bnull\\b|\\[object|\\$/.test(v)) male.push(d + ' -> ' + JSON.stringify(v)); };
+  const sotto = [...new Set(Object.values(N.sottotipiDiTipo).flat())];
+  for (const cat of ['reali', 'sounding']) for (const lang of Object.keys(N.lingue)) {
+    N.config({category: cat, language: lang});
+    for (const t of ['maschile', 'femminile']) for (let i = 0; i < 8; i++) buono(`${cat}/${lang}/${t}`, N.genera(t));
+    for (const s of ['all', ...sotto]) for (let i = 0; i < 3; i++) buono(`${cat}/${lang}/${s}`, N.genera('localita', s));
+  }
+  for (const [cat, razze] of [['fantasy', N.razzeFantasy], ['scifi', N.razzeScifi]]) for (const r of Object.keys(razze)) {
+    N.config({category: cat, race: r});
+    for (const t of ['maschile', 'femminile']) for (let i = 0; i < 8; i++) buono(`${cat}/${r}/${t}`, N.genera(t));
+    for (const s of sotto) for (let i = 0; i < 3; i++) buono(`${cat}/${r}/${s}`, N.genera('localita', s));
+  }
+  for (const setting of ['auto', 'contemporanea', 'fantasy', 'fantascienza']) for (const cat of ['reali', 'fantasy', 'scifi']) {
+    N.config({category: cat, setting, language: 'it', race: cat === 'fantasy' ? 'orchi' : 'umani_scifi'});
+    for (let i = 0; i < 10; i++) {
+      const c = N.personaggio(N.chiaviPersonaggio, i % 2 ? 'maschile' : 'femminile', {altri: ['Marta']});
+      for (const k of N.chiaviPersonaggio) {
+        if (k === 'sfere' || k === 'archetipi') { tot.n++; if (!Array.isArray(c[k]) || c[k].length !== 1) male.push('pers/' + k); }
+        else buono(`pers/${cat}/${setting}/${k}`, c[k]);
+      }
+    }
+  }
+  N.config({category: 'reali', language: 'ja'});
+  const vie = new Set(Array.from({length: 40}, () => N.genera('localita', 'via')));
+  N.config({category: 'reali', language: 'it'});
+  const paesi = new Set(Array.from({length: 80}, () => N.genera('localita', 'paese')));
+  return {prima, male, n: tot.n, vie: [...vie], paesi: [...paesi], lingue: Object.keys(N.lingue).length};
+}"""
+
+
+def prova_motore_nomi(g):
+    assert g.evaluate('nomi') is None  # caricamento pigro: non all'avvio
+    r = g.evaluate(CONTROLLO_MOTORE)
+    assert r['prima'] and r['n'] > 3000 and r['lingue'] == 22, r['n']
+    assert not r['male'], r['male'][:10]
+    # toponimi stranieri: forma originale col solo generico tradotto tra parentesi
+    assert any(v.endswith(')') and ' (Via ' in v for v in r['vie']), r['vie'][:5]
+    assert r['paesi'] and all('(' not in v for v in r['paesi']), r['paesi'][:5]
+    assert g.evaluate('(async () => (await caricaNomi()) === (await caricaNomi()))()')
 
 
 def prova_schede_avanzate(g):

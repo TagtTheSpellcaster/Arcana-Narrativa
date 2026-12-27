@@ -217,3 +217,12 @@ progress{width:100%;height:8px;accent-color:var(--acc);vertical-align:middle}
   .resa p{orphans:3;widows:3}
   mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.list button.on .mut{color:inherit;opacity:.85}
+
+/* luoghi: gruppi e collocazioni */
+.k-geo::before,.k-interno::before,.k-altro::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;vertical-align:1px}
+.k-geo::before{border-radius:50%;background:var(--acc)}
+.k-interno::before{background:var(--ink);opacity:.65}
+.k-altro::before{border:1px solid var(--mut);width:6px;height:6px}
+.list button.on.k-geo::before{background:var(--on)}.list button.on.k-interno::before{background:var(--on)}.list button.on.k-altro::before{border-color:var(--on)}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;font-size:12px;color:var(--mut)}
