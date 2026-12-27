@@ -555,6 +555,48 @@ def prova_proponi_nomi(g):
     assert g.evaluate("P.luoghi.filter(l => l.nome).length") == 1 and g.evaluate("P.luoghi.find(l => l.tipo === 'Bunker').nome") != ''
 
 
+def prova_genera_personaggi_e_luoghi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Gen',
+                'personaggi': [{'id': 'a', 'nome': 'Ada', 'ruolo': 'Capitana della guardia'}]})
+    scheda(g, 'Personaggi')
+    g.click('[data-a=nomiGeneraP]')
+    g.wait_for_function('P.personaggi.length === 2')
+    p = g.evaluate('P.personaggi[1]')
+    for k in ['nome', 'descrizione', 'ruolo', 'desiderio', 'bisogno', 'difetto', 'arco', 'voce', 'relazioni', 'note']:
+        assert p[k].strip() and 'undefined' not in p[k], (k, p[k])
+    assert len(p['sfere']) == 1 and len(p['archetipi']) == 1
+    assert g.input_value('#main input[data-k=nome]') == p['nome'] and p['nome'] in g.locator('.list').inner_text()
+    # «Completa i campi vuoti»: i campi scritti restano, quelli vuoti si riempiono
+    g.locator('.list button', has_text='Ada').click()
+    g.click('[data-a=nomiCompleta]')
+    g.wait_for_function("P.personaggi[0].voce !== ''")
+    a = g.evaluate('P.personaggi[0]')
+    assert a['nome'] == 'Ada' and a['ruolo'] == 'Capitana della guardia'
+    assert all(a[k].strip() for k in ['descrizione', 'desiderio', 'bisogno', 'difetto', 'arco', 'voce', 'relazioni', 'note'])
+    g.click('[data-a=nomiCompleta]')
+    assert 'Nessun campo vuoto' in g.inner_text('dialog[open]')
+    g.click('dialog[open] button[value=si]')
+    # rigenerazione di un campo: gli altri non cambiano; difetto, bisogno e arco cambiano insieme
+    prima = g.evaluate('({...P.personaggi[0]})')
+    g.click('[data-a=nomiRigenera][data-k=voce]')
+    g.wait_for_function('P.personaggi[0].voce !== ' + json.dumps(prima['voce']))
+    dopo = g.evaluate('({...P.personaggi[0]})')
+    assert all(dopo[k] == prima[k] for k in ['descrizione', 'desiderio', 'difetto', 'bisogno', 'arco', 'note', 'ruolo'])
+    g.click('[data-a=nomiRigenera][data-k=difetto]')
+    g.wait_for_function('P.personaggi[0].arco !== ' + json.dumps(dopo['arco']))
+    assert g.evaluate('P.personaggi[0].voce') == dopo['voce']
+    # luoghi: tipo scelto, nome generato nello stile delle impostazioni
+    scheda(g, 'Progetto'); g.check('[data-av=luoghi]'); scheda(g, 'Luoghi')
+    assert g.input_value('#nmTipoGen') == 'Città'
+    g.select_option('#nmTipoGen', 'Stanza')
+    g.click('[data-a=nomiGeneraL]')
+    g.wait_for_function('P.luoghi.length === 1')
+    l = g.evaluate('P.luoghi[0]')
+    assert l['tipo'] == 'Stanza' and l['nome'].strip() and l['dentro'] == ''
+    assert g.input_value('#main input[data-k=nome]') == l['nome']
+    assert g.input_value('#nmTipoGen') == 'Stanza'
+
+
 def prova_schede_avanzate(g):
     assert len(schede(g)) == 6
     g.check('[data-av=luoghi]')

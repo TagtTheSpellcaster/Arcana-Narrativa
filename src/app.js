@@ -1050,7 +1050,7 @@ function vistaLuoghi() {
   }
   const marca = x => ({cl: 'k-' + famigliaLuogo(x.tipo), odd: !!fuoriPosto(x), tip: fuoriPosto(x) ? messaggioFuori(fuoriPosto(x)) : ''});
   const legenda = '<p class="legenda"><span class="k-geo">geografico</span><span class="k-interno">edificio, interno, veicolo</span><span class="k-altro">altro</span></p>';
-  return `<div class="cols"><div>${elencoE(albero(), selL, 'selL', 'aggiungiL', 'Aggiungi luogo', marca)}${legenda}</div><div>${dettaglio}</div></div>`;
+  return `<div class="cols"><div>${elencoE(albero(), selL, 'selL', 'aggiungiL', 'Aggiungi luogo', marca)}${controlliLuogo()}${legenda}</div><div>${dettaglio}</div></div>`;
 }
 // scheda Mondo: voci libere (magia, fazioni, culture…), raggruppate per categoria
 const CATEGORIE_MONDO = ['Magia', 'Fazione', 'Cultura', 'Religione', 'Lingua', 'Storia', 'Creatura', 'Tecnologia', 'Regola', 'Geografia'];
@@ -1184,20 +1184,23 @@ const VISTE = {
   Personaggi() {
     const p = trova('pe', selP);
     const lista = P.personaggi.map(x => `<button data-a="selP" data-id="${x.id}" class="${x.id === selP ? 'on' : ''}">${esc(nomeP(x))}</button>`).join('');
+    const rig = (k, et) => `<button type="button" class="nm-rig" data-a="nomiRigenera" data-id="${p.id}" data-k="${k}" aria-label="Rigenera: ${et}">↻</button>`;
+    const cr = (et, k, area = true) => `<div class="nm-campo">${campo(et, 'pe', k, p.id, area)}${rig(k, et)}</div>`;
     const scheda = !p ? '<p class="mut">Aggiungi un personaggio per compilarne la scheda.</p>' : `<div class="card">
       ${campo('Nome', 'pe', 'nome', p.id)}<div id="nm" data-o="pe" data-id="${p.id}">${pannelloNomi('pe', p.id)}</div>
-      ${campo('Descrizione generale', 'pe', 'descrizione', p.id, true)}
-      ${campo('Ruolo nella storia', 'pe', 'ruolo', p.id)}
-      ${campo('Desiderio (ciò che vuole)', 'pe', 'desiderio', p.id, true)}${campo('Bisogno (ciò che gli serve)', 'pe', 'bisogno', p.id, true)}
-      ${campo('Difetto o ferita', 'pe', 'difetto', p.id, true)}${campo('Arco di trasformazione', 'pe', 'arco', p.id, true)}
-      ${campo('Voce e modo di parlare', 'pe', 'voce', p.id, true)}${campo('Note sui rapporti', 'pe', 'relazioni', p.id, true)}
+      <div class="row" style="margin-bottom:10px"><button type="button" data-a="nomiCompleta" data-id="${p.id}">Completa i campi vuoti</button></div>
+      ${cr('Descrizione generale', 'descrizione')}
+      ${cr('Ruolo nella storia', 'ruolo', false)}
+      ${cr('Desiderio (ciò che vuole)', 'desiderio')}${cr('Bisogno (ciò che gli serve)', 'bisogno')}
+      ${cr('Difetto o ferita', 'difetto')}${cr('Arco di trasformazione', 'arco')}
+      ${cr('Voce e modo di parlare', 'voce')}${cr('Note sui rapporti', 'relazioni')}
       ${spunte('Sfere d’azione (Propp)', 'pe', 'sfere', p.id, SFERE.map(x => [x, x]))}
       ${spunte('Archetipi (Vogler)', 'pe', 'archetipi', p.id, ARCHETIPI.map(x => [x, x]))}
       ${campo('Note', 'pe', 'note', p.id, true)}
       ${sceneDi(p.id)}
       ${legami(p.id)}
       <button data-a="togli" data-o="pe" data-id="${p.id}">Elimina personaggio</button></div>`;
-    return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button></div><div>${scheda}</div></div>`;
+    return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button><button data-a="nomiGeneraP" class="agg">Genera personaggio</button></div><div>${scheda}</div></div>`;
   },
   Trama() {
     const scene = id => P.scene.filter(s => s.tappa === id).map(s => `<button data-a="apriScena" data-id="${s.id}">${P.scene.indexOf(s) + 1}. ${esc(nomeS(s))}</button>`).join('');
@@ -1463,7 +1466,7 @@ function nuovaScena(tappa = '') {
 }
 
 /* ---------- Proposte di nomi (motore: src/nomi-motore.js, caricato alla prima richiesta) ---------- */
-const NOMI_STD = {category: 'reali', language: 'it', race: 'orchi', genere: 'maschile', includeSurname: true, includeEpithet: false, complexity: 'medium', markovOrder: 3, fantasyIdentity: ''};
+const NOMI_STD = {category: 'reali', language: 'it', race: 'orchi', genere: 'maschile', setting: 'auto', includeSurname: true, includeEpithet: false, complexity: 'medium', markovOrder: 3, fantasyIdentity: ''};
 let nomiOpz = {...NOMI_STD}, nomiAperto = false, proposte = null; // proposte: {o, id, nomi, fonte}
 try { Object.assign(nomiOpz, JSON.parse(localStorage.getItem('arcana-nomi')) || {}); } catch {}
 const salvaNomiOpz = () => { try { localStorage.setItem('arcana-nomi', JSON.stringify(nomiOpz)); } catch {} };
@@ -1474,7 +1477,8 @@ function validaNomiOpz(N) {
   if (!N.lingue[o.language]) o.language = 'it';
   const razze = o.category === 'scifi' ? N.razzeScifi : N.razzeFantasy;
   if (!razze[o.race]) o.race = Object.keys(razze)[0];
-  if (!['maschile', 'femminile'].includes(o.genere)) o.genere = 'maschile';
+  if (!['maschile', 'femminile', 'casuale'].includes(o.genere)) o.genere = 'maschile';
+  if (!['auto', 'contemporanea', 'fantasy', 'fantascienza'].includes(o.setting)) o.setting = 'auto';
   if (!['short', 'medium', 'long'].includes(o.complexity)) o.complexity = 'medium';
   if (![2, 3].includes(o.markovOrder)) o.markovOrder = 3;
   o.includeSurname = o.includeSurname !== false; o.includeEpithet = o.includeEpithet === true;
@@ -1494,7 +1498,8 @@ function pannelloNomi(o, id) {
     ${sel('category', 'Tipo di nomi', [['reali', 'Reali'], ['sounding', 'Verosimili'], ['fantasy', 'High Fantasy'], ['scifi', 'Fantascienza']])}
     ${razza ? sel('race', c.category === 'fantasy' ? 'Razza' : 'Razza o archetipo', Object.entries(c.category === 'scifi' ? N.razzeScifi : N.razzeFantasy))
             : sel('language', 'Lingua di riferimento', Object.entries(N.lingue))}
-    ${pe ? sel('genere', 'Genere del nome', [['maschile', 'Maschile'], ['femminile', 'Femminile']]) : ''}
+    ${pe ? sel('genere', 'Genere del nome', [['maschile', 'Maschile'], ['femminile', 'Femminile'], ['casuale', 'Casuale']]) : ''}
+    ${pe ? sel('setting', 'Ambientazione del personaggio', [['auto', 'Automatica (dal tipo di nomi)'], ['contemporanea', 'Contemporanea'], ['fantasy', 'Fantasy'], ['fantascienza', 'Fantascienza']]) : ''}
     ${lung ? sel('complexity', 'Lunghezza', [['short', 'Breve'], ['medium', 'Media'], ['long', 'Lunga']]) : ''}
     ${c.category === 'sounding' ? sel('markovOrder', 'Catena di Markov', [['2', 'Ordine 2 (creativo)'], ['3', 'Ordine 3 (fedele)']]) : ''}</div>
     ${pe ? `<div>${spunta('includeSurname', sint ? 'Includi designazione secondaria' : c.category === 'scifi' ? 'Includi cognome o designazione' : 'Includi cognome')}${razza ? ' ' + spunta('includeEpithet', sint ? 'Includi ruolo o funzione' : c.category === 'scifi' ? 'Includi epiteto o grado' : 'Includi epiteto o casato') : ''}</div>` : ''}
@@ -1502,26 +1507,64 @@ function pannelloNomi(o, id) {
     <p class="mut">Le impostazioni restano in questo browser, non nel progetto.</p></details>`;
   return base + chips + imp;
 }
+async function motoreNomi() {
+  try {
+    const N = await caricaNomi();
+    validaNomiOpz(N); N.config(nomiOpz);
+    return N;
+  } catch (err) { await chiedi('Impossibile caricare il generatore di nomi: ' + err.message, {annulla: false}); return null; }
+}
+const genereCasuale = () => nomiOpz.genere === 'casuale' ? (Math.random() < 0.5 ? 'maschile' : 'femminile') : nomiOpz.genere;
+// sottotipi del generatore per un tipo di luogo; null = nomi geografici generici
+function sottotipiPerLuogo(N, tipoTesto) {
+  const t = tipoNoto(tipoTesto), m = t ? N.sottotipiDiTipo[t] : null;
+  // in fantascienza i sottotipi geografici sono altri; quelli di edifici e interni sono comuni
+  return m && (nomiOpz.category !== 'scifi' || m[0] in N.etichetteStrutture || m[0] in N.etichetteGrandi) ? m : null;
+}
+const nomeLuogo = (N, sott) => N.genera('localita', sott ? sott[Math.floor(Math.random() * sott.length)] : 'all');
 async function proponiNomi(o, id) {
-  let N;
-  try { N = await caricaNomi(); } catch (err) { await chiedi('Impossibile caricare il generatore di nomi: ' + err.message, {annulla: false}); return; }
-  validaNomiOpz(N); N.config(nomiOpz);
+  const N = await motoreNomi();
+  if (!N) return;
   const ogg = trova(o, id);
-  let tipo = nomiOpz.genere, sott = null, generico = false;
+  let tipo = genereCasuale(), sott = null, generico = false;
   if (o === 'lu') {
     tipo = 'localita';
-    const t = tipoNoto(ogg.tipo), m = t ? N.sottotipiDiTipo[t] : null;
-    // in fantascienza i sottotipi geografici sono altri; quelli di edifici e interni sono comuni
-    sott = m && (nomiOpz.category !== 'scifi' || m[0] in N.etichetteStrutture || m[0] in N.etichetteGrandi) ? m : null;
+    sott = sottotipiPerLuogo(N, ogg.tipo);
     generico = ogg.tipo.trim() !== '' && !sott;
   }
   const trovati = new Set();
   for (let i = 0; i < 200 && trovati.size < 8; i++) {
-    const n = N.genera(tipo, sott ? sott[Math.floor(Math.random() * sott.length)] : 'all');
+    const n = o === 'lu' ? nomeLuogo(N, sott) : N.genera(tipo);
     if (n) trovati.add(n);
   }
   proposte = {o, id, nomi: [...trovati], fonte: N.etichetta(tipo) + (generico ? ` · nessun generatore specifico per «${ogg.tipo.trim()}»: nomi geografici generici` : '')};
 }
+/* ---------- Generazione di personaggi e luoghi ---------- */
+const CAMPI_VUOTI = (p, chiavi) => chiavi.filter(k => !p[k].length);
+const altriNomi = id => P.personaggi.filter(x => x.id !== id && x.nome.trim()).map(x => x.nome);
+async function generaPersonaggio() {
+  const N = await motoreNomi();
+  if (!N) return;
+  const p = nuovoPersonaggio();
+  Object.assign(p, N.personaggio(N.chiaviPersonaggio, genereCasuale(), {altri: altriNomi(p.id)}));
+  P.personaggi.push(p); selP = p.id; tocca();
+}
+// chiavi: campi da (ri)generare; i campi collegati (difetto, bisogno, arco) restano coerenti fra loro
+async function riempiPersonaggio(id, chiavi) {
+  const N = await motoreNomi(), p = trova('pe', id);
+  if (!N) return;
+  if (!chiavi.length) { await chiedi('Nessun campo vuoto da completare.', {annulla: false}); return; }
+  Object.assign(p, N.personaggio(chiavi, genereCasuale(), {difetto: p.difetto, altri: altriNomi(id)}));
+  tocca();
+}
+let nomiTipoGen = 'Città';
+async function generaLuogo() {
+  const N = await motoreNomi();
+  if (!N) return;
+  const l = nuovoLuogo(nomeLuogo(N, sottotipiPerLuogo(N, nomiTipoGen)) || '');
+  l.tipo = nomiTipoGen;
+}
+const controlliLuogo = () => `<div class="nm-gen"><select id="nmTipoGen" aria-label="Tipo di luogo da generare">${[[GRUPPI_LUOGO.geo, TIPI_GEO], [GRUPPI_LUOGO.interno, TIPI_INTERNI]].map(([et, v]) => `<optgroup label="${et}">${opzioni(v.map(t => [t, t]), nomiTipoGen)}</optgroup>`).join('')}</select><button type="button" data-a="nomiGeneraL">Genera luogo</button></div>`;
 function cambiaImpostazioneNomi(el) {
   const k = el.dataset.nm;
   nomiOpz[k] = el.type === 'checkbox' ? el.checked : k === 'markovOrder' ? +el.value : el.value;
@@ -1542,6 +1585,9 @@ const AZIONI = {
   scenaInTappa: id => nuovaScena(id),
   scenaInLettura: cap => { nuovaScena(); P.scene.at(-1).capitolo = cap; },
   nomiProponi: (id, o) => proponiNomi(o, id),
+  nomiGeneraP: generaPersonaggio, nomiGeneraL: generaLuogo,
+  nomiCompleta: id => riempiPersonaggio(id, CAMPI_VUOTI(trova('pe', id), ['nome', 'descrizione', 'ruolo', 'desiderio', 'difetto', 'bisogno', 'arco', 'voce', 'relazioni', 'note', 'sfere', 'archetipi'])),
+  nomiRigenera: (id, o, d) => riempiPersonaggio(id, ['difetto', 'bisogno', 'arco'].includes(d.k) ? ['difetto', 'bisogno', 'arco'] : [d.k]),
   nomiScegli: (id, o, d) => { if (proposte?.o === o && proposte.id === id) { trova(o, id).nome = proposte.nomi[+d.n]; tocca(); } },
   aggiungiP: () => { const p = nuovoPersonaggio(); P.personaggi.push(p); selP = p.id; tocca(); },
   pgVeloce,
@@ -1781,6 +1827,7 @@ document.addEventListener('change', async e => {
     return;
   }
   if (el.dataset.nm) { cambiaImpostazioneNomi(el); return; }
+  if (el.id === 'nmTipoGen') { nomiTipoGen = el.value; return; }
   if (el.dataset.av) { P.avanzate[el.dataset.av] = el.checked; tocca(); disegna(); $(`[data-av="${el.dataset.av}"]`).focus({preventScroll: true}); return; }
   if (el.id === 'forma') { impostaForma(el.value); tocca(); disegna(); return; }
   if (el.id === 'alRel' || el.id === 'filtroR') { if (el.id === 'alRel') alRel = el.value; else filtroR = el.value; const aperto = $('#main details')?.open; disegna(); if (aperto) $('#main details').open = true; return; }
@@ -1992,7 +2039,8 @@ const SUGG_AZ = {
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
   aggiungiS: 'Crea una nuova scena e ne apre la scheda', aggiungiP: 'Crea un nuovo personaggio', aggiungiL: 'Crea un nuovo luogo', aggiungiO: 'Crea un nuovo oggetto', aggiungiR: 'Crea una nuova relazione',
   aggiungiDentro: 'Crea un luogo contenuto in questo',
-  nomiProponi: 'Propone otto nomi secondo le impostazioni; un clic su un nome lo scrive nella scheda', nomiScegli: 'Scrive questo nome nella scheda, al posto di quello attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
+  nomiProponi: 'Propone otto nomi secondo le impostazioni; un clic su un nome lo scrive nella scheda', nomiScegli: 'Scrive questo nome nella scheda, al posto di quello attuale',
+  nomiGeneraP: 'Crea un personaggio con nome e tutti i campi generati a caso: poi modificali a piacere', nomiGeneraL: 'Crea un luogo del tipo scelto, con un nome generato', nomiCompleta: 'Compila solo i campi ancora vuoti; quelli scritti da te non cambiano', nomiRigenera: 'Rigenera questo campo (difetto, bisogno e arco insieme) e sostituisce il testo attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
   aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
   selS: 'Apre questa scena', selP: 'Apre questo personaggio', selL: 'Apre questo luogo', selO: 'Apre questo oggetto',
