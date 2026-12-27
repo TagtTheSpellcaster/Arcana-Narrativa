@@ -514,6 +514,47 @@ def prova_motore_nomi(g):
     assert g.evaluate('(async () => (await caricaNomi()) === (await caricaNomi()))()')
 
 
+def prova_proponi_nomi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Nomi',
+                'personaggi': [{'id': 'a', 'nome': ''}, {'id': 'b', 'nome': 'Bruno'}],
+                'luoghi': [{'id': 'v', 'nome': '', 'tipo': 'Via'}, {'id': 'x', 'nome': '', 'tipo': 'Bunker'}]})
+    assert g.evaluate('nomi') is None
+    scheda(g, 'Personaggi')
+    g.locator('.list button', has_text='Senza nome').click()
+    assert g.locator('#nm [data-nm]').count() == 0  # impostazioni solo dopo il primo caricamento
+    g.click('#nm [data-a=nomiProponi]')
+    g.wait_for_selector('.nm-chip')
+    chip = g.locator('.nm-chip')
+    assert 1 <= chip.count() <= 8 and 'Reale' in g.inner_text('.nm-fonte')
+    nome = chip.nth(1).inner_text()
+    chip.nth(1).click()
+    assert g.input_value('#main input[data-k=nome]') == nome
+    assert nome in g.locator('.list').inner_text()          # sostituzione immediata, l'elenco si aggiorna
+    assert g.evaluate('P.personaggi[0].nome') == nome
+    # impostazioni: dipendono dalla categoria, restano nel browser e non nel progetto
+    g.locator('#nmImp summary').click()
+    g.select_option('[data-nm=category]', 'fantasy')
+    assert g.locator('[data-nm=race]').count() == 1 and g.locator('[data-nm=language]').count() == 0
+    assert g.locator('[data-nm=fantasyIdentity]').count() == 1 and g.locator('[data-nm=includeEpithet]').count() == 1
+    g.select_option('[data-nm=genere]', 'femminile')
+    g.click('#nm [data-a=nomiProponi]')
+    g.wait_for_function("document.querySelector('.nm-fonte')?.textContent.includes('Fantasy')")
+    assert 'Altri nomi' in g.inner_text('#nm .nm-azioni')
+    assert g.evaluate("JSON.parse(localStorage.getItem('arcana-nomi')).category") == 'fantasy'
+    assert 'arcana-nomi' not in json.dumps(g.evaluate('P')) and 'category' not in g.evaluate('JSON.stringify(P)')
+    # luoghi: il tipo guida il generatore; tipo senza generatore specifico: avviso e nomi geografici generici
+    g.select_option('[data-nm=category]', 'reali'); g.select_option('[data-nm=language]', 'ja')
+    scheda(g, 'Progetto'); g.check('[data-av=luoghi]'); scheda(g, 'Luoghi')
+    g.locator('.list button', has_text='Senza nome').first.click()
+    g.click('#nm [data-a=nomiProponi]'); g.wait_for_selector('.nm-chip')
+    assert 'Reale · Giapponese' in g.inner_text('.nm-fonte') and 'nessun generatore' not in g.inner_text('.nm-fonte')
+    assert any(c.endswith(')') and '(Via ' in c for c in g.locator('.nm-chip').all_inner_texts()), g.locator('.nm-chip').all_inner_texts()
+    g.locator('.list button', has_text='Senza nome').last.click()
+    g.click('#nm [data-a=nomiProponi]'); g.wait_for_function("document.querySelector('.nm-fonte')?.textContent.includes('Bunker')")
+    g.locator('.nm-chip').first.click()
+    assert g.evaluate("P.luoghi.filter(l => l.nome).length") == 1 and g.evaluate("P.luoghi.find(l => l.tipo === 'Bunker').nome") != ''
+
+
 def prova_schede_avanzate(g):
     assert len(schede(g)) == 6
     g.check('[data-av=luoghi]')

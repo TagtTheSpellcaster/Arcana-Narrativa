@@ -1040,7 +1040,7 @@ function vistaLuoghi() {
     const sopra = albero().filter(([x]) => !dentroDi(x.id, l.id)), fuori = fuoriPosto(l);
     const pos = posizioni(), qui = [...pos.keys()].map(id => [entita(id).x, dove(pos, id)]).filter(([, d]) => d.luogo && dentroDi(d.luogo, l.id));
     dettaglio = `<div class="card">${l.dentro ? `<p class="mut">${esc(percorso(l.id))}</p>` : ''}
-      ${campo('Nome', 'lu', 'nome', l.id)}
+      ${campo('Nome', 'lu', 'nome', l.id)}<div id="nm" data-o="lu" data-id="${l.id}">${pannelloNomi('lu', l.id)}</div>
       <div class="g2">${selezioneTipoLuogo(l)}${selezioneDentro(l, sopra)}</div>
       ${fuori ? `<p class="avviso" role="status">⚠ ${esc(messaggioFuori(fuori))} Puoi lasciarla così.</p>` : ''}
       ${campo('Descrizione (disposizione, accessi, atmosfera)', 'lu', 'descrizione', l.id, true)}${campo('Note', 'lu', 'note', l.id, true)}
@@ -1185,7 +1185,7 @@ const VISTE = {
     const p = trova('pe', selP);
     const lista = P.personaggi.map(x => `<button data-a="selP" data-id="${x.id}" class="${x.id === selP ? 'on' : ''}">${esc(nomeP(x))}</button>`).join('');
     const scheda = !p ? '<p class="mut">Aggiungi un personaggio per compilarne la scheda.</p>' : `<div class="card">
-      ${campo('Nome', 'pe', 'nome', p.id)}
+      ${campo('Nome', 'pe', 'nome', p.id)}<div id="nm" data-o="pe" data-id="${p.id}">${pannelloNomi('pe', p.id)}</div>
       ${campo('Descrizione generale', 'pe', 'descrizione', p.id, true)}
       ${campo('Ruolo nella storia', 'pe', 'ruolo', p.id)}
       ${campo('Desiderio (ciò che vuole)', 'pe', 'desiderio', p.id, true)}${campo('Bisogno (ciò che gli serve)', 'pe', 'bisogno', p.id, true)}
@@ -1462,6 +1462,77 @@ function nuovaScena(tappa = '') {
   P.scene.push(s); selS = s.id; vista = 'Scene'; tocca();
 }
 
+/* ---------- Proposte di nomi (motore: src/nomi-motore.js, caricato alla prima richiesta) ---------- */
+const NOMI_STD = {category: 'reali', language: 'it', race: 'orchi', genere: 'maschile', includeSurname: true, includeEpithet: false, complexity: 'medium', markovOrder: 3, fantasyIdentity: ''};
+let nomiOpz = {...NOMI_STD}, nomiAperto = false, proposte = null; // proposte: {o, id, nomi, fonte}
+try { Object.assign(nomiOpz, JSON.parse(localStorage.getItem('arcana-nomi')) || {}); } catch {}
+const salvaNomiOpz = () => { try { localStorage.setItem('arcana-nomi', JSON.stringify(nomiOpz)); } catch {} };
+// riporta a valori ammessi ciò che arriva da localStorage o da un cambio di categoria
+function validaNomiOpz(N) {
+  const o = nomiOpz;
+  if (!['reali', 'sounding', 'fantasy', 'scifi'].includes(o.category)) o.category = 'reali';
+  if (!N.lingue[o.language]) o.language = 'it';
+  const razze = o.category === 'scifi' ? N.razzeScifi : N.razzeFantasy;
+  if (!razze[o.race]) o.race = Object.keys(razze)[0];
+  if (!['maschile', 'femminile'].includes(o.genere)) o.genere = 'maschile';
+  if (!['short', 'medium', 'long'].includes(o.complexity)) o.complexity = 'medium';
+  if (![2, 3].includes(o.markovOrder)) o.markovOrder = 3;
+  o.includeSurname = o.includeSurname !== false; o.includeEpithet = o.includeEpithet === true;
+  o.fantasyIdentity = String(o.fantasyIdentity || '');
+}
+function pannelloNomi(o, id) {
+  const pe = o === 'pe', mio = proposte?.o === o && proposte.id === id;
+  const base = `<div class="row nm-azioni"><button type="button" data-a="nomiProponi" data-o="${o}" data-id="${id}">${mio ? 'Altri nomi' : 'Proponi nomi'}</button></div>`;
+  const chips = mio ? `<div class="nm-chips">${proposte.nomi.map((n, i) => `<button type="button" class="nm-chip" data-a="nomiScegli" data-o="${o}" data-id="${id}" data-n="${i}">${esc(n)}</button>`).join('')}</div>
+    <p class="mut nm-fonte">${esc(proposte.fonte)}</p>` : '';
+  if (!nomi) return base;
+  const N = nomi, c = nomiOpz, razza = c.category === 'fantasy' || c.category === 'scifi', sint = c.category === 'scifi' && c.race === 'sintetici';
+  const lung = c.category === 'sounding' || c.category === 'fantasy' || (c.category === 'scifi' && c.race !== 'umani_scifi');
+  const sel = (k, et, voci) => `<label>${et}<select data-nm="${k}">${opzioni(voci, String(c[k]))}</select></label>`;
+  const spunta = (k, et) => `<label><input type="checkbox" data-nm="${k}" ${c[k] ? 'checked' : ''}> ${et}</label>`;
+  const imp = `<details id="nmImp" ${nomiAperto ? 'open' : ''}><summary>Impostazioni dei nomi</summary><div class="g2" style="margin-top:8px">
+    ${sel('category', 'Tipo di nomi', [['reali', 'Reali'], ['sounding', 'Verosimili'], ['fantasy', 'High Fantasy'], ['scifi', 'Fantascienza']])}
+    ${razza ? sel('race', c.category === 'fantasy' ? 'Razza' : 'Razza o archetipo', Object.entries(c.category === 'scifi' ? N.razzeScifi : N.razzeFantasy))
+            : sel('language', 'Lingua di riferimento', Object.entries(N.lingue))}
+    ${pe ? sel('genere', 'Genere del nome', [['maschile', 'Maschile'], ['femminile', 'Femminile']]) : ''}
+    ${lung ? sel('complexity', 'Lunghezza', [['short', 'Breve'], ['medium', 'Media'], ['long', 'Lunga']]) : ''}
+    ${c.category === 'sounding' ? sel('markovOrder', 'Catena di Markov', [['2', 'Ordine 2 (creativo)'], ['3', 'Ordine 3 (fedele)']]) : ''}</div>
+    ${pe ? `<div>${spunta('includeSurname', sint ? 'Includi designazione secondaria' : c.category === 'scifi' ? 'Includi cognome o designazione' : 'Includi cognome')}${razza ? ' ' + spunta('includeEpithet', sint ? 'Includi ruolo o funzione' : c.category === 'scifi' ? 'Includi epiteto o grado' : 'Includi epiteto o casato') : ''}</div>` : ''}
+    ${c.category === 'fantasy' ? `<label>Fonetica personalizzata (facoltativa)<textarea data-nm="fantasyIdentity" rows="2" placeholder="Attacchi: kr, gr, th; Vocali: a, o, u; Code: rk, gh, z">${esc(c.fantasyIdentity)}</textarea></label>` : ''}
+    <p class="mut">Le impostazioni restano in questo browser, non nel progetto.</p></details>`;
+  return base + chips + imp;
+}
+async function proponiNomi(o, id) {
+  let N;
+  try { N = await caricaNomi(); } catch (err) { await chiedi('Impossibile caricare il generatore di nomi: ' + err.message, {annulla: false}); return; }
+  validaNomiOpz(N); N.config(nomiOpz);
+  const ogg = trova(o, id);
+  let tipo = nomiOpz.genere, sott = null, generico = false;
+  if (o === 'lu') {
+    tipo = 'localita';
+    const t = tipoNoto(ogg.tipo), m = t ? N.sottotipiDiTipo[t] : null;
+    // in fantascienza i sottotipi geografici sono altri; quelli di edifici e interni sono comuni
+    sott = m && (nomiOpz.category !== 'scifi' || m[0] in N.etichetteStrutture || m[0] in N.etichetteGrandi) ? m : null;
+    generico = ogg.tipo.trim() !== '' && !sott;
+  }
+  const trovati = new Set();
+  for (let i = 0; i < 200 && trovati.size < 8; i++) {
+    const n = N.genera(tipo, sott ? sott[Math.floor(Math.random() * sott.length)] : 'all');
+    if (n) trovati.add(n);
+  }
+  proposte = {o, id, nomi: [...trovati], fonte: N.etichetta(tipo) + (generico ? ` · nessun generatore specifico per «${ogg.tipo.trim()}»: nomi geografici generici` : '')};
+}
+function cambiaImpostazioneNomi(el) {
+  const k = el.dataset.nm;
+  nomiOpz[k] = el.type === 'checkbox' ? el.checked : k === 'markovOrder' ? +el.value : el.value;
+  if (nomi) validaNomiOpz(nomi);
+  salvaNomiOpz();
+  const box = $('#nm');
+  nomiAperto = $('#nmImp')?.open ?? nomiAperto; // l'evento toggle è asincrono
+  if (box) { box.innerHTML = pannelloNomi(box.dataset.o, box.dataset.id); $(`#nm [data-nm="${k}"]`)?.focus(); }
+}
+document.addEventListener('toggle', e => { if (e.target.id === 'nmImp') nomiAperto = e.target.open; }, true);
+
 const AZIONI = {
   vista: id => vista = id,
   selP: id => selP = id,
@@ -1470,6 +1541,8 @@ const AZIONI = {
   aggiungiS: () => nuovaScena(),
   scenaInTappa: id => nuovaScena(id),
   scenaInLettura: cap => { nuovaScena(); P.scene.at(-1).capitolo = cap; },
+  nomiProponi: (id, o) => proponiNomi(o, id),
+  nomiScegli: (id, o, d) => { if (proposte?.o === o && proposte.id === id) { trova(o, id).nome = proposte.nomi[+d.n]; tocca(); } },
   aggiungiP: () => { const p = nuovoPersonaggio(); P.personaggi.push(p); selP = p.id; tocca(); },
   pgVeloce,
   selL: id => selL = id,
@@ -1637,7 +1710,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]');
   if (!b) return;
   const a = b.dataset.a;
-  await AZIONI[a](b.dataset.id, b.dataset.o);
+  await AZIONI[a](b.dataset.id, b.dataset.o, b.dataset);
   if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
   if (a === 'apriScena' || a === 'scenaInLettura') scrollTo(0, 0);
   if (a === 'apriRel') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
@@ -1707,6 +1780,7 @@ document.addEventListener('change', async e => {
     try { localStorage.setItem('arcana-carattere', carattere); } catch {}
     return;
   }
+  if (el.dataset.nm) { cambiaImpostazioneNomi(el); return; }
   if (el.dataset.av) { P.avanzate[el.dataset.av] = el.checked; tocca(); disegna(); $(`[data-av="${el.dataset.av}"]`).focus({preventScroll: true}); return; }
   if (el.id === 'forma') { impostaForma(el.value); tocca(); disegna(); return; }
   if (el.id === 'alRel' || el.id === 'filtroR') { if (el.id === 'alRel') alRel = el.value; else filtroR = el.value; const aperto = $('#main details')?.open; disegna(); if (aperto) $('#main details').open = true; return; }
@@ -1917,7 +1991,8 @@ const SUGG_AZ = {
   aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
   aggiungiS: 'Crea una nuova scena e ne apre la scheda', aggiungiP: 'Crea un nuovo personaggio', aggiungiL: 'Crea un nuovo luogo', aggiungiO: 'Crea un nuovo oggetto', aggiungiR: 'Crea una nuova relazione',
-  aggiungiDentro: 'Crea un luogo contenuto in questo', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
+  aggiungiDentro: 'Crea un luogo contenuto in questo',
+  nomiProponi: 'Propone otto nomi secondo le impostazioni; un clic su un nome lo scrive nella scheda', nomiScegli: 'Scrive questo nome nella scheda, al posto di quello attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
   aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
   selS: 'Apre questa scena', selP: 'Apre questo personaggio', selL: 'Apre questo luogo', selO: 'Apre questo oggetto',

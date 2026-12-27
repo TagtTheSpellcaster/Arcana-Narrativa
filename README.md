@@ -9,6 +9,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Sinonimi e contrari** in italiano, offline, a fianco del testo.
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
 - Schede avanzate, attivabili per progetto e singolarmente:
+- **Proposte di nomi** per personaggi e luoghi (reali, verosimili, fantasy, fantascienza; 22 lingue), dal motore in `src/nomi-motore.js`, derivato da Officina dei Nomi; caricato solo alla prima richiesta.
 - **Luoghi** annidabili (dal continente allo scomparto, con via, piazza, viale e strada), divisi in geografici ed edifici/interni/veicoli; le collocazioni insolite chiedono conferma, senza blocchi. **Oggetti**.
 - **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
 - **Lettura**: indice laterale con capitoli (apribili) e scene, barra di spostamento in fondo, testo continuo impaginato, scelta del carattere e del corpo, riordino delle scene, commenti a margine.
