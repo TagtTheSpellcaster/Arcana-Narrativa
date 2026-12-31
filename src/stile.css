@@ -239,3 +239,10 @@ progress{width:100%;height:8px;accent-color:var(--acc);vertical-align:middle}
 .nm-campo{position:relative}
 .nm-rig{position:absolute;right:0;top:-3px;padding:0 8px;line-height:1.4;font-size:13px}
 .nm-gen{display:flex;gap:6px;margin-top:8px}.nm-gen select{flex:1;min-width:0}
+/* errori di ortografia: sottolineatura spessa a puntini, nel colore dei pulsanti (il browser la ignora se non supporta il selettore) */
+textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dotted var(--acc)}
+.ai-barra{margin-top:6px;align-items:center}.ai{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ai-personale{flex-basis:100%;margin:4px 0 0}.ai select{max-width:100%}
+.ai select{width:auto;max-width:100%}
+#stato.avviso-json{color:var(--warn);font-weight:600}
+.rel.compatta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px}

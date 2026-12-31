@@ -9,6 +9,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Sinonimi e contrari** in italiano, offline, a fianco del testo.
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
 - Schede avanzate, attivabili per progetto e singolarmente:
+- **Copia per l'AI** (scheda Scene): copia negli appunti un'istruzione e il testo selezionato (o la scena intera) da incollare in un'app AI; nessuna connessione, nessuna chiave API.
 - **Proposte di nomi** per personaggi e luoghi (reali, verosimili, fantasy, fantascienza; 22 lingue), dal motore in `src/nomi-motore.js`, derivato da Officina dei Nomi; caricato solo alla prima richiesta. Genera anche personaggi completi (nome, descrizione, ruolo, desiderio, bisogno, difetto, arco, voce, relazioni, note, sfera e archetipo) e luoghi, e completa o rigenera i singoli campi.
 - **Luoghi** annidabili (dal continente allo scomparto, con via, piazza, viale e strada), divisi in geografici ed edifici/interni/veicoli; le collocazioni insolite chiedono conferma, senza blocchi. **Oggetti**.
 - **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
@@ -19,6 +20,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Cronologia** (scheda avanzata): scene, eventi fuori scena e relazioni in ordine di tempo, secondo un campo «Quando» (date riconosciute, oppure testo con numeri in ordine naturale).
 - **Mondo** (scheda avanzata): voci libere (magia, fazioni, culture…) raggruppate per categoria.
 - **Stampa / PDF** della Lettura (senza barre, indice e commenti; un capitolo per pagina); il PDF si ottiene dalla stampa del browser.
+- **Importa personaggi** da un altro progetto JSON (o dall'esportazione di Officina dei Nomi), con scelta dei personaggi e segnalazione dei nomi già presenti.
 - **Importa testo** da file .md/.txt o incollato, diviso in scene sugli stacchi o sui titoli `#` (nei romanzi anche in capitoli).
 - **Avanzamento**: parole totali rispetto alla lunghezza prevista, parole di oggi rispetto a un obiettivo giornaliero facoltativo, ultimi sette giorni.
 - **Annulla** dopo un'eliminazione (finché non si fa un'altra modifica) e interruttore per la correzione ortografica del browser.

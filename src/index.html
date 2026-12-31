@@ -34,6 +34,7 @@
   <button id="apriGuida" type="button" data-tip="Apre le istruzioni">Istruzioni</button>
   <span id="stato" class="mut" role="status"></span>
   <input type="file" id="file" accept=".json,application/json" hidden>
+  <input type="file" id="filePers" accept=".json,application/json" hidden>
 </header>
 <dialog id="guida" aria-labelledby="titoloGuida">
 <div class="testa"><h2 id="titoloGuida">Istruzioni</h2><button id="chiudiGuida" type="button">Chiudi</button></div>
@@ -46,7 +47,10 @@
 <li><b>Scene</b>: compila la scheda (sintesi, tappa, stato, personaggi presenti, punto di vista) e scrivi il testo sotto. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
 <li><b>Personaggi</b>: completa le schede con desiderio, bisogno, difetto, arco, voce, sfere d’azione e archetipi.</li>
 <li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, in «Schede avanzate»: puoi sceglierle una per una.</li>
+<li><b>Importa personaggi</b> (scheda Personaggi): legge un file JSON di un altro progetto di Arcana Narrativa, o l’esportazione di Officina dei Nomi, e aggiunge i personaggi scelti come nuove schede, dopo una copia di sicurezza. Quelli con lo stesso nome di uno già presente sono deselezionati. Luoghi, scene e relazioni del file non vengono importati.</li>
 <li><b>Proponi nomi</b> (schede Personaggi e Luoghi): propone otto nomi, reali, verosimili, fantasy o di fantascienza, in 22 lingue. Un clic su un nome lo scrive nella scheda al posto di quello attuale. Per i luoghi il generatore segue il tipo (città, via, edificio, stanza…). I toponimi stranieri sono nella lingua d’origine, con il solo termine generico tradotto tra parentesi. Le impostazioni restano nel browser, non nel progetto.</li>
+<li><b>Molte relazioni</b>: oltre le 40, la scheda Relazioni mostra ciascuna in una riga; «Modifica» apre la scheda completa. <b>Copia di sicurezza</b>: la riga di stato in alto diventa gialla se il progetto è solo nel browser e l’ultimo «Salva JSON» è vecchio di più di tre giorni (o non c’è mai stato, con un testo già avviato).</li>
+<li><b>Copia per l’AI</b> (scheda Scene): copia negli appunti un’istruzione (correggi refusi, tre alternative, lettura critica, riassunto o una tua) seguita dal testo selezionato, o dall’intera scena se non selezioni nulla. Poi lo incolli nell’app di Gemini, Claude o ChatGPT. L’app non invia nulla da sola: il testo esce da Arcana solo quando lo incolli là. La tua istruzione si ricorda nel browser, non nel progetto.</li>
 <li><b>Genera personaggio</b> crea un personaggio con tutti i campi compilati; <b>Completa i campi vuoti</b> riempie solo quelli ancora vuoti; il tasto ↻ accanto a un campo lo rigenera (difetto, bisogno e arco insieme, perché restano coerenti). <b>Genera luogo</b> crea un luogo del tipo scelto. Sono spunti da modificare: il testo generato sostituisce quello del campo.</li>
 <li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto). I tipi (anche via, piazza, viale, strada) sono divisi in luoghi geografici ed edifici, interni, veicoli; il tipo può anche essere scritto a mano. Se un luogo è in una collocazione insolita (una stanza dentro una città) l'app chiede conferma e la segna con ⚠, ma non la impedisce.</li>
 <li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
@@ -120,6 +124,16 @@
 <label class="opzione"><input type="checkbox" id="itUnisci"> Le righe consecutive sono lo stesso paragrafo (testo con a capo manuali)</label>
 <p class="mut" id="itAnteprima" role="status"></p>
 <div class="row"><button id="itOk" type="button" class="primario">Importa</button></div>
+</div>
+</dialog>
+<dialog id="importaPers" aria-labelledby="titoloIp">
+<div class="testa"><h2 id="titoloIp">Importa personaggi</h2><button id="ipChiudi" type="button">Chiudi</button></div>
+<div class="corpo">
+<p class="mut" id="ipDa"></p>
+<div class="row"><button id="ipTutti" type="button">Seleziona tutti</button><button id="ipNessuno" type="button">Nessuno</button></div>
+<div id="ipLista"></div>
+<p class="mut" id="ipEsito" role="status"></p>
+<div class="row"><button id="ipOk" type="button" class="primario">Importa</button></div>
 </div>
 </dialog>
 <dialog id="cerca" aria-labelledby="titoloCerca">

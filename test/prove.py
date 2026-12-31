@@ -3,7 +3,7 @@
 
 Uso:  python3 build.py && python3 test/prove.py
 Richiede Playwright con Chromium:  pip install playwright && playwright install chromium"""
-import functools, http.server, json, socketserver, sys, tempfile, threading, traceback
+import functools, http.server, json, socketserver, sys, tempfile, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -21,8 +21,17 @@ SCRIVI = """async t => { const h = await (await navigator.storage.getDirectory()
 
 
 class Muto(http.server.SimpleHTTPRequestHandler):
+    # connessione tenuta aperta: su alcuni PC Windows, se il server la chiude subito dopo l'invio, la pagina resta bloccata
+    protocol_version = 'HTTP/1.1'
+
     def log_message(self, *a):
         pass
+
+    def copyfile(self, origine, uscita):
+        # la pagina (4 MB) si invia a blocchi
+        while blocco := origine.read(65536):
+            uscita.write(blocco)
+            time.sleep(0.002)
 
 
 def scheda(g, nome):
@@ -609,6 +618,115 @@ def prova_anteprima_social(g):
     assert png[:8] == b'\x89PNG\r\n\x1a\n' and int.from_bytes(png[16:20], 'big') == 1200 and int.from_bytes(png[20:24], 'big') == 630
 
 
+def prova_stile_errori_ortografia(g):
+    # in prova non ci sono dizionari: si controlla che la regola sia valida e usi il colore dei pulsanti
+    assert g.evaluate("CSS.supports('selector(::spelling-error)')")
+    regola = g.evaluate("[...document.styleSheets].flatMap(s => [...s.cssRules]).map(r => r.cssText).find(t => t.includes('::spelling-error')) || ''")
+    assert 'textarea::spelling-error' in regola and 'dotted' in regola and '2px' in regola and 'var(--acc)' in regola, regola
+
+
+def prova_copia_per_ai(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Prova',
+                'scene': [{'id': 'a', 'titolo': 'Una', 'testo': 'Il commissario aprì la porta. Non disse nulla.'}]})
+    scheda(g, 'Scene')
+    g.locator('.list button', has_text='Una').click()
+    # gli appunti di Windows restituiscono gli a capo come CRLF
+    letti = lambda: g.evaluate('navigator.clipboard.readText()').replace('\r\n', '\n')
+    # senza selezione: scena intera, con l'istruzione predefinita
+    g.click('[data-ai]')
+    g.wait_for_function("document.querySelector('#aiStato').textContent.startsWith('Copiato')")
+    t = letti()
+    assert t.startswith('Correggi refusi') and t.endswith('---\nIl commissario aprì la porta. Non disse nulla.\n---'), t
+    assert 'scena intera' in g.inner_text('#aiStato') and '8 parole' in g.inner_text('#aiStato')
+    # con selezione: solo il passaggio, e un'altra istruzione
+    g.select_option('[data-ai-prompt]', 'alternative')
+    g.evaluate("(() => { const t = document.querySelector('textarea[data-k=testo]'); t.focus(); t.setSelectionRange(0, 29); })()")
+    g.click('[data-ai]')
+    g.wait_for_function("document.querySelector('#aiStato').textContent.includes('selezionato')")
+    t = letti()
+    assert t.startswith('Proponi tre alternative') and t.endswith('---\nIl commissario aprì la porta.\n---'), t
+    assert g.evaluate('P.scene[0].testo') == 'Il commissario aprì la porta. Non disse nulla.'  # il testo non cambia
+    # istruzione personale: si ricorda nel browser, non nel progetto
+    g.select_option('[data-ai-prompt]', 'personale')
+    g.click('[data-ai]')
+    assert 'Scrivi prima' in g.inner_text('#aiStato')
+    g.fill('[data-ai-personale]', 'Controlla il ritmo.')
+    g.click('[data-ai]')
+    g.wait_for_function("document.querySelector('#aiStato').textContent.startsWith('Copiato')")
+    assert letti().startswith('Controlla il ritmo.\n\n---')
+    g.reload(); scheda(g, 'Scene'); g.locator('.list button', has_text='Una').click()
+    assert g.input_value('[data-ai-prompt]') == 'personale' and g.input_value('[data-ai-personale]') == 'Controlla il ritmo.'
+    assert 'Controlla il ritmo' not in g.evaluate('JSON.stringify(P)')
+
+
+def prova_relazioni_molte_e_promemoria_json(g):
+    pers = [{'id': f'p{i}', 'nome': f'Persona {i}'} for i in range(6)]
+    rel = [{'id': f'r{i}', 'a': f'p{i % 6}', 'rel': 'amico/a di', 'b': f'p{(i + 1) % 6}'} for i in range(45)]
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Molte', 'personaggi': pers, 'relazioni': rel,
+                'avanzate': {'relazioni': True}})
+    scheda(g, 'Relazioni')
+    assert g.locator('.rel.compatta').count() == 45 and g.locator('.rel select').count() == 0
+    assert 'Persona 0 amico/a di Persona 1' in g.inner_text('#r-r0')
+    g.click('#r-r3 [data-a=apriRelazione]')
+    assert g.locator('.rel.compatta').count() == 44 and g.locator('#r-r3 select').count() >= 4
+    g.select_option('#r-r3 [data-k=rel]', 'è nemico/a di') if g.locator('#r-r3 [data-k=rel] option[value="è nemico/a di"]').count() else None
+    g.click('[data-a=aggiungiR]')
+    assert g.locator('.rel:not(.compatta)').count() == 2 and g.evaluate('P.relazioni.length') == 46  # la nuova è subito completa
+    # promemoria del JSON: gialla se l'ultimo salvataggio è vecchio, o se non c'è mai stato con un testo già avviato
+    stato = lambda: (g.inner_text('#stato'), g.evaluate("document.querySelector('#stato').classList.contains('avviso-json')"))
+    g.evaluate("(() => { P.paroleTot = 500; P.esportato = ''; P.modificato = new Date().toISOString(); stato(); })()")
+    assert stato() == ('Salvato nel browser · JSON non aggiornato (mai salvato)', True), stato()
+    g.evaluate("(() => { P.esportato = new Date(Date.now() - 5 * 864e5).toISOString(); stato(); })()")
+    assert stato() == ('Salvato nel browser · JSON non aggiornato (ultimo: 5 giorni fa)', True), stato()
+    g.evaluate("(() => { P.esportato = new Date(Date.now() - 3600e3).toISOString(); P.modificato = new Date().toISOString(); stato(); })()")
+    assert stato() == ('Salvato nel browser · JSON non aggiornato (ultimo: oggi)', False), stato()
+    g.evaluate("(() => { P.paroleTot = 20; P.esportato = ''; stato(); })()")
+    assert stato()[1] is False  # progetto appena iniziato: nessun avviso
+    g.evaluate("(() => { P.esportato = new Date(Date.now() + 1000).toISOString(); stato(); })()")
+    assert stato() == ('Salvato · JSON aggiornato', False)
+
+
+def prova_importa_personaggi(g):
+    importa(g, {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Mio',
+                'personaggi': [{'id': 'x1', 'nome': 'Anna', 'ruolo': 'protagonista'}]})
+    scheda(g, 'Personaggi')
+    altro = {'formato': 'arcana-narrativa', 'schemaDati': 1, 'titolo': 'Altro',  # senza id, come l'export di Officina dei Nomi
+             'personaggi': [{'nome': 'anna', 'ruolo': 'doppia'},
+                            {'nome': 'Berto', 'ruolo': 'antagonista', 'desiderio': 'il trono', 'sfere': ['Potere'], 'archetipi': ['Ombra']},
+                            {'nome': 'Carla'}],
+                'luoghi': [{'nome': 'Rocca'}]}
+    def carica(dati):
+        with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
+            json.dump(dati, f)
+        g.set_input_files('#filePers', f.name)
+        g.wait_for_timeout(500)
+    carica(altro)
+    assert g.locator('dialog[open]#importaPers').count() == 1
+    assert g.locator('#ipLista input').count() == 3
+    assert g.locator('#ipLista input:checked').count() == 2  # il doppione (stesso nome, maiuscole a parte) è deselezionato
+    assert 'già presente' in g.inner_text('#ipLista label:first-child')
+    g.click('#ipNessuno'); assert g.locator('#ipOk').is_disabled()
+    g.click('#ipTutti'); assert g.locator('#ipLista input:checked').count() == 3
+    g.click('#ipLista label:first-child input')
+    g.click('#ipOk'); g.wait_for_timeout(500)
+    nomi = g.evaluate('P.personaggi.map(p => p.nome)')
+    assert nomi == ['Anna', 'Berto', 'Carla'], nomi
+    ids = g.evaluate('P.personaggi.map(p => p.id)')
+    assert len(set(ids)) == 3 and 'x1' in ids
+    b = g.evaluate("P.personaggi.find(p => p.nome === 'Berto')")
+    assert b['desiderio'] == 'il trono' and b['sfere'] == ['Potere'] and b['archetipi'] == ['Ombra']
+    assert g.evaluate('P.luoghi.length') == 0
+    assert g.evaluate('selP') == b['id']
+    g.click('#annulla button'); g.wait_for_timeout(300)  # annulla
+    assert g.evaluate('P.personaggi.length') == 1
+    # file non valido
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
+        f.write('{"a": 1}')
+    g.set_input_files('#filePers', f.name); g.wait_for_timeout(400)
+    assert g.locator('dialog[open]#importaPers').count() == 0
+    assert 'Impossibile importare' in g.inner_text('dialog[open]')
+
+
 def prova_schede_avanzate(g):
     assert len(schede(g)) == 6
     g.check('[data-av=luoghi]')
@@ -708,6 +826,7 @@ def main():
             # ogni prova parte da un archivio vuoto
             contesto = browser.new_context(viewport={'width': 1280, 'height': 800},
                                            service_workers='allow' if prova is prova_offline else 'block')
+            contesto.grant_permissions(['clipboard-read', 'clipboard-write'])
             g = contesto.new_page()
             g.set_default_timeout(8000)
             errori = []

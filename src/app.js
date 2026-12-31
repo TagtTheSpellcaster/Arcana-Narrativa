@@ -301,7 +301,16 @@ function stato() {
   b.textContent = !fr ? 'Collega file' : {ok: 'File collegato', permesso: 'Riattiva file', cambiato: 'File cambiato', errore: 'File non scritto'}[fileStato] || 'File collegato';
   b.classList.toggle('avviso-file', !!fr && fileStato !== 'ok');
   if (!P) return $('#stato').textContent = '';
-  if (!fr) return $('#stato').textContent = P.esportato && P.esportato >= P.modificato ? 'Salvato · JSON aggiornato' : 'Salvato nel browser · JSON non aggiornato';
+  if (!fr) {
+    const aggiornato = P.esportato && P.esportato >= P.modificato, giorni = P.esportato ? (Date.now() - Date.parse(P.esportato)) / 864e5 : Infinity;
+    // promemoria: nessun JSON salvato da tempo (o mai) mentre il lavoro continua
+    const vecchio = !aggiornato && (P.esportato ? giorni > 3 : P.paroleTot >= 300);
+    $('#stato').classList.toggle('avviso-json', vecchio);
+    $('#stato').title = vecchio ? 'Il progetto è solo in questo browser: salva un JSON come copia di sicurezza (Salva JSON)' : '';
+    return $('#stato').textContent = aggiornato ? 'Salvato · JSON aggiornato'
+      : `Salvato nel browser · JSON non aggiornato${P.esportato ? ` (ultimo: ${giorni < 1 ? 'oggi' : giorni < 2 ? 'ieri' : Math.floor(giorni) + ' giorni fa'})` : ' (mai salvato)'}`;
+  }
+  $('#stato').classList.remove('avviso-json'); $('#stato').title = '';
   $('#stato').textContent = fileStato !== 'ok' ? 'Salvato nel browser · file NON aggiornato'
     : fr.versione >= P.modificato ? `Salvato · file aggiornato alle ${new Date(fr.quando).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}` : 'Salvato nel browser · aggiorno il file…';
 }
@@ -414,7 +423,48 @@ const nuovoPersonaggio = (nome = '') => ({id: uid(), nome, descrizione: '', ruol
 const FORMATI = [['h1','H1','Titolo 1'],['h2','H2','Titolo 2'],['h3','H3','Titolo 3'],['g','<b>G</b>','Grassetto (Ctrl+B)'],['c','<i>C</i>','Corsivo (Ctrl+I)'],
   ['gc','<b><i>GC</i></b>','Grassetto corsivo'],['s','<u>S</u>','Sottolineato (Ctrl+U)'],['b','<del>abc</del>','Barrato'],['e','<mark>ab</mark>','Evidenziato']];
 // la barra ha anche il pulsante dei sinonimi
-const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" data-tip="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin data-tip="Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)">Sinonimi e contrari</button><button type="button" data-ort aria-pressed="true" data-tip="Attiva o disattiva la correzione ortografica del browser (sottolinea le parole che non conosce).\nPer funzionare, il controllo ortografico deve essere attivo anche in Chrome, con l’italiano tra le lingue: Impostazioni → Lingue → Controllo ortografico (su Chromebook: Impostazioni → Lingue e input).">Ortografia</button><button type="button" data-conc data-tip="Mostra solo il testo, a tutto schermo (Ctrl+Alt+F). Esci con Esc">Concentrazione</button></div><div id="sinonimi" hidden></div>`;
+/* ---------- Copia per l'AI: testo selezionato (o scena intera) con un'istruzione, negli appunti ---------- */
+const PROMPT_AI = {
+  correggi: ['Correggi refusi', 'Correggi refusi, ortografia e punteggiatura del testo seguente senza cambiare stile, lessico o contenuto. Restituisci il testo corretto e, in un elenco breve, le modifiche fatte.'],
+  alternative: ['Tre alternative', 'Proponi tre alternative per riformulare il passaggio seguente, mantenendo significato, tono e punto di vista. Non aggiungere informazioni nuove.'],
+  scorrevole: ['Rendi più scorrevole', 'Rendi più scorrevole il testo seguente eliminando ripetizioni e giri di parole, senza cambiare la voce dell’autore. Segnala le modifiche più importanti.'],
+  critica: ['Lettura critica', 'Fai una lettura critica del testo seguente: ritmo, chiarezza, incongruenze, dialoghi. Elenca i problemi con esempi tratti dal testo; non riscriverlo.'],
+  sintesi: ['Riassumi', 'Riassumi in tre frasi il testo seguente.'],
+  personale: ['Istruzione scritta da me…', '']
+};
+let aiOpz = {prompt: 'correggi', personale: ''};
+try { Object.assign(aiOpz, JSON.parse(localStorage.getItem('arcana-ai')) || {}); } catch {}
+if (!PROMPT_AI[aiOpz.prompt]) aiOpz.prompt = 'correggi';
+const salvaAiOpz = () => { try { localStorage.setItem('arcana-ai', JSON.stringify(aiOpz)); } catch {} };
+const controlliAi = () => `<span class="ai"><select data-ai-prompt aria-label="Istruzione da copiare insieme al testo" data-tip="Istruzione che precede il testo copiato">${Object.entries(PROMPT_AI).map(([k, [et]]) => `<option value="${k}" ${k === aiOpz.prompt ? 'selected' : ''}>${et}</option>`).join('')}</select><button type="button" data-ai data-tip="Copia negli appunti l’istruzione e il testo selezionato (o l’intera scena, se non c’è una selezione). Poi incollali nell’app di Gemini, Claude o ChatGPT. Il testo lascia l’app solo quando lo incolli là.">Copia per l’AI</button><span class="mut" id="aiStato" role="status"></span></span>
+  <label class="ai-personale" ${aiOpz.prompt === 'personale' ? '' : 'hidden'}>La tua istruzione<textarea data-ai-personale rows="2" placeholder="Per esempio: Controlla che il dialogo suoni naturale per un personaggio di dieci anni.">${esc(aiOpz.personale)}</textarea></label>`;
+async function copiaAppunti(testo) {
+  try { await navigator.clipboard.writeText(testo); return true; } catch {}
+  const t = document.createElement('textarea'); t.value = testo; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  t.remove(); return ok;
+}
+async function copiaPerAi() {
+  const el = $('#main textarea[data-k=testo]'), stato = $('#aiStato');
+  if (!el) return;
+  const istruzione = (aiOpz.prompt === 'personale' ? aiOpz.personale : PROMPT_AI[aiOpz.prompt][1]).trim();
+  if (!istruzione) { stato.textContent = 'Scrivi prima l’istruzione.'; return; }
+  const parte = el.selectionStart !== el.selectionEnd, testo = parte ? el.value.slice(el.selectionStart, el.selectionEnd) : el.value;
+  if (!testo.trim()) { stato.textContent = 'Non c’è testo da copiare.'; return; }
+  const ok = await copiaAppunti(`${istruzione}\n\n---\n${testo.trim()}\n---`);
+  const n = parole(testo);
+  stato.textContent = ok ? `Copiato: ${parte ? 'passaggio selezionato' : 'scena intera'} (${n} ${n === 1 ? 'parola' : 'parole'}). Incollalo nell’app AI.` : 'Non è stato possibile copiare negli appunti.';
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-ai]')) copiaPerAi(); });
+document.addEventListener('mousedown', e => { if (e.target.closest('[data-ai]')) e.preventDefault(); }); // la selezione resta
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-ai-prompt]')) return;
+  aiOpz.prompt = e.target.value; salvaAiOpz();
+  const l = $('.ai-personale'); if (l) { l.hidden = aiOpz.prompt !== 'personale'; if (!l.hidden) l.querySelector('textarea').focus(); }
+});
+document.addEventListener('input', e => { if (e.target.matches('[data-ai-personale]')) { aiOpz.personale = e.target.value; salvaAiOpz(); } });
+
+const barraFmt = () => `<div class="fmt" role="toolbar" aria-label="Formattazione">${FORMATI.map(([k, v, t]) => `<button type="button" data-f="${k}" data-tip="${t}" aria-label="${t}">${v}</button>`).join('')}<button type="button" data-sin data-tip="Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)">Sinonimi e contrari</button><button type="button" data-ort aria-pressed="true" data-tip="Attiva o disattiva la correzione ortografica del browser (sottolinea le parole che non conosce).\nPer funzionare, il controllo ortografico deve essere attivo anche in Chrome, con l’italiano tra le lingue: Impostazioni → Lingue → Controllo ortografico (su Chromebook: Impostazioni → Lingue e input).">Ortografia</button><button type="button" data-conc data-tip="Mostra solo il testo, a tutto schermo (Ctrl+Alt+F). Esci con Esc">Concentrazione</button></div><div class="fmt ai-barra">${controlliAi()}</div><div id="sinonimi" hidden></div>`;
 
 function sostituisci(el, da, a, testo) {
   el.focus(); el.setSelectionRange(da, a);
@@ -1126,7 +1176,12 @@ function vistaOggetti() {
 }
 const opzioniE = (generi, sel, escluso) => `<option value="">—</option>` + GENERI.filter(([g]) => generi.includes(g)).map(([g, coll, et, uno]) =>
   `<optgroup label="${et}">${opzioni((g === 'l' ? albero().map(([x]) => [x.id, percorso(x.id)]) : P[coll].map(x => [x.id, nomeDi(x)])).filter(([v]) => v !== escluso), sel)}<option value="+${g}">+ nuovo ${uno}…</option></optgroup>`).join('');
+// con molte relazioni le schede complete (quattro menu a tendina ciascuna) rallentano la scheda: le altre restano in riga
+const RELAZIONI_COMPATTE = 40;
+const relAperte = new Set();
 function rigaR(r) {
+  if (P.relazioni.length > RELAZIONI_COMPATTE && !relAperte.has(r.id))
+    return `<div class="card rel compatta" id="r-${r.id}"><span>${esc(titoloR(r))}</span><button type="button" data-a="apriRelazione" data-id="${r.id}" data-tip="Apre la scheda completa di questa relazione per modificarla">Modifica</button></div>`;
   const da = entita(r.a)?.g, def = !r.altro && DEF_REL.get(r.rel);
   const voci = RELAZIONI.map(([gruppo, v]) => {
     const adatte = v.filter(([, g]) => !da || g.includes(da));
@@ -1200,7 +1255,7 @@ const VISTE = {
       ${sceneDi(p.id)}
       ${legami(p.id)}
       <button data-a="togli" data-o="pe" data-id="${p.id}">Elimina personaggio</button></div>`;
-    return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button><button data-a="nomiGeneraP" class="agg">Genera personaggio</button></div><div>${scheda}</div></div>`;
+    return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiP" class="agg">+ Aggiungi personaggio</button><button data-a="nomiGeneraP" class="agg">Genera personaggio</button><button data-a="importaPers" class="agg">Importa personaggi…</button></div><div>${scheda}</div></div>`;
   },
   Trama() {
     const scene = id => P.scene.filter(s => s.tappa === id).map(s => `<button data-a="apriScena" data-id="${s.id}">${P.scene.indexOf(s) + 1}. ${esc(nomeS(s))}</button>`).join('');
@@ -1484,6 +1539,8 @@ function validaNomiOpz(N) {
   o.includeSurname = o.includeSurname !== false; o.includeEpithet = o.includeEpithet === true;
   o.fantasyIdentity = String(o.fantasyIdentity || '');
 }
+// italiano in cima, le altre lingue in ordine alfabetico
+const lingueOrdinate = N => Object.entries(N.lingue).sort(([a, x], [b, y]) => (b === 'it') - (a === 'it') || x.localeCompare(y, 'it'));
 function pannelloNomi(o, id) {
   const pe = o === 'pe', mio = proposte?.o === o && proposte.id === id;
   const base = `<div class="row nm-azioni"><button type="button" data-a="nomiProponi" data-o="${o}" data-id="${id}">${mio ? 'Altri nomi' : 'Proponi nomi'}</button></div>`;
@@ -1497,7 +1554,7 @@ function pannelloNomi(o, id) {
   const imp = `<details id="nmImp" ${nomiAperto ? 'open' : ''}><summary>Impostazioni dei nomi</summary><div class="g2" style="margin-top:8px">
     ${sel('category', 'Tipo di nomi', [['reali', 'Reali'], ['sounding', 'Verosimili'], ['fantasy', 'High Fantasy'], ['scifi', 'Fantascienza']])}
     ${razza ? sel('race', c.category === 'fantasy' ? 'Razza' : 'Razza o archetipo', Object.entries(c.category === 'scifi' ? N.razzeScifi : N.razzeFantasy))
-            : sel('language', 'Lingua di riferimento', Object.entries(N.lingue))}
+            : sel('language', 'Lingua di riferimento', lingueOrdinate(N))}
     ${pe ? sel('genere', 'Genere del nome', [['maschile', 'Maschile'], ['femminile', 'Femminile'], ['casuale', 'Casuale']]) : ''}
     ${pe ? sel('setting', 'Ambientazione del personaggio', [['auto', 'Automatica (dal tipo di nomi)'], ['contemporanea', 'Contemporanea'], ['fantasy', 'Fantasy'], ['fantascienza', 'Fantascienza']]) : ''}
     ${lung ? sel('complexity', 'Lunghezza', [['short', 'Breve'], ['medium', 'Media'], ['long', 'Lunga']]) : ''}
@@ -1601,6 +1658,7 @@ const AZIONI = {
   selC: (id, o) => selC = {o: o || 'ev', id},
   selM: id => selM = id,
   aggiungiR: () => nuovaRelazione(filtroR),
+  apriRelazione: id => { relAperte.add(id); },
   relDi: id => { nuovaRelazione(id); filtroR = id; vista = 'Relazioni'; },
   relInScena: id => { nuovaRelazione('', id); filtroR = ''; vista = 'Relazioni'; },
   apriRel: id => { filtroR = ''; vista = 'Relazioni'; },
@@ -1682,7 +1740,7 @@ function nuovoOggetto(nome = '') {
 }
 function nuovaRelazione(a = '', scena = '') {
   const r = {id: uid(), a, rel: '', b: '', scena, note: '', quando: '', altro: false};
-  P.relazioni.push(r); tocca();
+  P.relazioni.push(r); relAperte.add(r.id); tocca();
 }
 // dopo una scelta nei menu di una relazione: nuova voce, relazione libera, complemento non più compatibile
 async function scegliRelazione(el) {
@@ -1756,10 +1814,11 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]');
   if (!b) return;
   const a = b.dataset.a;
+  if (a === 'apriRel') relAperte.add(b.dataset.id);
   await AZIONI[a](b.dataset.id, b.dataset.o, b.dataset);
   if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
   if (a === 'apriScena' || a === 'scenaInLettura') scrollTo(0, 0);
-  if (a === 'apriRel') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
+  if (a === 'apriRel' || a === 'apriRelazione') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
   if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
   if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
     const art = document.getElementById('l-' + b.dataset.id);
@@ -1848,6 +1907,7 @@ document.addEventListener('change', async e => {
     P.schema = el.value; P.tappe = tappeDi(el.value); P.scene.forEach(s => s.tappa = '');
     tocca(); disegna(); return;
   }
+  if (el.id === 'filePers') { const f = el.files[0]; el.value = ''; if (f) await leggiPersonaggi(f); return; }
   if (el.id === 'file') {
     const f = el.files[0]; el.value = '';
     if (!f) return;
@@ -2039,6 +2099,7 @@ const SUGG_AZ = {
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
   aggiungiS: 'Crea una nuova scena e ne apre la scheda', aggiungiP: 'Crea un nuovo personaggio', aggiungiL: 'Crea un nuovo luogo', aggiungiO: 'Crea un nuovo oggetto', aggiungiR: 'Crea una nuova relazione',
   aggiungiDentro: 'Crea un luogo contenuto in questo',
+  importaPers: 'Aggiunge personaggi presi da un altro progetto di Arcana Narrativa (file JSON), anche quello esportato da Officina dei Nomi',
   nomiProponi: 'Propone otto nomi secondo le impostazioni; un clic su un nome lo scrive nella scheda', nomiScegli: 'Scrive questo nome nella scheda, al posto di quello attuale',
   nomiGeneraP: 'Crea un personaggio con nome e tutti i campi generati a caso: poi modificali a piacere', nomiGeneraL: 'Crea un luogo del tipo scelto, con un nome generato', nomiCompleta: 'Compila solo i campi ancora vuoti; quelli scritti da te non cambiano', nomiRigenera: 'Rigenera questo campo (difetto, bisogno e arco insieme) e sostituisce il testo attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
@@ -2147,6 +2208,49 @@ function anteprimaImporta() {
   $('#itAnteprima').textContent = !r.scene.length ? 'Nessun testo da importare.' : `Verranno aggiunte ${r.scene.length} ${r.scene.length === 1 ? 'scena' : 'scene'}${r.capitoli.length ? ` e ${r.capitoli.length} ${r.capitoli.length === 1 ? 'capitolo' : 'capitoli'}` : ''} (${parole.toLocaleString('it-IT')} parole).`;
   $('#itOk').disabled = !r.scene.length;
 }
+/* ---------- Importa personaggi da un altro progetto (o dal generatore) ---------- */
+let daImportare = [];
+const nomeChiave = n => String(n || '').trim().toLocaleLowerCase('it');
+AZIONI.importaPers = () => $('#filePers').click();
+function aggiornaImportaPers() {
+  const scelti = [...document.querySelectorAll('#ipLista input:checked')].length;
+  $('#ipOk').disabled = !scelti;
+  $('#ipEsito').textContent = `${scelti} di ${daImportare.length} selezionati`;
+}
+async function leggiPersonaggi(f) {
+  try {
+    const n = normalizza(JSON.parse(await f.text()));
+    if (!n.personaggi.length) throw new Error('Il file non contiene personaggi.');
+    const presenti = new Set(P.personaggi.map(x => nomeChiave(x.nome)));
+    daImportare = n.personaggi;
+    $('#ipDa').textContent = `Dal progetto «${n.titolo || 'senza titolo'}»: ${n.personaggi.length} ${n.personaggi.length === 1 ? 'personaggio' : 'personaggi'}. I personaggi con lo stesso nome di uno già presente non sono selezionati. Si aggiungono come nuove schede; luoghi, scene e relazioni del file non vengono importati.`;
+    $('#ipLista').innerHTML = n.personaggi.map((p, i) => {
+      const doppio = p.nome.trim() && presenti.has(nomeChiave(p.nome));
+      return `<label class="opzione"><input type="checkbox" data-ip="${i}" ${doppio ? '' : 'checked'}> <b>${esc(nomeP(p))}</b>${p.ruolo ? ` · ${esc(p.ruolo)}` : ''}${doppio ? ' <span class="mut">(già presente)</span>' : ''}</label>`;
+    }).join('');
+    aggiornaImportaPers(); $('#importaPers').showModal();
+  } catch (err) { await chiedi('Impossibile importare i personaggi: ' + err.message, {annulla: false}); }
+}
+document.addEventListener('click', async e => {
+  const d = $('#importaPers');
+  if (e.target.closest('#ipChiudi')) d.close();
+  if (e.target.closest('#ipTutti') || e.target.closest('#ipNessuno')) {
+    const tutti = !!e.target.closest('#ipTutti'); document.querySelectorAll('#ipLista input').forEach(c => c.checked = tutti); aggiornaImportaPers();
+  }
+  if (e.target.closest('#ipOk')) {
+    const scelti = [...document.querySelectorAll('#ipLista input:checked')].map(c => daImportare[+c.dataset.ip]);
+    if (!scelti.length) return;
+    d.close();
+    await salva(); await copia(P);
+    const snap = structuredClone(P);
+    const nuovi = scelti.map(p => ({...structuredClone(p), id: uid()})); // nuovo id: i collegamenti del progetto d'origine non esistono qui
+    P.personaggi.push(...nuovi); selP = nuovi[0].id; vista = 'Personaggi';
+    tocca(); disegna();
+    mostraAnnulla(`${nuovi.length} ${nuovi.length === 1 ? 'personaggio importato' : 'personaggi importati'}`, snap);
+  }
+});
+document.addEventListener('input', e => { if (e.target.matches('#ipLista input')) aggiornaImportaPers(); });
+
 AZIONI.importaTesto = () => {
   $('#itTesto').value = ''; $('#itNome').textContent = ''; $('#itUnisci').checked = false;
   const cap = $('#itModo option[value=capitoli]'); cap.hidden = cap.disabled = P.tipo !== 'romanzo';
