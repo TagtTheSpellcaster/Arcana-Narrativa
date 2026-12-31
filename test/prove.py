@@ -11,6 +11,7 @@ DOCS = Path(__file__).resolve().parent.parent / 'docs'
 
 # il selettore di file del sistema non è pilotabile: si usa un file nell'archivio privato del browser
 SELETTORE_FINTO = """
+window.showOpenFilePicker = async () => [await (await navigator.storage.getDirectory()).getFileHandle('prova.json')];
 window.showSaveFilePicker = async () => (await navigator.storage.getDirectory()).getFileHandle('prova.json', {create: true});
 FileSystemHandle.prototype.queryPermission = async () => localStorage.getItem('perm') || 'granted';
 FileSystemHandle.prototype.requestPermission = async () => { localStorage.setItem('perm', 'granted'); return 'granted'; };
@@ -811,6 +812,116 @@ def prova_schermo_stretto(g):
         assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, nome
 
 
+def mondo_di_prova(nome='Bòrea', voci=(), relazioni=()):
+    male = '<img src=x onerror=alert(1)>'
+    return json.dumps({'formato': 'orbis-fictus', 'schemaDati': 1, 'id': 'm', 'titolo': 'Mondo ' + male, 'descrizione': male, 'era': 'd.F.',
+        'voci': [{'id': 'a', 'tipo': 'stato', 'nome': nome, 'sintesi': 'Regno del nord', 'note': 'segretissimo', 'inizio': {'anno': 12},
+                  'descrizione': '**Forte** e ' + male + ' [sito](https://example.org/"onclick="alert`1`) [no](javascript:alert(1))'},
+                 {'id': 'b', 'tipo': 'personaggio', 'nome': male, 'verita': 'falso', 'secondo': ['a'], 'sottotipo': male, 'altriNomi': [male]}, *voci],
+        'relazioni': [{'id': 'r', 'a': 'b', 'rel': 'guida', 'b': 'a', 'inizio': {'anno': 20}, 'note': male},
+                      {'id': 's', 'a': 'a', 'rel': male, 'libera': True, 'b': 'b'}, {'id': 't', 'a': 'a', 'rel': 'odia', 'libera': True, 'b': 'zz'}, *relazioni]})
+
+
+def apri_orbis(g):
+    scheda(g, 'Progetto')
+    g.check('[data-av=mondo]')
+    scheda(g, 'Mondo')
+    g.click('.orbis-sezioni [data-id="1"]')
+
+
+def prova_orbis_consultazione(g):
+    progetto = lambda: g.evaluate('JSON.stringify(P)')
+    apri_orbis(g); salvato(g)
+    prima = progetto()
+    g.evaluate("t => navigator.storage.getDirectory().then(d => d.getFileHandle('prova.json', {create: true})).then(async h => { const w = await h.createWritable(); await w.write(t); await w.close(); })", mondo_di_prova())
+    g.click('[data-orbis=collega]'); g.wait_for_selector('#orbisTesta')
+    testo = g.evaluate(LEGGI)
+    testa = g.inner_text('#orbisTesta')
+    assert '2 voci, 2 relazioni' in testa and 'voce inesistente' in testa and '<img' in testa, testa
+    # ricerca senza accenti, tipo, note escluse
+    g.fill('#orbisCerca', 'borea')
+    assert g.locator('.orbis-lista button').count() == 1
+    g.fill('#orbisCerca', 'segretissimo')
+    assert 'Nessuna voce trovata' in g.inner_text('#orbisElenco')
+    g.fill('#orbisCerca', ''); g.select_option('#orbisTipo', 'personaggio')
+    assert g.locator('.orbis-lista button').count() == 1
+    g.select_option('#orbisTipo', '')
+    # scheda e relazioni nei due versi
+    g.click('.orbis-lista [data-id=a]')
+    s = g.inner_text('#orbisScheda')
+    assert '12 d.F.' in s and 'è guidato da' in s and '20 d.F.' in s and 'segretissimo' not in s, s
+    assert g.locator('#orbisScheda a').count() == 1 and g.get_attribute('#orbisScheda a', 'href').startswith('https://example.org/')
+    g.locator('#orbisScheda [data-orbis=apri]').first.click()
+    s = g.inner_text('#orbisScheda')
+    assert 'Falso' in s and 'Secondo: Bòrea' in s and 'guida Bòrea' in s, s
+    assert g.evaluate("document.activeElement.matches('#orbisScheda h2')")
+    # il testo del file resta testo
+    assert g.locator('#main img, #main [onclick], #main [onerror]').count() == 0
+    # né il progetto né il file cambiano; il collegamento resta dopo la riapertura
+    assert progetto() == prima and g.evaluate(LEGGI) == testo
+    g.reload(); scheda(g, 'Mondo'); g.wait_for_selector('#orbisTesta')
+    assert progetto() == prima
+    # tastiera
+    g.focus('#orbisCerca'); g.keyboard.press('ArrowDown'); g.keyboard.press('End'); g.keyboard.press('Enter')
+    assert g.inner_text('#orbisScheda h2')
+    # un altro progetto non vede il mondo; eliminando il primo sparisce anche il collegamento
+    pid = g.evaluate('P.id')
+    g.evaluate("aggiungiAllElenco(nuovoProgetto('Altro', 'romanzo', 'libera'))"); g.wait_for_timeout(300)
+    assert g.evaluate('orbis') is None
+    g.select_option('#progetti', pid); g.wait_for_function('orbis')
+    g.click('[data-a=vista][data-id=Progetto]'); g.click('[data-a=eliminaProgetto]'); g.click('dialog[open] button[value=si]')
+    g.wait_for_function('id => P.id !== id', arg=pid)
+    assert g.evaluate("id => orbisArchivio('readonly', s => s.get(id)).then(x => x === undefined)", pid)
+
+
+def prova_orbis_file_cambiato(g):
+    apri_orbis(g)
+    g.evaluate("navigator.storage.getDirectory().then(d => d.getFileHandle('prova.json', {create: true}))")
+    # un file inutilizzabile non si collega
+    g.evaluate(SCRIVI, '{"formato": "arcana-narrativa"}')
+    g.click('[data-orbis=collega]'); g.wait_for_selector('dialog[open]')
+    assert 'Non è un file di Orbis Fictus' in g.inner_text('dialog[open]')
+    g.click('dialog[open] button'); assert g.evaluate('orbis') is None
+    g.evaluate(SCRIVI, mondo_di_prova()); g.click('[data-orbis=collega]'); g.wait_for_selector('#orbisTesta')
+    torna = "dispatchEvent(new Event('focus'))"
+    # si rilegge al ritorno, senza perdere la ricerca
+    g.fill('#orbisCerca', 'regno'); g.evaluate(SCRIVI, mondo_di_prova('Nuova Bòrea')); g.evaluate(torna)
+    g.wait_for_function("document.querySelector('.orbis-lista').textContent.includes('Nuova Bòrea')")
+    assert g.input_value('#orbisCerca') == 'regno' and g.evaluate("document.activeElement.id") == 'orbisCerca'
+    # contenuto rotto o schema futuro: resta l'ultima copia valida, anche dopo la riapertura
+    for rotto, atteso in (('{"formato"', 'JSON'), (mondo_di_prova().replace('"schemaDati": 1', '"schemaDati": 2'), 'più recente')):
+        g.evaluate(SCRIVI, rotto); g.evaluate(torna)
+        g.wait_for_function("t => document.querySelector('.orbis-avviso').textContent.includes(t)", arg=atteso)
+        assert 'Nuova Bòrea' in g.inner_text('.orbis-lista')
+    g.reload(); scheda(g, 'Mondo'); g.wait_for_selector('.orbis-lista')
+    assert 'Nuova Bòrea' in g.inner_text('.orbis-lista')
+    # permesso scaduto: copia, poi «Rileggi»
+    g.evaluate(SCRIVI, mondo_di_prova('Terza')); g.evaluate("localStorage.setItem('perm', 'prompt')"); g.evaluate(torna)
+    g.wait_for_function("document.querySelector('.orbis-avviso').textContent.includes('permesso')")
+    g.click('[data-orbis=rileggi]'); g.wait_for_function("document.querySelector('.orbis-lista').textContent.includes('Terza')")
+    # file eliminato, poi scollegato
+    g.evaluate("navigator.storage.getDirectory().then(d => d.removeEntry('prova.json'))"); g.evaluate(torna)
+    g.wait_for_function("document.querySelector('.orbis-avviso').textContent.includes('spostato')")
+    assert 'Terza' in g.inner_text('.orbis-lista')
+    g.click('[data-orbis=scollega]'); g.click('dialog[open] button[value=si]'); g.wait_for_selector('[data-orbis=collega].pri')
+    g.reload(); g.wait_for_timeout(300); assert g.evaluate('orbis') is None
+
+
+def prova_orbis_senza_file_system_access(g):
+    g.evaluate('delete window.showOpenFilePicker')
+    apri_orbis(g)
+    for nome in ('Prima', 'Seconda'):
+        with g.expect_file_chooser() as scelta:
+            g.click('[data-orbis=collega]')
+        scelta.value.set_files({'name': 'x.orbis.json', 'mimeType': 'application/json', 'buffer': mondo_di_prova(nome).encode()})
+        g.wait_for_function("n => document.querySelector('.orbis-lista')?.textContent.includes(n)", arg=nome)
+    assert 'Copia del file «x.orbis.json», versione del' in g.inner_text('#orbisTesta') and g.locator('[data-orbis=rileggi]').count() == 0
+    g.set_viewport_size({'width': 375, 'height': 800})
+    assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0
+    g.reload(); scheda(g, 'Mondo'); g.wait_for_selector('.orbis-lista')
+    assert 'Seconda' in g.inner_text('.orbis-lista')
+
+
 def main():
     if not (DOCS / 'index.html').exists():
         sys.exit('Manca docs/index.html: eseguire prima python3 build.py')
@@ -832,7 +943,7 @@ def main():
             errori = []
             g.on('pageerror', lambda e: errori.append(str(e)))
             g.on('request', lambda r: r.url.startswith('http') and '127.0.0.1' not in r.url and errori.append(r.url))
-            if prova is prova_file_automatico:
+            if prova in (prova_file_automatico, prova_orbis_consultazione, prova_orbis_file_cambiato):
                 g.add_init_script(SELETTORE_FINTO)
             try:
                 g.goto(indirizzo)

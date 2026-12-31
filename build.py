@@ -78,6 +78,8 @@ def main():
     pagina = leggi(SRC / 'index.html').replace('@@VERSIONE@@', versione)
     parti = {
         '@@STILE@@': leggi(SRC / 'stile.css'),
+        '@@LETTORE@@': leggi(SRC / 'orbis-lettore.js'),
+        '@@ORBIS@@': leggi(SRC / 'orbis.js'),
         '@@APP@@': leggi(SRC / 'app.js'),
         '@@CARATTERI@@': caratteri(),
         '@@CONTRARI@@': contrari(),

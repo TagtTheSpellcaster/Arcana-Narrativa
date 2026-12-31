@@ -19,6 +19,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Controlli** sulla struttura.
 - **Cronologia** (scheda avanzata): scene, eventi fuori scena e relazioni in ordine di tempo, secondo un campo «Quando» (date riconosciute, oppure testo con numeri in ordine naturale).
 - **Mondo** (scheda avanzata): voci libere (magia, fazioni, culture…) raggruppate per categoria.
+- **Orbis Fictus** (nella scheda Mondo): consultazione in sola lettura di un mondo creato con Orbis Fictus (file `.orbis.json`), con ricerca, filtro per tipo e relazioni.
 - **Stampa / PDF** della Lettura (senza barre, indice e commenti; un capitolo per pagina); il PDF si ottiene dalla stampa del browser.
 - **Importa personaggi** da un altro progetto JSON (o dall'esportazione di Officina dei Nomi), con scelta dei personaggi e segnalazione dei nomi già presenti.
 - **Importa testo** da file .md/.txt o incollato, diviso in scene sugli stacchi o sui titoli `#` (nei romanzi anche in capitoli).
@@ -42,6 +43,15 @@ Il Markdown supportato è un sottoinsieme; `<u>testo</u>` (sottolineato) e `==te
 ## Salvataggio automatico su file
 «Collega file» associa un file JSON al progetto e lo aggiorna a ogni modifica. Usa la File System Access API: è disponibile in Chrome e nei browser derivati su computer, non in Firefox né Safari, dove il pulsante non compare. Non funziona nelle anteprime incorporate in altre pagine. Dopo la riapertura il browser può chiedere di confermare il permesso. Un file modificato altrove non viene sovrascritto senza conferma. Il salvataggio con cartelle sincronizzate non è stato provato.
 
+## Consultare un mondo di Orbis Fictus
+Nella scheda «Mondo», sezione «Orbis Fictus», si collega un file `.orbis.json`. Arcana Narrativa lo legge soltanto. Dove c'è la File System Access API lo rilegge al ritorno sulla finestra, se è cambiato; altrove conserva una copia e ne mostra la data. Se il file non è più leggibile resta consultabile l'ultima copia valida.
+
+Il collegamento è in un database IndexedDB separato (`arcana-narrativa-mondi`), con chiave l'id del progetto: il formato dei progetti non cambia e il collegamento non segue il progetto su altri dispositivi.
+
+`src/orbis-lettore.js` è generato dal repository di Orbis Fictus e non va modificato a mano. Per aggiornarlo, da quel repository:
+
+    python3 build.py --lettore ../Arcana-Narrativa/src/orbis-lettore.js
+
 ## Requisiti
 Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrome e Chromium attuali).
 
@@ -49,7 +59,7 @@ Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrom
 
 | Percorso | Contenuto |
 |---|---|
-| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `sw.js`, manifest, icone |
+| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `sw.js`, manifest, icone |
 | `dati/sinonimi/` | dizionario di LibreOffice, non modificato, con il suo README |
 | `dati/contrari/` | estratto del Wikizionario; la pulizia è in `build.py` |
 | `dati/caratteri/` | file `woff2` dei pacchetti Fontsource 5.3.1, con le licenze, e `caratteri.css` |

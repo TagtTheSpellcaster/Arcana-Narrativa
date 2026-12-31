@@ -319,7 +319,7 @@ function apri(pr) {
   selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
   try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
   copie = []; fr = null; fileStato = '';
-  disegna(); stato(); mostraCopie(); mostraFile();
+  disegna(); stato(); mostraCopie(); mostraFile(); mostraOrbis();
 }
 
 /* ---------- Componenti ---------- */
@@ -1105,6 +1105,7 @@ function vistaLuoghi() {
 // scheda Mondo: voci libere (magia, fazioni, culture…), raggruppate per categoria
 const CATEGORIE_MONDO = ['Magia', 'Fazione', 'Cultura', 'Religione', 'Lingua', 'Storia', 'Creatura', 'Tecnologia', 'Regola', 'Geografia'];
 function vistaMondo() {
+  if (orbisAperto) return orbisSezioni() + vistaOrbis();
   if (!P.voci.some(x => x.id === selM)) selM = P.voci[0]?.id ?? null;
   const v = P.voci.find(x => x.id === selM);
   const cat = x => x.categoria.trim() || 'Senza categoria';
@@ -1115,7 +1116,7 @@ function vistaMondo() {
     <div class="g2">${campo('Nome', 'vc', 'nome', v.id)}${campo('Categoria', 'vc', 'categoria', v.id, false, 'list="categorieMondo" autocomplete="off" placeholder="Scegli o scrivi"')}<datalist id="categorieMondo">${usate.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
     ${campo('Descrizione', 'vc', 'descrizione', v.id, true)}
     <div class="row" style="margin-top:12px"><button data-a="togli" data-o="vc" data-id="${v.id}">Elimina voce</button></div></div>`;
-  return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiVc" class="agg">+ Aggiungi voce</button></div><div>${dettaglio}</div></div>`;
+  return `${orbisSezioni()}<div class="cols"><div class="list">${lista}<button data-a="aggiungiVc" class="agg">+ Aggiungi voce</button></div><div>${dettaglio}</div></div>`;
 }
 
 // scheda Cronologia: scene, relazioni ed eventi ordinati per il campo «Quando» (momento nella storia)
@@ -1699,6 +1700,7 @@ const AZIONI = {
     clearTimeout(timer);
     await cancella(P.id);
     await scollega(P.id);
+    await orbisDimentica(P.id);
     for (const c of await leggiCopie(P.id)) await req(archivio().delete(c.n));
     elenco = elenco.filter(x => x.id !== P.id);
     if (!elenco.length) { const n = nuovoProgetto('Nuovo progetto', 'romanzo', 'viaggio'); await scrivi(n); elenco = [n]; }
@@ -2089,7 +2091,7 @@ const SUGG_VISTE = {
   Oggetti: 'Gli oggetti importanti della storia',
   Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
   Cronologia: 'Scene, relazioni ed eventi in ordine di tempo, secondo il campo Quando',
-  Mondo: 'Voci libere sul mondo della storia: magia, fazioni, culture, storia…',
+  Mondo: 'Voci libere sul mondo della storia: magia, fazioni, culture, storia… e consultazione di Orbis Fictus',
   Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
   Controlli: 'Segnalazioni su parti mancanti o incongruenti'
 };
