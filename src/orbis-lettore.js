@@ -1,13 +1,17 @@
-// Lettore di Orbis Fictus 0.3.0 - GPL-3.0-or-later. File generato da build.py --lettore nel repository
+// Lettore di Orbis Fictus 0.5.0 - GPL-3.0-or-later. File generato da build.py --lettore nel repository
 // orbis-fictus: non modificarlo a mano.
 const OrbisLettore = (() => {
 'use strict';
 // Tutti i testi dell'interfaccia. Le letture delle relazioni stanno in relazioni.js, perché fanno parte del formato.
 
 const plurale = (n, uno, molti) => `${n.toLocaleString('it')} ${n === 1 ? uno : molti}`;
-const giornoAnno = d => [d.giorno, d.mese, d.anno].filter(x => x !== null).join('/');
+// «10 Gelo 312» se il mese ha un nome nel calendario del mondo, altrimenti «10/3/312»
+const giornoAnno = (d, mondo) => {
+  const mese = mondo.calendario?.mesi[d.mese - 1]?.nome.trim();
+  return [d.giorno, mese || d.mese, d.anno].filter(x => x !== null).join(mese ? ' ' : '/');
+};
 const conEra = (t, era) => era ? `${t} ${era}` : t;
-const senzaEra = d => (d.circa ? 'circa ' : '') + giornoAnno(d);
+const senzaEra = (d, mondo) => (d.circa ? 'circa ' : '') + giornoAnno(d, mondo);
 
 const T = {
   app: 'Orbis Fictus',
@@ -35,6 +39,44 @@ const T = {
   eraAiuto: 'Compare dopo l’anno, per esempio «d.F.».',
   annoCorrente: 'Anno corrente',
   annoNonIntero: 'L’anno deve essere un numero intero, anche negativo: finché non lo è, non viene salvato.',
+  calendario: {
+    titolo: 'Calendario',
+    spiegazione: 'Vale per tutte le date del mondo. Cambiarlo non modifica le date già scritte: quelle che non prevede compaiono nei controlli.',
+    nome: 'Nome del calendario',
+    mesi: 'Mesi',
+    mesiAiuto: 'Uno per riga, in ordine, con il nome e i giorni: «Gelo, 30». I giorni si possono omettere.',
+    riepilogo: (mesi, giorni) => !mesi ? 'Nessun mese definito: nelle date si usano i numeri.'
+      : `${plurale(mesi, 'mese', 'mesi')}, ${giorni === null ? 'durata dell’anno non indicata' : plurale(giorni, 'giorno', 'giorni')}`,
+    dubbie: righe => `${righe.length === 1 ? 'Riga' : 'Righe'} ${righe.join(', ')}: dopo la virgola serve un numero intero di giorni, da 1 in su.`,
+    voceMese: (n, nome) => nome ? `${n} – ${nome}` : String(n),
+    altri: 'Altri calendari',
+    altriSpiegazione: 'Mostrano nelle schede le stesse date, convertite. Le date restano salvate nel calendario qui sopra: togliere o correggere un altro calendario non le cambia.',
+    aggiungi: 'Aggiungi calendario',
+    elimina: nome => `Elimina ${nome}`,
+    senzaNome: '(calendario senza nome)',
+    origine: 'Inizio dell’anno 1',
+    origineAiuto: 'Nel calendario del mondo, il giorno in cui comincia l’anno 1 di questo. Se mancano mese e giorno vale l’inizio dell’anno.',
+    stato: {
+      senzaOrigine: 'Finché manca l’inizio dell’anno 1 le date non vengono convertite.',
+      origineFuori: 'L’inizio dell’anno 1 indica un mese o un giorno che il calendario del mondo non prevede: le date non vengono convertite.',
+      soloAnno: 'Si converte solo l’anno, come se gli anni durassero uguale: per mesi e giorni servono le durate di tutti i mesi, qui e nel calendario del mondo.',
+      completa: 'Le date vengono convertite fino al giorno.',
+    },
+    daAltro: 'Da un altro calendario',
+    daAltroPer: campo => `${campo}: da un altro calendario`,
+    quale: 'Calendario',
+    usa: data => `Usa ${data}`,
+    inserita: data => `Data inserita: ${data}.`,
+    piuDate: 'La data cade a cavallo di più periodi del calendario del mondo: scegli quale usare. Con mese e giorno, dove possibile, è più precisa.',
+    persoMese: 'Si converte solo l’anno: mese e giorno non vengono usati.',
+    nonPrevista: 'Questa data non si può convertire: il calendario scelto non prevede quel mese o quel giorno, oppure l’anno è troppo lontano.',
+    avvisi: {
+      nonIntero: 'Servono numeri interi; mese e giorno partono da 1.',
+      annoMancante: 'Serve l’anno.',
+      meseMancante: 'Il giorno richiede il mese.',
+    },
+    meseAssente: n => `${n} (non previsto)`,
+  },
   conteggio: (v, r) => `${plurale(v, 'voce', 'voci')}, ${plurale(r, 'relazione', 'relazioni')}`,
   eliminaMondo: 'Elimina il mondo',
   confermaMondo: t => `Eliminare «${t}» da questo browser?`,
@@ -86,11 +128,18 @@ const T = {
   fatto: 'Fatto',
   modificaVoce: nome => `Modifica di ${nome}`,
 
-  data: (d, era) => conEra(senzaEra(d), era),
-  periodo(inizio, fine, era) {
-    if (inizio && fine) return conEra(`${senzaEra(inizio)} – ${senzaEra(fine)}`, era);
-    if (inizio) return `${T.data(inizio, era)} – …`;
-    return fine ? `… – ${T.data(fine, era)}` : '';
+  // mondo: ne servono `era` e `calendario`
+  data: (d, mondo) => conEra(senzaEra(d, mondo), mondo.era),
+  // {da, a} di converti(), nel calendario c
+  convertita({da, a}, circa, c) {
+    const m = {era: c.era, calendario: c}, uguali = ['anno', 'mese', 'giorno'].every(k => da[k] === a[k]);
+    const testo = uguali ? T.data(da, m) : `tra ${senzaEra(da, m)} e ${T.data(a, m)}`;
+    return [(circa ? 'circa ' : '') + testo, c.nome.trim()].filter(Boolean).join(' · ');
+  },
+  periodo(inizio, fine, mondo) {
+    if (inizio && fine) return conEra(`${senzaEra(inizio, mondo)} – ${senzaEra(fine, mondo)}`, mondo.era);
+    if (inizio) return `${T.data(inizio, mondo)} – …`;
+    return fine ? `… – ${T.data(fine, mondo)}` : '';
   },
 
   controlli: {
@@ -103,6 +152,8 @@ const T = {
     riepilogo: (certe, dubbie) => `${plurale(certe, 'incoerenza', 'incoerenze')}, ${dubbie.toLocaleString('it')} da verificare`,
     // n: nome della voce, x e y: date già scritte
     codici: {
+      meseFuori: (n, x) => `la data ${x} indica un mese che il calendario non prevede`,
+      giornoFuori: (n, x) => `la data ${x} indica un giorno che quel mese non ha`,
       fineInizio: (n, x, y) => `la fine (${x}) precede l’inizio (${y})`,
       relazionePrima: (n, x, y) => `la relazione (${x}) precede l’inizio di ${n} (${y})`,
       relazioneDopo: (n, x, y) => `la relazione (${x}) va oltre la fine di ${n} (${y})`,
@@ -160,6 +211,7 @@ const T = {
 
   annullaEliminazione: cosa => `Annulla: elimina ${cosa}`,
   cosaVoce: nome => `«${nome}»`,
+  cosaCalendario: nome => `calendario «${nome}»`,
   cosaRelazione: 'relazione',
   cosaMondo: nome => `mondo «${nome}»`,
   eliminata: (cosa, n) => `Eliminata: ${cosa}${n ? `, con ${plurale(n, 'relazione', 'relazioni')}` : ''}. Si può annullare.`,
@@ -235,9 +287,46 @@ const T = {
     titoloCopia: t => `${t} (copia)`,
     aperto: t => `Aperto: ${t}.`,
   },
+  importa: {
+    titolo: 'Importa da altre app',
+    spiegazione: 'Aggiunge schede a questo mondo da un file di Officina dei Nomi, di Tutlayin («Save language (JSON)») o da un progetto di Arcana Narrativa. Le voci già presenti non cambiano.',
+    scegli: 'Importa',
+    nonRiuscita: n => `${n} non si può importare`,
+    errori: {
+      nonRiconosciuto: 'Non è un file che l’app sa importare.',
+      mondoOrbis: 'È un mondo di Orbis Fictus: aprilo con «Apri file».',
+      schemaFuturo: 'Il file ha un formato più recente di quello conosciuto.',
+    },
+    anteprima: n => `Importa da ${n}`,
+    origini: {
+      officina: 'Si leggono soltanto personaggi e luoghi.',
+      tutlayin: 'Della lingua si leggono i tratti principali. Restano fuori lessico, grammatica e ciò che Tutlayin inventa sul mondo: regione, popolo e parlanti.',
+    },
+    tratti: {ordine: 'Ordine delle parole', allineamento: 'Allineamento', scrittura: 'Scrittura', madre: 'Lingua madre', sorella: 'Lingua sorella'},
+    codiceInNota: c => `Codice Tutlayin: ${c}`,
+    storia: n => `${plurale(n, 'personaggio ha', 'personaggi hanno')} dati sulla storia (ruolo, desiderio, arco, voce, archetipi…): non vengono importati.`,
+    relazioniInNota: t => `Relazioni: ${t}`,
+    stati: {omonima: 'nome già presente', presente: 'già importata'},
+    scelte: (n, tot) => `${n.toLocaleString('it')} di ${plurale(tot, 'scheda', 'schede')} da importare`,
+    tutte: 'Seleziona tutte',
+    nessuna: 'Deseleziona tutte',
+    conferma: 'Importa',
+    mondoCambiato: 'Nel frattempo il mondo aperto è cambiato: ripeti l’importazione.',
+    cosa: n => plurale(n, 'voce', 'voci'),
+    fatta: (v, r) => `Importazione riuscita: ${T.conteggio(v, r)}`,
+    omesse: n => `${plurale(n, 'relazione omessa', 'relazioni omesse')}: l’altra scheda non è nel mondo`,
+    annulla: cosa => `Annulla: importa ${cosa}`,
+    confermaAnnulla: cosa => `Togliere le voci importate (${cosa})?`,
+    confermaAnnullaTesto: 'Dopo l’importazione sono state modificate o collegate ad altre voci. Quelle modifiche andrebbero perse e non si potrebbero ripristinare.',
+    togli: 'Togli',
+    conserva: 'Conserva',
+    annullata: cosa => `Importazione annullata: ${cosa}.`,
+  },
   problemi: {
     valore: p => `${p.dove || 'Mondo'}: «${p.campo}» non valido (${p.valore})`,
     data: p => `${p.dove}: data «${p.campo}» non valida (${p.valore})`,
+    calendarioScartato: p => `${p.dove}: non è un calendario (${p.valore}), escluso`,
+    mese: p => `${p.dove}: mese non valido (${p.valore}), resta senza nome e senza durata`,
     tipo: p => `${p.dove}: tipo sconosciuto (${p.valore}), diventa «altro»`,
     idNonValido: p => `${p.dove || 'Mondo'}: identificatore non valido (${p.valore}), sostituito`,
     idDoppio: p => `${p.dove}: identificatore già usato (${p.valore}), sostituito`,
@@ -336,6 +425,109 @@ function cicli(mondo) {
   return esito;
 }
 
+// Calendari: mesi, durate, controlli e conversione delle date. Nessun accesso al browser.
+// Un calendario è {nome, mesi: [{nome, giorni}]}; `giorni` è null se la durata non è indicata.
+
+// Mesi scritti a mano, uno per riga: «Gelo, 30». → {mesi, dubbie}: `dubbie` sono i numeri delle righe con una durata non valida.
+// I campi sconosciuti di un mese restano finché resta il suo nome.
+function leggiMesi(testo, vecchi = []) {
+  const mesi = [], dubbie = [];
+  for (const [i, grezza] of testo.split('\n').entries()) {
+    const riga = grezza.trim();
+    if (!riga) continue;
+    // senza virgola vale come durata l'ultimo numero: «Gelo 30»
+    const [, nome, durata] = /^(.*),([^,]*)$/.exec(riga) ?? /^(|.*\s)(\d+)$/.exec(riga) ?? [null, riga, ''];
+    const giorni = /^\s*\d+\s*$/.test(durata) && Number.isSafeInteger(Number(durata)) && Number(durata) > 0 ? Number(durata) : null;
+    const dubbia = giorni === null && durata.trim() !== '';
+    if (dubbia) dubbie.push(i + 1);
+    const m = {nome: dubbia ? riga : nome.trim(), giorni};
+    mesi.push({...vecchi.find(x => x.nome === m.nome), ...m});
+  }
+  return {mesi, dubbie};
+}
+// La virgola finale distingue un nome che termina con un numero, come «Mese 3,», da una durata.
+const scriviMesi = mesi => mesi.map(m => `${m.nome.replace(/\s+/g, ' ')},${m.giorni === null ? '' : ` ${m.giorni}`}`).join('\n');
+
+// Giorni di un anno, oppure null se non si possono sapere
+const giorniAnno = mesi => mesi.length && mesi.every(m => m.giorni !== null) ? mesi.reduce((s, m) => s + m.giorni, 0) : null;
+
+// → 'meseFuori', 'giornoFuori' oppure ''. Senza mesi definiti, o senza durata, non si segnala nulla.
+function fuoriCalendario(d, calendario) {
+  const mesi = calendario?.mesi ?? [];
+  if (!d || d.mese === null || !mesi.length) return '';
+  if (d.mese > mesi.length) return 'meseFuori';
+  const {giorni} = mesi[d.mese - 1];
+  return d.giorno !== null && giorni !== null && d.giorno > giorni ? 'giornoFuori' : '';
+}
+
+/* ---------- calendari aggiuntivi ---------- */
+
+// Un calendario aggiuntivo ha anche {id, era, origine}: `origine` è il giorno del calendario di riferimento
+// in cui comincia il suo anno 1. L'anno prima dell'1 è lo 0, poi il -1.
+
+function statoConversione(altro, riferimento) {
+  if (!altro.origine) return 'senzaOrigine';
+  if (fuoriCalendario(altro.origine, riferimento)) return 'origineFuori';
+  return giorniAnno(altro.mesi) && giorniAnno(riferimento?.mesi ?? []) ? 'completa' : 'soloAnno';
+}
+
+// Giorni trascorsi dal primo giorno dell'anno 0; se mancano mese o giorno vale l'inizio del periodo
+const contaGiorni = (d, mesi) => d.anno * giorniAnno(mesi) + mesi.slice(0, (d.mese ?? 1) - 1).reduce((s, m) => s + m.giorni, 0) + (d.giorno ?? 1) - 1;
+function dataDaGiorni(n, mesi) {
+  const anno = Math.floor(n / giorniAnno(mesi));
+  let resto = n - anno * giorniAnno(mesi), mese = 0;
+  while (resto >= mesi[mese].giorni) resto -= mesi[mese++].giorni;
+  return {anno, mese: mese + 1, giorno: resto + 1};
+}
+
+// {da, a} con la stessa precisione di d, da un calendario all'altro; `scarto` è in giorni
+function sposta(d, mesiDa, mesiA, scarto) {
+  const primo = contaGiorni(d, mesiDa) + scarto;
+  const ultimo = primo + (d.giorno !== null ? 1 : d.mese !== null ? mesiDa[d.mese - 1].giorni : giorniAnno(mesiDa)) - 1;
+  if (![primo - scarto, scarto, primo, ultimo].every(Number.isSafeInteger)) return null;
+  const [da, a] = [primo, ultimo].map(n => {
+    const x = dataDaGiorni(n, mesiA);
+    return {anno: x.anno, mese: d.mese === null ? null : x.mese, giorno: d.giorno === null ? null : x.giorno};
+  });
+  return {da, a};
+}
+// l'anno 1 comincia dopo un anno intero, lo 0
+const scartoGiorni = (riferimento, altro) => giorniAnno(altro.mesi) - contaGiorni(altro.origine, riferimento.mesi);
+const soloAnni = (da, a) => Number.isSafeInteger(da) && Number.isSafeInteger(a)
+  ? {da: {anno: da, mese: null, giorno: null}, a: {anno: a, mese: null, giorno: null}} : null;
+// 0 se l'anno 1 comincia insieme a un anno di riferimento, 1 se comincia durante
+const aCavallo = ({mese, giorno}) => (mese ?? 1) === 1 && (giorno ?? 1) === 1 ? 0 : 1;
+const convertibile = (altro, riferimento) => ['soloAnno', 'completa'].includes(statoConversione(altro, riferimento));
+
+// Data del calendario di riferimento → {da, a} nell'altro, con la stessa precisione. Se `da` e `a` differiscono,
+// il periodo indicato cade a cavallo tra i due. → null se la data non si può convertire.
+// Senza le durate si converte solo l'anno, supponendo che gli anni siano lunghi uguali.
+function converti(d, riferimento, altro) {
+  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, riferimento)) return null;
+  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, riferimento.mesi, altro.mesi, scartoGiorni(riferimento, altro));
+  const anno = d.anno - altro.origine.anno + 1;
+  return soloAnni(anno - aCavallo(altro.origine), anno);
+}
+
+// Il contrario: data scritta nell'altro calendario → {da, a} in quello di riferimento
+function riconverti(d, riferimento, altro) {
+  if (!d || !convertibile(altro, riferimento) || fuoriCalendario(d, altro)) return null;
+  if (statoConversione(altro, riferimento) === 'completa') return sposta(d, altro.mesi, riferimento.mesi, -scartoGiorni(riferimento, altro));
+  const anno = d.anno + altro.origine.anno - 1;
+  return soloAnni(anno, anno + aCavallo(altro.origine));
+}
+
+// Tutti gli anni o i mesi da `da` ad `a`, tra cui sceglie l'autore; se sono troppi, solo gli estremi
+function candidate({da, a}, mesi, massimo = 12) {
+  const esito = [da];
+  for (let x = da; x.anno !== a.anno || x.mese !== a.mese;) {
+    if (esito.length === massimo) return [da, a];
+    x = x.mese === null || x.mese >= mesi.length ? {...x, anno: x.anno + 1, mese: x.mese && 1} : {...x, mese: x.mese + 1};
+    esito.push(x);
+  }
+  return esito;
+}
+
 // Formato dei dati (FORMATO.md): lettura, normalizzazione e scrittura. Nessun accesso al browser.
 
 const FORMATO = 'orbis-fictus';
@@ -416,7 +608,21 @@ function normalizza(grezzo, ora = adesso()) {
     o.verita = 'vero';
     if (v !== undefined && v !== null) segnala('valore', dove, 'verita', v);
   };
-  // `cambiati` ricorda gli id non validi sostituiti, per aggiornare chi li usa
+  const mesi = (c, dove) => {
+    if (!Array.isArray(c.mesi)) { if (c.mesi !== undefined && c.mesi !== null) segnala('valore', dove, 'mesi', c.mesi); c.mesi = []; }
+    // un mese non valido resta al suo posto: toglierlo cambierebbe il numero dei successivi
+    c.mesi = c.mesi.map((g, i) => {
+      const posto = `${dove}.mesi[${i}]`, m = oggetto(g) ? {...g} : {};
+      if (!oggetto(g)) segnala('mese', posto, '', g);
+      testo(m, 'nome', posto);
+      if (!Number.isSafeInteger(m.giorni) || m.giorni < 1) {
+        if (m.giorni !== undefined && m.giorni !== null) segnala('valore', posto, 'giorni', m.giorni);
+        m.giorni = null;
+      }
+      return m;
+    });
+  };
+  // `cambiati` ricorda gli id non validi sostituiti, per aggiornare chi li usa; vale solo per le voci
   const cambiati = new Map();
   const identifica = (o, usati, dove) => {
     const v = o.id;
@@ -426,7 +632,7 @@ function normalizza(grezzo, ora = adesso()) {
     if (idValido(v)) segnala('idDoppio', dove, 'id', v);
     else {
       segnala('idNonValido', dove, 'id', v);
-      if (v !== undefined && usati !== idRelazioni && !cambiati.has(v)) cambiati.set(v, o.id);
+      if (v !== undefined && usati === idVoci && !cambiati.has(v)) cambiati.set(v, o.id);
     }
   };
   const idVoci = new Set(), idRelazioni = new Set();
@@ -439,6 +645,30 @@ function normalizza(grezzo, ora = adesso()) {
     mondo.annoCorrente = null;
   }
   for (const k of ['creato', 'modificato']) istante(mondo, k, '');
+  // facoltativo: se manca non viene aggiunto
+  if (mondo.calendario === null) delete mondo.calendario;
+  else if (mondo.calendario !== undefined && !oggetto(mondo.calendario)) { segnala('valore', '', 'calendario', mondo.calendario); delete mondo.calendario; }
+  if (mondo.calendario) {
+    const c = mondo.calendario = {...mondo.calendario};
+    testo(c, 'nome', 'calendario');
+    mesi(c, 'calendario');
+  }
+  if (mondo.calendari === null) delete mondo.calendari;
+  else if (mondo.calendari !== undefined && !Array.isArray(mondo.calendari)) { segnala('valore', '', 'calendari', mondo.calendari); delete mondo.calendari; }
+  if (mondo.calendari) {
+    const usati = new Set();
+    mondo.calendari = mondo.calendari.flatMap((g, i) => {
+      if (!oggetto(g)) { segnala('calendarioScartato', `calendari[${i}]`, '', g); return []; }
+      const c = {...g};
+      testo(c, 'nome', `calendari[${i}]`);
+      const dove = c.nome || `calendari[${i}]`;
+      identifica(c, usati, dove);
+      testo(c, 'era', dove);
+      mesi(c, dove);
+      data(c, 'origine', dove);
+      return [c];
+    });
+  }
 
   mondo.voci = [];
   for (const [i, g] of (grezzo.voci ?? []).entries()) {
@@ -504,10 +734,10 @@ const inRiga = v => Array.isArray(v) ? `[${v.map(inRiga).join(', ')}]`
   : oggetto(v) ? `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${JSON.stringify(k)}: ${inRiga(x)}`).join(', ')}}`
   : JSON.stringify(v ?? null);
 
-// Una voce per riga: le differenze tra due versioni del file restano leggibili.
+// Una voce, relazione o calendario per riga: le differenze tra due versioni del file restano leggibili.
 function scriviMondo(mondo) {
   const campi = Object.entries(mondo).filter(([, v]) => v !== undefined).map(([k, v]) => {
-    const righe = (k === 'voci' || k === 'relazioni') && v.length;
+    const righe = ['calendari', 'voci', 'relazioni'].includes(k) && v.length;
     return `  ${JSON.stringify(k)}: ${righe ? `[\n${v.map(x => `    ${inRiga(x)}`).join(',\n')}\n  ]` : inRiga(v)}`;
   });
   return `{\n${campi.join(',\n')}\n}\n`;
@@ -645,6 +875,12 @@ function apriMondo(testo) {
   }
   const nome = v => v.nome || T.senzaNome;
   const verita = o => o.verita === 'vero' ? '' : T.verita[o.verita];
+  // «10 Gelo 312 d.F. (3 Alba 106 A.I. · Imperiale)»: un testo solo, perché Arcana mostra ogni dato su una riga
+  const data = d => {
+    if (!d) return '';
+    const altre = (mondo.calendari ?? []).map(c => [converti(d, mondo.calendario, c), c]).filter(([x]) => x).map(([x, c]) => T.convertita(x, d.circa, c));
+    return T.data(d, mondo) + (altre.length ? ` (${altre.join('; ')})` : '');
+  };
   const rinvio = id => {
     const v = indice.voci.get(id);
     return v ? {id, nome: nome(v)} : {id: '', nome: T.voceAssente(id)};
@@ -668,8 +904,8 @@ function apriMondo(testo) {
         sintesi: v.sintesi, descrizione: markdown(v.descrizione),
         dati: [
           [T.altriNomi, v.altriNomi.join(', ')],
-          [T.inizio(v.tipo), v.inizio ? T.data(v.inizio, mondo.era) : ''],
-          [T.fine(v.tipo), v.fine ? T.data(v.fine, mondo.era) : ''],
+          [T.inizio(v.tipo), data(v.inizio)],
+          [T.fine(v.tipo), data(v.fine)],
           [T.etichette, v.etichette.join(', ')],
         ].filter(([, x]) => x),
         secondo: v.secondo.map(rinvio),
@@ -678,7 +914,7 @@ function apriMondo(testo) {
           const l = leggi(r, id), t = l.testo || T.relazioneSenzaTesto;
           return {
             prima: l.frase ? '' : t, altra: rinvio(l.altra), dopo: l.frase ? `${t} ${nome(v)}` : '', verita: verita(r),
-            periodo: T.periodo(r.inizio, r.fine, mondo.era), note: r.note, secondo: r.secondo.map(rinvio),
+            periodo: T.periodo(r.inizio, r.fine, mondo), note: r.note, secondo: r.secondo.map(rinvio),
           };
         }),
       };

@@ -815,9 +815,12 @@ def prova_schermo_stretto(g):
 def mondo_di_prova(nome='Bòrea', voci=(), relazioni=()):
     male = '<img src=x onerror=alert(1)>'
     return json.dumps({'formato': 'orbis-fictus', 'schemaDati': 1, 'id': 'm', 'titolo': 'Mondo ' + male, 'descrizione': male, 'era': 'd.F.',
+        'calendario': {'nome': 'C', 'mesi': [{'nome': 'Gelo', 'giorni': 30}, {'nome': 'Luce', 'giorni': 30}]},
+        'calendari': [{'id': 'i', 'nome': male, 'era': 'A.I.', 'mesi': [{'nome': 'Alba', 'giorni': 60}], 'origine': {'anno': 3, 'mese': 2, 'giorno': 1}}],
         'voci': [{'id': 'a', 'tipo': 'stato', 'nome': nome, 'sintesi': 'Regno del nord', 'note': 'segretissimo', 'inizio': {'anno': 12},
                   'descrizione': '**Forte** e ' + male + ' [sito](https://example.org/"onclick="alert`1`) [no](javascript:alert(1))'},
-                 {'id': 'b', 'tipo': 'personaggio', 'nome': male, 'verita': 'falso', 'secondo': ['a'], 'sottotipo': male, 'altriNomi': [male]}, *voci],
+                 {'id': 'b', 'tipo': 'personaggio', 'nome': male, 'verita': 'falso', 'secondo': ['a'], 'sottotipo': male, 'altriNomi': [male],
+                  'inizio': {'anno': 12, 'mese': 2, 'giorno': 5}}, *voci],
         'relazioni': [{'id': 'r', 'a': 'b', 'rel': 'guida', 'b': 'a', 'inizio': {'anno': 20}, 'note': male},
                       {'id': 's', 'a': 'a', 'rel': male, 'libera': True, 'b': 'b'}, {'id': 't', 'a': 'a', 'rel': 'odia', 'libera': True, 'b': 'zz'}, *relazioni]})
 
@@ -849,10 +852,12 @@ def prova_orbis_consultazione(g):
     # scheda e relazioni nei due versi
     g.click('.orbis-lista [data-id=a]')
     s = g.inner_text('#orbisScheda')
+    assert '12 d.F. (tra 9 e 10 A.I. · <img' in s, s
     assert '12 d.F.' in s and 'è guidato da' in s and '20 d.F.' in s and 'segretissimo' not in s, s
     assert g.locator('#orbisScheda a').count() == 1 and g.get_attribute('#orbisScheda a', 'href').startswith('https://example.org/')
     g.locator('#orbisScheda [data-orbis=apri]').first.click()
     s = g.inner_text('#orbisScheda')
+    assert '5 Luce 12 d.F. (5 Alba 10 A.I. · <img' in s, s
     assert 'Falso' in s and 'Secondo: Bòrea' in s and 'guida Bòrea' in s, s
     assert g.evaluate("document.activeElement.matches('#orbisScheda h2')")
     # il testo del file resta testo
