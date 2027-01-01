@@ -416,7 +416,22 @@ function puntoDiVista(s) {
     ${scelti.length ? '' : '<p class="mut">Per la prima o la terza persona, segna prima un personaggio presente.</p>'}`;
 }
 // ridisegna solo questi due riquadri: il testo e la posizione del cursore restano intatti
-function aggiornaCast(s) { $('#cast').innerHTML = cast(s); $('#pov').innerHTML = puntoDiVista(s); aggiornaDialogo(s); }
+// scheda della scena: chiusa finché non la si apre, così il testo è subito in vista; la scelta resta nel browser
+let schedaAperta = false;
+try { schedaAperta = localStorage.getItem('arcana-scheda-scena') === '1'; } catch {}
+function riassuntoScena(s) {
+  const n = s.presenti.length;
+  const v = [trova('ta', s.tappa)?.nome, s.luogo, n ? (n === 1 ? '1 personaggio' : `${n} personaggi`) : ''].filter(Boolean);
+  return esc([s.stato, ...(v.length || s.sintesi ? v : ['sintesi, tappa, luogo, personaggi, punto di vista'])].filter(Boolean).join(' · '));
+}
+const aggiornaRiassunto = s => { const x = $('#scRiassunto'); if (x) x.innerHTML = riassuntoScena(s); };
+document.addEventListener('click', e => {
+  const d = e.target.closest('#schedaSc > summary')?.parentElement;
+  if (!d) return;
+  schedaAperta = !d.open; // il clic arriva prima che il riquadro cambi
+  try { localStorage.setItem('arcana-scheda-scena', schedaAperta ? '1' : '0'); } catch {}
+});
+function aggiornaCast(s) { aggiornaRiassunto(s); $('#cast').innerHTML = cast(s); $('#pov').innerHTML = puntoDiVista(s); aggiornaDialogo(s); }
 function pgVeloce() {
   const nome = $('#nuovoPg').value.trim(), s = trova('sc', selS);
   if (!nome) return $('#nuovoPg').focus();
@@ -1462,7 +1477,9 @@ const VISTE = {
     const editor = !s ? '<p class="mut">Aggiungi una scena. Un racconto breve può averne una sola.</p>' : `<div class="card">
       <div class="row" style="justify-content:flex-end;margin-bottom:8px">${frecce('sc', s.id)}<button data-a="togli" data-o="sc" data-id="${s.id}">Elimina scena</button></div>
       <div class="scheda-scena"><div>
-      ${campo('Titolo', 'sc', 'titolo', s.id)}${campo('Sintesi: chi vuole che cosa, che cosa lo impedisce, come finisce', 'sc', 'sintesi', s.id, true)}
+      ${campo('Titolo', 'sc', 'titolo', s.id)}
+      <details id="schedaSc" ${schedaAperta ? 'open' : ''}><summary><b>Scheda della scena</b> <span id="scRiassunto">${riassuntoScena(s)}</span></summary>
+      ${campo('Sintesi: chi vuole che cosa, che cosa lo impedisce, come finisce', 'sc', 'sintesi', s.id, true)}
       <div class="g2">${scelta('Tappa', 'sc', 'tappa', s.id, [['', '—'], ...P.tappe.map(t => [t.id, t.nome])])}
       ${P.tipo === 'romanzo' ? scelta('Capitolo', 'sc', 'capitolo', s.id, [['', '—'], ...P.capitoli.map((c, i) => [c.id, `${i + 1}. ${c.titolo}`])]) : ''}
       ${scelta('Stato', 'sc', 'stato', s.id, STATI.map(x => [x, x]))}
@@ -1476,7 +1493,7 @@ const VISTE = {
       ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       ${P.avanzate.discorsi ? discorsiScena(s) : ''}
       ${P.avanzate.fili ? filiScena(s) : ''}
-      </div><div class="stesura">${P.avanzate.dialogo ? riquadroDialogo(s) : ''}<div class="foglio">
+      </details></div><div class="stesura">${P.avanzate.dialogo ? riquadroDialogo(s) : ''}<div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
       ${campo(`Testo (Markdown) <span class="info" tabindex="0" role="note" aria-label="Informazioni sul Markdown" data-tip="${INFO_MD}">i</span>`, 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
@@ -2064,6 +2081,7 @@ document.addEventListener('input', e => {
   if (o === 'p' && k === 'titolo') $('#progetti').selectedOptions[0].textContent = el.value || 'Senza titolo';
   if (o === 'pe' && k === 'nome') $(`[data-a="selP"][data-id="${id}"]`).textContent = nomeP(ogg);
   if (o === 'sc' && k === 'titolo') (vista === 'Scene' ? $(`[data-a="selS"][data-id="${id}"]`) : {}).textContent = `${P.scene.indexOf(ogg) + 1}. ${nomeS(ogg)}`;
+  if (o === 'sc') aggiornaRiassunto(ogg);
   if (k === 'presenti') { $('#pov').innerHTML = puntoDiVista(ogg); aggiornaDialogo(ogg); }
   if (o === 'di' && k === 'titolo') $(`[data-a="selD"][data-id="${id}"]`).textContent = nomeD(ogg);
   if (o === 'di' || o === 'dr') aggiornaDiscorso();
@@ -2266,6 +2284,8 @@ function vaiA(t) {
   disegna();
   const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (['Progetto', 'Trama'].includes(v) && !id ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
   if (!campo || !campo.setSelectionRange) return;
+  const chiusa = campo.closest('#schedaSc:not([open])'); // il campo trovato è nella scheda chiusa: la si apre, senza cambiare la preferenza salvata
+  if (chiusa) chiusa.open = schedaAperta = true;
   campo.focus(); campo.setSelectionRange(t.da, t.a);
   campo.scrollIntoView({block: 'center'});
 }
@@ -2316,6 +2336,21 @@ document.addEventListener('keydown', e => {
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.querySelector('dialog[open]') && ($('#sinonimi')?.hidden ?? true)) concentra(false);
 }, true);
+
+/* ---------- Menu in alto ---------- */
+function mostraMenu(si) {
+  const m = $('#menu'), b = $('#apriMenu');
+  m.hidden = !si; b.setAttribute('aria-expanded', si);
+  if (!si) return;
+  // resta dentro la barra anche nelle finestre strette
+  m.style.left = '0px';
+  m.style.left = Math.min(0, $('header').getBoundingClientRect().right - 8 - m.getBoundingClientRect().right) + 'px';
+}
+$('#apriMenu').addEventListener('click', () => mostraMenu($('#menu').hidden));
+document.addEventListener('click', e => { if (!$('#menu').hidden && (!e.target.closest('.menu') || e.target.closest('#menu button'))) mostraMenu(false); });
+document.addEventListener('focusin', e => { if (!$('#menu').hidden && !e.target.closest('.menu')) mostraMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#menu').hidden) { mostraMenu(false); $('#apriMenu').focus(); } });
+addEventListener('resize', () => mostraMenu(false));
 
 /* ---------- Istruzioni ---------- */
 $('#apriGuida').addEventListener('click', () => { $('#guida').showModal(); $('#guida').scrollTop = 0; });

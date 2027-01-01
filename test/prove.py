@@ -35,6 +35,11 @@ class Muto(http.server.SimpleHTTPRequestHandler):
             time.sleep(0.002)
 
 
+def dal_menu(g, scelta):
+    g.click('#apriMenu')
+    g.click(scelta)
+
+
 def scheda(g, nome):
     g.click(f'#nav button[data-id={nome}]')
 
@@ -79,10 +84,10 @@ def prova_persistenza(g):
 def prova_esportazioni(g):
     nuova_scena(g, 'Testo di prova.')
     with g.expect_download() as d:
-        g.click('[data-a=md]')
+        dal_menu(g, '[data-a=md]')
     assert 'Testo di prova.' in Path(d.value.path()).read_text(encoding='utf-8')
     with g.expect_download() as d:
-        g.click('[data-a=docx]')
+        dal_menu(g, '[data-a=docx]')
     import zipfile, re
     z = zipfile.ZipFile(d.value.path())
     assert z.testzip() is None
@@ -99,7 +104,7 @@ def prova_docx_e_cartelle(g):
     assert g.inner_text('#contaB') == '58' or int(g.inner_text('#contaB').replace('.', '')) > 40
     assert g.inner_text('#contaC') == '0,0'
     with g.expect_download() as d:
-        g.click('[data-a=docx]')
+        dal_menu(g, '[data-a=docx]')
     import zipfile
     doc = zipfile.ZipFile(d.value.path()).read('word/document.xml').decode('utf-8')
     for atteso in ['Heading2', '“Ciao”', '<w:b/>', '<w:i/>', '<w:u w:val="single"/>', '&amp;', 'Stacco']:
@@ -119,6 +124,7 @@ def prova_suggerimenti(g):
     for b in g.locator('header button').all():
         assert b.get_attribute('data-tip'), b.inner_text()
         assert not b.get_attribute('title')
+    g.click('#apriMenu')
     g.hover('[data-a=md]')
     g.wait_for_selector('#tip', state='visible')
     assert 'Markdown' in g.inner_text('#tip')
@@ -801,6 +807,67 @@ def prova_offline(g):
     g.context.set_offline(True)
     g.reload()
     assert schede(g)
+
+
+def prova_scheda_scena_richiudibile(g):
+    g.set_viewport_size({'width': 1366, 'height': 768})
+    scheda(g, 'Scene'); g.click('[data-a=aggiungiS]')
+    sintesi, testo = '[data-o=sc][data-k=sintesi]', 'textarea[data-k=testo]'
+    assert g.locator(sintesi).is_hidden() and g.locator('[data-o=sc][data-k=titolo]').is_visible()
+    assert g.locator(testo).bounding_box()['y'] < 500, 'il testo deve vedersi senza scorrere'
+    assert 'punto di vista' in g.inner_text('#scRiassunto')
+    # aperta: resta aperta quando la vista si ridisegna e dopo un ricaricamento
+    g.click('#schedaSc > summary')
+    g.fill(sintesi, 'Un faro <b>spento</b>'); g.fill('[data-o=sc][data-k=luogo]', 'Faro <i>')
+    g.fill('#nuovoPg', 'Anna'); g.keyboard.press('Enter')
+    assert g.inner_text('#scRiassunto').endswith('Faro <i> · 1 personaggio')
+    g.select_option('[data-o=sc][data-k=tappa]', index=1)
+    assert g.locator(sintesi).is_visible() and 'Mondo ordinario' in g.inner_text('#scRiassunto')
+    salvato(g); g.reload(); scheda(g, 'Scene')
+    assert g.locator(sintesi).is_visible()
+    # chiusa da tastiera: la ricerca la riapre sul campo trovato, senza cambiare la preferenza
+    g.focus('#schedaSc > summary'); g.keyboard.press('Enter')
+    assert g.locator(sintesi).is_hidden()
+    g.click('#apriCerca'); g.check('#ctutto'); g.fill('#cq', 'spento'); g.click('[data-vai="0"]')
+    assert g.locator(sintesi).is_visible() and g.evaluate('document.activeElement.dataset.k') == 'sintesi'
+    g.reload(); scheda(g, 'Scene')
+    assert g.locator(sintesi).is_hidden() and g.input_value(sintesi) == 'Un faro <b>spento</b>'
+
+
+def prova_menu(g):
+    voci = ['nuovo', 'importa', 'md', 'docx', 'stampa']
+    assert all(g.locator(f'#menu [data-a={v}]').count() == 1 for v in voci) and g.locator('#menu').is_hidden()
+    g.click('#apriMenu')
+    assert g.locator('#menu').is_visible() and g.get_attribute('#apriMenu', 'aria-expanded') == 'true'
+    g.keyboard.press('Escape')
+    assert g.locator('#menu').is_hidden() and g.evaluate('document.activeElement.id') == 'apriMenu'
+    g.click('#apriMenu'); g.click('#main', position={'x': 3, 'y': 3})
+    assert g.locator('#menu').is_hidden() and g.get_attribute('#apriMenu', 'aria-expanded') == 'false'
+    dal_menu(g, '#tema')
+    assert g.evaluate('document.documentElement.dataset.tema') == 'scuro' and g.locator('#menu').is_hidden()
+    with g.expect_file_chooser():
+        dal_menu(g, '[data-a=importa]')
+    dal_menu(g, '[data-a=nuovo]'); g.wait_for_selector('dialog[open]')
+    g.reload()
+    for larghezza in (1366, 700, 390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800}); g.wait_for_timeout(100)
+        g.click('#apriMenu')
+        b = g.locator('#menu').bounding_box()
+        assert b['x'] >= 0 and b['x'] + b['width'] <= larghezza, (larghezza, b)
+        g.keyboard.press('Escape')
+
+
+def prova_istruzioni(g):
+    g.click('#apriGuida')
+    visibile = g.inner_text('#guida')
+    assert 'Per cominciare' in visibile and g.locator('#guida ol').first.locator('li').count() == 5
+    assert len(visibile.split()) < 200, len(visibile.split())
+    assert g.locator('#guida details[open]').count() == 0
+    sezioni = g.locator('#guida details')
+    assert sezioni.count() == 10
+    for i in range(sezioni.count()):
+        sezioni.nth(i).locator('summary').click()
+        assert sezioni.nth(i).locator('li').first.is_visible()
 
 
 def prova_schermo_stretto(g):
@@ -1879,6 +1946,9 @@ def main():
                  and not (prova.__name__.startswith('prova_coll_') and r.url.startswith((API, *ALTRE.values()))) and errori.append(r.url))
             if prova in (prova_file_automatico, prova_orbis_consultazione, prova_orbis_settimana_festivita, prova_orbis_file_cambiato):
                 g.add_init_script(SELETTORE_FINTO)
+            if prova is not prova_scheda_scena_richiudibile:
+                # le altre prove usano i campi della scheda della scena: la trovano aperta
+                g.add_init_script("localStorage.getItem('arcana-scheda-scena') ?? localStorage.setItem('arcana-scheda-scena', '1')")
             try:
                 g.goto(indirizzo)
                 g.wait_for_selector('#nav button')

@@ -7,7 +7,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Trama**: viaggio dell'eroe, 31 funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu o schema libero, ciascuno con una breve spiegazione; tappe modificabili. «Save the Cat!» è un marchio dei rispettivi titolari; il progetto non è affiliato.
 - **Spunti per cominciare** (in Progetto): 80 idee originali divise in dieci generi, ciascuna con seme, gancio, incipit e semina, più combinazioni casuali di personaggio, luogo ed evento. Offline, senza AI.
 - **Fiocco di neve** (in Trama, facoltativo): i dieci passi del metodo di Randy Ingermanson, affiancati a qualsiasi schema. Le spiegazioni sono riformulate; il progetto non è affiliato all'autore.
-- **Scene**: sintesi, tappa, stato, luogo, linea narrativa, personaggi presenti, punto di vista, testo in Markdown con barra di formattazione, note di revisione.
+- **Scene**: il testo è subito in vista; la scheda della scena si apre con un clic e l’app ricorda se lasciarla aperta. Sintesi, tappa, stato, luogo, linea narrativa, personaggi presenti, punto di vista, testo in Markdown con barra di formattazione, note di revisione.
 - **Sinonimi e contrari** in italiano, offline, a fianco del testo.
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
 - Schede avanzate, attivabili per progetto e singolarmente:
@@ -31,7 +31,8 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Importa testo** da file .md/.txt o incollato, diviso in scene sugli stacchi o sui titoli `#` (nei romanzi anche in capitoli).
 - **Avanzamento**: parole totali rispetto alla lunghezza prevista, parole di oggi rispetto a un obiettivo giornaliero facoltativo, ultimi sette giorni.
 - **Annulla** dopo un'eliminazione (finché non si fa un'altra modifica) e interruttore per la correzione ortografica del browser.
-- Tema chiaro e scuro, istruzioni interne, salvataggio JSON, esportazione Markdown e Word (.docx), conteggio in parole, battute e cartelle (1.800 battute).
+- **Menu** in alto: nuovo progetto, apertura di un JSON, esportazioni, stampa e tema. Nella barra restano il progetto aperto, «Salva JSON», «Collega file», «Cerca», «Collaboratore» e «Istruzioni».
+- Tema chiaro e scuro, istruzioni interne (cinque passi per cominciare, il resto in sezioni richiudibili), salvataggio JSON, esportazione Markdown e Word (.docx), conteggio in parole, battute e cartelle (1.800 battute).
 
 ## Uso
 La procedura tipica è Progetto, Trama, Scene, Personaggi, Luoghi, Oggetti, Relazioni, Lettura, Controlli, ma l'ordine è libero. Il pulsante «Istruzioni» descrive le funzioni e contiene alcuni suggerimenti di scrittura.

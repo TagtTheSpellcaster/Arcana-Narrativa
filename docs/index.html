@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 1.12 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 1.13 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -158,6 +158,24 @@ mark{background:var(--mark);color:inherit}
 #guida .corpo{padding:4px 20px 16px}
 #guida h3{margin:18px 0 6px}#guida p{white-space:normal;margin:0 0 8px}#guida li{margin-bottom:4px}#guida ol,#guida ul{margin:0 0 8px;padding-left:22px}
 footer{text-align:center;padding:16px;color:var(--mut);font-size:12px}
+
+#guida details{border-top:1px solid var(--line);padding:10px 0}
+#guida details>summary{font-size:15px;font-weight:600;color:var(--ink)}
+#guida details[open]>summary{margin-bottom:8px}
+
+/* menu in alto */
+.menu{position:relative}
+#menu{position:absolute;top:calc(100% + 4px);left:0;z-index:40;width:220px;padding:8px;background:var(--pan);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#menu[hidden]{display:none}
+#menu button{display:block;width:100%;text-align:left;border-color:transparent}
+#menu button:hover,#menu button:focus-visible{background:var(--bg)}
+#menu .mut{padding:4px 10px 0}
+#menu [role=group]+[role=group]{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+
+/* scheda della scena, richiudibile */
+#schedaSc>summary{padding:4px 0;overflow-wrap:anywhere}
+#schedaSc>summary b{color:var(--ink)}
+#schedaSc[open]>summary{margin-bottom:8px}
 
 /* concentrazione: solo il testo della scena */
 .barra-conc{display:none}
@@ -526,17 +544,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <header>
   <h1>Arcana Narrativa</h1>
   <select id="progetti" aria-label="Progetto aperto" data-tip="Progetto aperto: scegli quale usare"></select>
-  <button data-a="nuovo" data-tip="Crea un nuovo progetto vuoto">Nuovo</button>
-  <button data-a="importa" data-tip="Apre un progetto da un file JSON, per esempio salvato su un altro dispositivo">Apri JSON</button>
   <button data-a="esporta" data-tip="Scarica una copia completa del progetto (schede comprese): da conservare o da portare su un altro dispositivo">Salva JSON</button>
   <button id="autoFile" type="button" data-tip="Salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata (solo Chrome)" hidden>Collega file</button>
-  <button data-a="md" data-tip="Esporta il solo testo delle scene in un file Markdown (.md)">Markdown</button>
-  <button data-a="docx" data-tip="Esporta il solo testo delle scene in un file Word (.docx)">Word (.docx)</button>
-  <button data-a="stampa" data-tip="Stampa la Lettura, o la salva in PDF scegliendo «Salva come PDF» nella finestra di stampa">Stampa / PDF</button>
   <button id="apriCerca" type="button" data-tip="Cerca e sostituisci nel testo delle scene (Ctrl+Maiusc+F)">Cerca</button>
   <button id="apriColl" type="button" aria-expanded="false" aria-controls="coll" data-tip="Apre o chiude il pannello per lavorare con un’AI sul testo. Serve una tua chiave API">Collaboratore</button>
-  <button id="tema" type="button" data-tip="Passa dal tema chiaro a quello scuro e viceversa">Tema scuro</button>
   <button id="apriGuida" type="button" data-tip="Apre le istruzioni">Istruzioni</button>
+  <div class="menu"><button id="apriMenu" type="button" aria-expanded="false" aria-controls="menu" data-tip="Nuovo progetto, apertura di un file, esportazioni, stampa e tema">Menu</button>
+    <div id="menu" hidden>
+    <div role="group" aria-label="Progetto"><div class="mut">Progetto</div>
+      <button data-a="nuovo" data-tip="Crea un nuovo progetto vuoto">Nuovo progetto</button>
+      <button data-a="importa" data-tip="Apre un progetto da un file JSON, per esempio salvato su un altro dispositivo">Apri JSON…</button>
+    </div>
+    <div role="group" aria-label="Esporta"><div class="mut">Esporta</div>
+      <button data-a="md" data-tip="Esporta il solo testo delle scene in un file Markdown (.md)">Markdown</button>
+      <button data-a="docx" data-tip="Esporta il solo testo delle scene in un file Word (.docx)">Word (.docx)</button>
+      <button data-a="stampa" data-tip="Stampa la Lettura, o la salva in PDF scegliendo «Salva come PDF» nella finestra di stampa">Stampa / PDF</button>
+    </div>
+    <div role="group" aria-label="Aspetto"><div class="mut">Aspetto</div>
+      <button id="tema" type="button" data-tip="Passa dal tema chiaro a quello scuro e viceversa">Tema scuro</button>
+    </div>
+    </div>
+  </div>
   <span id="stato" class="mut" role="status"></span>
   <input type="file" id="file" accept=".json,application/json" hidden>
   <input type="file" id="filePers" accept=".json,application/json" hidden>
@@ -544,67 +572,96 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <dialog id="guida" aria-labelledby="titoloGuida">
 <div class="testa"><h2 id="titoloGuida">Istruzioni</h2><button id="chiudiGuida" type="button">Chiudi</button></div>
 <div class="corpo">
-<h3>Come procedere</h3>
-<p>L’ordine delle schede segue una procedura tipica, ma non è obbligatorio: puoi cominciare da una scena, da un personaggio o dallo schema, saltare i campi e tornarci più tardi.</p>
-<p><b>Pagina bianca?</b> In Progetto, sotto la Premessa, «Spunti per cominciare…» propone un <b>seme</b> (l’idea di partenza), un <b>gancio</b> (ciò che spinge a continuare), un <b>incipit</b> e una <b>semina</b> (un dettaglio da mettere presto e raccogliere più avanti). «Mescola» combina a caso personaggio, luogo ed evento. «Usa questo» aggiunge seme e gancio alla Premessa, l’incipit alla prima scena e la semina alle sue note, senza cancellare nulla, e apre il fiocco di neve. Gli spunti sono 80, scritti per quest’app: cambiali come vuoi.</p>
+<h3>Per cominciare</h3>
 <ol>
+<li>In <b>Progetto</b> scrivi il titolo e scegli la forma: racconto o romanzo.</li>
+<li>In <b>Scene</b> premi «+ Aggiungi scena» e scrivi. Il resto è facoltativo.</li>
+<li>Quando ti servono, apri la <b>Scheda della scena</b> sopra il testo, <b>Personaggi</b> e <b>Trama</b>.</li>
+<li>In <b>Lettura</b> rileggi tutto di seguito.</li>
+<li>Alla fine premi <b>Salva JSON</b>: l’app salva da sola, ma solo in questo browser.</li>
+</ol>
+<p class="mut">Qui sotto, il resto: apri solo ciò che ti serve.</p>
+<details><summary>Le schede, una per una</summary>
+<p>L’ordine delle schede segue una procedura tipica, ma non è obbligatorio: puoi cominciare da una scena, da un personaggio o dallo schema, saltare i campi e tornarci più tardi.</p>
+<ul>
 <li><b>Progetto</b>: titolo, forma, genere, premessa, tema, lunghezza prevista. Nei romanzi, anche i capitoli.</li>
 <li><b>Trama</b>: scegli uno schema (viaggio dell’eroe, funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu) o lascialo libero. Sotto la casella trovi a che cosa serve ciascuno. Le tappe si possono rinominare, spostare, eliminare e aggiungere.</li>
-<li><b>Fiocco di neve</b> (in Trama, facoltativo): il metodo in dieci passi di Randy Ingermanson per passare da una frase a una storia intera. Si affianca a qualsiasi schema. Il passo 1 è la Premessa; i passi 2, 4 e 6 hanno una casella propria, in cui puoi portare il testo del passo precedente; gli altri si svolgono in Personaggi e Scene.</li>
-<li><b>Scene</b>: compila la scheda (sintesi, tappa, stato, personaggi presenti, punto di vista) e scrivi il testo sotto. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
+<li><b>Scene</b>: sotto il titolo c’è il testo. «Scheda della scena» (sintesi, tappa, stato, luogo, personaggi presenti, punto di vista) si apre e si chiude con un clic, e resta come la lasci. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
 <li><b>Personaggi</b>: completa le schede con desiderio, bisogno, difetto, arco, voce, sfere d’azione e archetipi.</li>
-<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, in «Schede avanzate»: puoi sceglierle una per una.</li>
-<li><b>Importa personaggi</b> (scheda Personaggi): legge un file JSON di un altro progetto di Arcana Narrativa, o l’esportazione di Officina dei Nomi, e aggiunge i personaggi scelti come nuove schede, dopo una copia di sicurezza. Quelli con lo stesso nome di uno già presente sono deselezionati. Luoghi, scene e relazioni del file non vengono importati.</li>
-<li><b>Proponi nomi</b> (schede Personaggi e Luoghi): propone otto nomi, reali, verosimili, fantasy o di fantascienza, in 22 lingue. Un clic su un nome lo scrive nella scheda al posto di quello attuale. Per i luoghi il generatore segue il tipo (città, via, edificio, stanza…). I toponimi stranieri sono nella lingua d’origine, con il solo termine generico tradotto tra parentesi. Le impostazioni restano nel browser, non nel progetto.</li>
-<li><b>Molte relazioni</b>: oltre le 40, la scheda Relazioni mostra ciascuna in una riga; «Modifica» apre la scheda completa. <b>Copia di sicurezza</b>: la riga di stato in alto diventa gialla se il progetto è solo nel browser e l’ultimo «Salva JSON» è vecchio di più di tre giorni (o non c’è mai stato, con un testo già avviato).</li>
-<li><b>Copia per l’AI</b> (scheda Scene): copia negli appunti un’istruzione (correggi refusi, tre alternative, lettura critica, riassunto o una tua) seguita dal testo selezionato, o dall’intera scena se non selezioni nulla. Poi lo incolli nell’app di Gemini, Claude o ChatGPT. L’app non invia nulla da sola: il testo esce da Arcana solo quando lo incolli là. La tua istruzione si ricorda nel browser, non nel progetto.</li>
-<li><b>Collaboratore</b> (pulsante in alto): un pannello per lavorare con un’AI senza uscire dall’app: Claude, ChatGPT, Gemini oppure, tramite OpenRouter, modelli di altre aziende. Richiede una chiave API del servizio scelto, di solito a pagamento, e una connessione; finché non la inserisci l’app non invia nulla. Il servizio e il modello si scelgono in «Impostazioni»: ogni servizio ha la sua chiave e la sua conversazione, e non vede ciò che hai inviato agli altri. Scegli che cosa può vedere (la scena, i personaggi presenti, i dati del progetto, le sintesi), scrivi una richiesta e, se vuoi lavorare su un punto preciso, selezionalo prima nel testo. «Mostra il testo che verrà inviato» fa vedere tutto ciò che parte. Le modifiche arrivano come <b>proposte</b>, con il prima e il dopo: «Sostituisci» le mette nel testo (Ctrl+Z annulla), «Salva come commento» le lascia in Lettura, «Scarta» non cambia nulla. La conversazione non viene salvata: si perde ricaricando o chiudendo la pagina.</li>
-<li><b>Genera personaggio</b> crea un personaggio con tutti i campi compilati; <b>Completa i campi vuoti</b> riempie solo quelli ancora vuoti; il tasto ↻ accanto a un campo lo rigenera (difetto, bisogno e arco insieme, perché restano coerenti). <b>Genera luogo</b> crea un luogo del tipo scelto. Sono spunti da modificare: il testo generato sostituisce quello del campo.</li>
-<li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto). I tipi (anche via, piazza, viale, strada) sono divisi in luoghi geografici ed edifici, interni, veicoli; il tipo può anche essere scritto a mano. Se un luogo è in una collocazione insolita (una stanza dentro una città) l'app chiede conferma e la segna con ⚠, ma non la impedisce.</li>
-<li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
 <li><b>Lettura</b>: rileggi le scene di seguito, spostale con le frecce, commenta i passi da rivedere.</li>
 <li><b>Controlli</b>: guarda le segnalazioni su tappe vuote, campi mancanti, personaggi assenti. Sono indicazioni, non errori.</li>
-</ol>
-<h3>Scrivere il testo</h3>
+<li><b>Capitoli</b>: esistono solo se la forma è un <b>romanzo</b>. In Progetto compare il riquadro Capitoli, nella scena il menu Capitolo, e Lettura ed esportazioni raggruppano le scene per capitolo. I <b>racconti</b> e le novelette non hanno capitoli: sono una sequenza di scene separate da «* * *». Per un titolo dentro il testo usa <code>#</code> all’inizio della riga.</li>
+<li><b>Linea narrativa</b> (nella scena): il filo della storia a cui la scena appartiene, per esempio «Principale» o «Secondaria», oppure il nome di un filone («Indagine», «Storia d’amore»). È un’etichetta libera per tuo uso.</li>
+<li>In <b>Progetto</b>, «Avanzamento» mostra le parole totali rispetto alla lunghezza prevista, quelle scritte oggi (con un obiettivo giornaliero facoltativo) e gli ultimi sette giorni.</li>
+<li>Dopo aver eliminato qualcosa compare in basso «Annulla», valido finché non fai un’altra modifica (o per 15 secondi).</li>
+<li>In <b>Lettura</b> un <b>indice</b> a sinistra elenca le scene (numero e titolo) e segue quella che stai leggendo; se il progetto ha capitoli, ognuno ha la freccina per aprire o chiudere le sue scene. Sugli schermi stretti si apre con il pulsante «Indice». Una barra in fondo alla pagina porta all’inizio, alla scena precedente o successiva e alla fine del testo.</li>
+<li>Nella scheda di un <b>personaggio</b> «Presente in N scene» si apre con la freccina e mostra l’elenco delle scene (con il capitolo, nei romanzi); «PdV» indica quelle in cui è il punto di vista. Ogni voce apre la scena. L’elenco riflette le caselle «Personaggi presenti» spuntate nelle scene.</li>
+</ul>
+</details>
+<details><summary>Pagina bianca: spunti e fiocco di neve</summary>
+<p><b>Pagina bianca?</b> In Progetto, sotto la Premessa, «Spunti per cominciare…» propone un <b>seme</b> (l’idea di partenza), un <b>gancio</b> (ciò che spinge a continuare), un <b>incipit</b> e una <b>semina</b> (un dettaglio da mettere presto e raccogliere più avanti). «Mescola» combina a caso personaggio, luogo ed evento. «Usa questo» aggiunge seme e gancio alla Premessa, l’incipit alla prima scena e la semina alle sue note, senza cancellare nulla, e apre il fiocco di neve. Gli spunti sono 80, scritti per quest’app: cambiali come vuoi.</p>
+<ul>
+<li><b>Fiocco di neve</b> (in Trama, facoltativo): il metodo in dieci passi di Randy Ingermanson per passare da una frase a una storia intera. Si affianca a qualsiasi schema. Il passo 1 è la Premessa; i passi 2, 4 e 6 hanno una casella propria, in cui puoi portare il testo del passo precedente; gli altri si svolgono in Personaggi e Scene.</li>
+</ul>
+</details>
+<details><summary>Scrivere il testo</summary>
 <ul>
 <li><b>Il testo è in Markdown, non è un editor come Word.</b> Nella casella vedi il testo con dei simboli che indicano il formato: <code>**grassetto**</code>, <code>*corsivo*</code>, <code>&lt;u&gt;sottolineato&lt;/u&gt;</code>, <code>~~barrato~~</code>, <code>==evidenziato==</code>, e <code>#</code>, <code>##</code>, <code>###</code> all’inizio della riga per i titoli. Quei simboli sono normali e non vanno cancellati: l’effetto finale si vede in Lettura e nelle esportazioni. Non devi digitarli a mano: la barra e le scorciatoie li inseriscono per te.</li>
 <li>Ogni riga è un paragrafo. Per un asterisco vero e proprio scrivi <code>\*</code>. Il file salvato resta testo semplice: si può aprire anche con un programma qualsiasi.</li>
-<li><b>Cronologia</b> (scheda avanzata, da attivare in Progetto): scene, eventi e relazioni in ordine di tempo, secondo il campo <b>Quando</b>, cioè il momento in cui i fatti accadono nella storia, non quando li racconti. Serve per i gialli (il delitto avviene prima dell’inizio) e per i flashback. Gli <b>eventi</b> sono fatti fuori scena, con un titolo, un momento e una scena collegata facoltativa. Scrivi il momento come data («14/03/1894 21:30», «14 marzo 1894», «1894-03-14») e le date si ordinano per data; altri testi («Giorno 3, 22:00», «Anno 1203») si ordinano alfabeticamente con i numeri in ordine naturale, dopo le date. Usa sempre lo stesso formato. Le scene e gli eventi senza data stanno in fondo, in «Senza data».</li>
-<li><b>Mondo</b> (scheda avanzata): voci libere con nome, categoria e descrizione per ciò che non è un personaggio, un luogo o un oggetto: sistema magico, fazioni, religioni, lingue, storia. Le categorie sono libere; la lista le raggruppa.</li>
-<li><b>Ganci e semine</b> (scheda avanzata, da attivare in Progetto): un <b>gancio</b> è una domanda che spinge a continuare, una <b>semina</b> un dettaglio da riprendere più avanti. Per ciascuno indichi la scena in cui si apre e quella in cui si chiude; l’elenco li raggruppa in aperti, chiusi e da collocare, secondo l’ordine attuale delle scene. Nella scheda Scene vedi quali si aprono e si chiudono lì, e ne aggiungi di nuovi. Con la scheda attiva, Controlli elenca quelli rimasti aperti e quelli chiusi prima di essere aperti: sono indicazioni, un finale può restare aperto di proposito.</li>
-<li><b>Discorsi</b> (scheda avanzata, da attivare in Progetto): aiuta a preparare il discorso di un personaggio (esortazione, addio, arringa, invettiva…). Scegli un tipo: trovi la sua funzione, dove metterlo nello schema del progetto e alcune domande, tutte facoltative. La posizione è un’indicazione, mai un vincolo. «Porta le risposte nella stesura» aggiunge in fondo alla stesura le risposte ai passi del tipo (nel discorso libero, alle domande comuni); «Aggiungi in fondo alla scena» accoda la stesura al testo della scena collegata, senza virgolette né trattini di dialogo. Le parole della stesura contano nel totale solo quando sono in una scena. Cambiando tipo le risposte non si perdono: ricompaiono tornando al tipo di prima. Dalla scheda Scene, «+ Discorso» ne crea uno già collegato.</li>
-<li><b>Dialogo</b> (riquadro facoltativo della scheda Scene, da attivare in Progetto, sotto le schede avanzate): sopra il testo mostra, per i personaggi presenti e per quello del punto di vista, «Voce e modo di parlare» e «Desiderio» presi dalla loro scheda, più alcune domande da tenere presenti. È in sola lettura: un clic sul nome apre la scheda del personaggio.</li>
-<li><b>Orbis Fictus</b> (nella scheda Mondo): collega un file <code>.orbis.json</code> per consultare un mondo creato con Orbis Fictus: ricerca, tipi, descrizioni, date con il giorno della settimana, relazioni e festività. È in sola lettura: il mondo si modifica in Orbis Fictus. In Chrome il file viene riletto quando torni a questa finestra, se è cambiato; negli altri browser resta una copia, da aggiornare scegliendo di nuovo il file. Il collegamento vale per questo browser e non entra in «Salva JSON»: su un altro dispositivo scegli di nuovo il file.</li>
-<li><b>Stampa / PDF</b> (pulsante in alto, o Ctrl+P): stampa sempre la Lettura, senza barre, indice e commenti, con ogni capitolo su una nuova pagina. Per ottenere un PDF scegli «Salva come PDF» come stampante.</li>
-<li><b>Importa testo</b> (in Progetto): apre un file .md o .txt, o un testo incollato, e lo divide in scene sugli stacchi («* * *») o sui titoli (<code>#</code>); nei romanzi i titoli di livello 1 possono diventare capitoli. Le scene si aggiungono a quelle esistenti, dopo una copia di sicurezza.</li>
-<li><b>Ortografia</b>: il pulsante nella barra della scena attiva o disattiva la correzione ortografica del browser (utile da spegnere con i nomi inventati). Il pulsante non basta: il controllo ortografico deve essere attivo anche in Chrome (Impostazioni → Lingue → Controllo ortografico; su Chromebook Impostazioni → Lingue e input), con l’italiano tra le lingue.</li>
-<li>Dopo aver eliminato qualcosa compare in basso «Annulla», valido finché non fai un’altra modifica (o per 15 secondi).</li>
-<li>In <b>Progetto</b>, «Avanzamento» mostra le parole totali rispetto alla lunghezza prevista, quelle scritte oggi (con un obiettivo giornaliero facoltativo) e gli ultimi sette giorni.</li>
-<li>In <b>Lettura</b> un <b>indice</b> a sinistra elenca le scene (numero e titolo) e segue quella che stai leggendo; se il progetto ha capitoli, ognuno ha la freccina per aprire o chiudere le sue scene. Sugli schermi stretti si apre con il pulsante «Indice». Una barra in fondo alla pagina porta all’inizio, alla scena precedente o successiva e alla fine del testo.</li>
-<li>Nella scheda di un <b>personaggio</b> «Presente in N scene» si apre con la freccina e mostra l’elenco delle scene (con il capitolo, nei romanzi); «PdV» indica quelle in cui è il punto di vista. Ogni voce apre la scena. L’elenco riflette le caselle «Personaggi presenti» spuntate nelle scene.</li>
-<li><b>Capitoli</b>: esistono solo se la forma è un <b>romanzo</b>. In Progetto compare il riquadro Capitoli, nella scena il menu Capitolo, e Lettura ed esportazioni raggruppano le scene per capitolo. I <b>racconti</b> e le novelette non hanno capitoli: sono una sequenza di scene separate da «* * *». Per un titolo dentro il testo usa <code>#</code> all’inizio della riga.</li>
-<li><b>Linea narrativa</b> (nella scena): il filo della storia a cui la scena appartiene, per esempio «Principale» o «Secondaria», oppure il nome di un filone («Indagine», «Storia d’amore»). È un’etichetta libera per tuo uso.</li>
 <li>Scorciatoie: Ctrl+B grassetto, Ctrl+I corsivo, Ctrl+U sottolineato.</li>
 <li><b>Cerca</b> (Ctrl+Maiusc+F) trova una parola nel testo di tutte le scene o in tutto il progetto e la sostituisce. Togli la spunta alle occorrenze da lasciare. Prima di sostituire viene salvata una copia, ripristinabile da Progetto.</li>
 <li><b>Concentrazione</b> (Ctrl+Alt+F, nella scheda Scene): resta solo il testo, a tutto schermo se il browser lo consente. Esci con Esc.</li>
 <li><b>Sinonimi e contrari</b> (Ctrl+Alt+S): seleziona una parola o mettici sopra il cursore; un clic su una voce la sostituisce. Controlla genere, numero e tempo. I contrari non sono distinti per significato.</li>
+<li><b>Ortografia</b>: il pulsante nella barra della scena attiva o disattiva la correzione ortografica del browser (utile da spegnere con i nomi inventati). Il pulsante non basta: il controllo ortografico deve essere attivo anche in Chrome (Impostazioni → Lingue → Controllo ortografico; su Chromebook Impostazioni → Lingue e input), con l’italiano tra le lingue.</li>
+<li><b>Importa testo</b> (in Progetto): apre un file .md o .txt, o un testo incollato, e lo divide in scene sugli stacchi («* * *») o sui titoli (<code>#</code>); nei romanzi i titoli di livello 1 possono diventare capitoli. Le scene si aggiungono a quelle esistenti, dopo una copia di sicurezza.</li>
 </ul>
-<h3>Lettura e commenti</h3>
+</details>
+<details><summary>Personaggi e nomi</summary>
+<ul>
+<li><b>Importa personaggi</b> (scheda Personaggi): legge un file JSON di un altro progetto di Arcana Narrativa, o l’esportazione di Officina dei Nomi, e aggiunge i personaggi scelti come nuove schede, dopo una copia di sicurezza. Quelli con lo stesso nome di uno già presente sono deselezionati. Luoghi, scene e relazioni del file non vengono importati.</li>
+<li><b>Proponi nomi</b> (schede Personaggi e Luoghi): propone otto nomi, reali, verosimili, fantasy o di fantascienza, in 22 lingue. Un clic su un nome lo scrive nella scheda al posto di quello attuale. Per i luoghi il generatore segue il tipo (città, via, edificio, stanza…). I toponimi stranieri sono nella lingua d’origine, con il solo termine generico tradotto tra parentesi. Le impostazioni restano nel browser, non nel progetto.</li>
+<li><b>Genera personaggio</b> crea un personaggio con tutti i campi compilati; <b>Completa i campi vuoti</b> riempie solo quelli ancora vuoti; il tasto ↻ accanto a un campo lo rigenera (difetto, bisogno e arco insieme, perché restano coerenti). <b>Genera luogo</b> crea un luogo del tipo scelto. Sono spunti da modificare: il testo generato sostituisce quello del campo.</li>
+</ul>
+</details>
+<details><summary>Schede avanzate</summary>
+<ul>
+<li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, in «Schede avanzate»: puoi sceglierle una per una.</li>
+<li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto). I tipi (anche via, piazza, viale, strada) sono divisi in luoghi geografici ed edifici, interni, veicoli; il tipo può anche essere scritto a mano. Se un luogo è in una collocazione insolita (una stanza dentro una città) l'app chiede conferma e la segna con ⚠, ma non la impedisce.</li>
+<li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
+<li><b>Molte relazioni</b>: oltre le 40, la scheda Relazioni mostra ciascuna in una riga; «Modifica» apre la scheda completa. <b>Copia di sicurezza</b>: la riga di stato in alto diventa gialla se il progetto è solo nel browser e l’ultimo «Salva JSON» è vecchio di più di tre giorni (o non c’è mai stato, con un testo già avviato).</li>
+<li><b>Cronologia</b> (scheda avanzata, da attivare in Progetto): scene, eventi e relazioni in ordine di tempo, secondo il campo <b>Quando</b>, cioè il momento in cui i fatti accadono nella storia, non quando li racconti. Serve per i gialli (il delitto avviene prima dell’inizio) e per i flashback. Gli <b>eventi</b> sono fatti fuori scena, con un titolo, un momento e una scena collegata facoltativa. Scrivi il momento come data («14/03/1894 21:30», «14 marzo 1894», «1894-03-14») e le date si ordinano per data; altri testi («Giorno 3, 22:00», «Anno 1203») si ordinano alfabeticamente con i numeri in ordine naturale, dopo le date. Usa sempre lo stesso formato. Le scene e gli eventi senza data stanno in fondo, in «Senza data».</li>
+<li><b>Mondo</b> (scheda avanzata): voci libere con nome, categoria e descrizione per ciò che non è un personaggio, un luogo o un oggetto: sistema magico, fazioni, religioni, lingue, storia. Le categorie sono libere; la lista le raggruppa.</li>
+<li><b>Orbis Fictus</b> (nella scheda Mondo): collega un file <code>.orbis.json</code> per consultare un mondo creato con Orbis Fictus: ricerca, tipi, descrizioni, date con il giorno della settimana, relazioni e festività. È in sola lettura: il mondo si modifica in Orbis Fictus. In Chrome il file viene riletto quando torni a questa finestra, se è cambiato; negli altri browser resta una copia, da aggiornare scegliendo di nuovo il file. Il collegamento vale per questo browser e non entra in «Salva JSON»: su un altro dispositivo scegli di nuovo il file.</li>
+<li><b>Ganci e semine</b> (scheda avanzata, da attivare in Progetto): un <b>gancio</b> è una domanda che spinge a continuare, una <b>semina</b> un dettaglio da riprendere più avanti. Per ciascuno indichi la scena in cui si apre e quella in cui si chiude; l’elenco li raggruppa in aperti, chiusi e da collocare, secondo l’ordine attuale delle scene. Nella scheda Scene vedi quali si aprono e si chiudono lì, e ne aggiungi di nuovi. Con la scheda attiva, Controlli elenca quelli rimasti aperti e quelli chiusi prima di essere aperti: sono indicazioni, un finale può restare aperto di proposito.</li>
+<li><b>Discorsi</b> (scheda avanzata, da attivare in Progetto): aiuta a preparare il discorso di un personaggio (esortazione, addio, arringa, invettiva…). Scegli un tipo: trovi la sua funzione, dove metterlo nello schema del progetto e alcune domande, tutte facoltative. La posizione è un’indicazione, mai un vincolo. «Porta le risposte nella stesura» aggiunge in fondo alla stesura le risposte ai passi del tipo (nel discorso libero, alle domande comuni); «Aggiungi in fondo alla scena» accoda la stesura al testo della scena collegata, senza virgolette né trattini di dialogo. Le parole della stesura contano nel totale solo quando sono in una scena. Cambiando tipo le risposte non si perdono: ricompaiono tornando al tipo di prima. Dalla scheda Scene, «+ Discorso» ne crea uno già collegato.</li>
+<li><b>Dialogo</b> (riquadro facoltativo della scheda Scene, da attivare in Progetto, sotto le schede avanzate): sopra il testo mostra, per i personaggi presenti e per quello del punto di vista, «Voce e modo di parlare» e «Desiderio» presi dalla loro scheda, più alcune domande da tenere presenti. È in sola lettura: un clic sul nome apre la scheda del personaggio.</li>
+</ul>
+</details>
+<details><summary>Lavorare con un’AI</summary>
+<ul>
+<li><b>Copia per l’AI</b> (scheda Scene): copia negli appunti un’istruzione (correggi refusi, tre alternative, lettura critica, riassunto o una tua) seguita dal testo selezionato, o dall’intera scena se non selezioni nulla. Poi lo incolli nell’app di Gemini, Claude o ChatGPT. L’app non invia nulla da sola: il testo esce da Arcana solo quando lo incolli là. La tua istruzione si ricorda nel browser, non nel progetto.</li>
+<li><b>Collaboratore</b> (pulsante in alto): un pannello per lavorare con un’AI senza uscire dall’app: Claude, ChatGPT, Gemini oppure, tramite OpenRouter, modelli di altre aziende. Richiede una chiave API del servizio scelto, di solito a pagamento, e una connessione; finché non la inserisci l’app non invia nulla. Il servizio e il modello si scelgono in «Impostazioni»: ogni servizio ha la sua chiave e la sua conversazione, e non vede ciò che hai inviato agli altri. Scegli che cosa può vedere (la scena, i personaggi presenti, i dati del progetto, le sintesi), scrivi una richiesta e, se vuoi lavorare su un punto preciso, selezionalo prima nel testo. «Mostra il testo che verrà inviato» fa vedere tutto ciò che parte. Le modifiche arrivano come <b>proposte</b>, con il prima e il dopo: «Sostituisci» le mette nel testo (Ctrl+Z annulla), «Salva come commento» le lascia in Lettura, «Scarta» non cambia nulla. La conversazione non viene salvata: si perde ricaricando o chiudendo la pagina.</li>
+</ul>
+</details>
+<details><summary>Commenti in Lettura</summary>
 <ul>
 <li>In Lettura il testo non si modifica: usa «Scheda» per tornare alla scena.</li>
 <li>Per commentare, seleziona un passo e premi «Commenta» (Ctrl+Alt+M).</li>
 <li>Il carattere e il corpo si scelgono in alto.</li>
 </ul>
-<h3>Salvare i dati</h3>
+</details>
+<details><summary>Salvare, esportare, stampare</summary>
 <ul>
 <li>L’app salva da sola <b>solo in questo browser</b>. Se cancelli i dati del sito, i progetti si perdono.</li>
-<li><b>Salva JSON</b> crea la copia da conservare o da portare su un altro dispositivo, dove la apri con <b>Apri JSON</b>. Fallo alla fine di ogni sessione di lavoro.</li>
+<li><b>Salva JSON</b> crea la copia da conservare o da portare su un altro dispositivo, dove la apri con «Menu», <b>Apri JSON</b>. Fallo alla fine di ogni sessione di lavoro.</li>
 <li><b>Collega file</b> (Chrome) salva il progetto in un file a ogni modifica, anche in una cartella sincronizzata. Scegli un file nuovo; per continuare un file esistente aprilo prima con «Apri JSON». Alla riapertura il browser può chiedere di nuovo il permesso: premi «Riattiva file». Se il file è cambiato altrove, l’app chiede quale versione tenere.</li>
-<li><b>Markdown</b> e <b>Word (.docx)</b> esportano il solo testo delle scene, senza schede né commenti. Il .docx ha pagina A4, Times New Roman 12, interlinea 1,5, titoli come stili di Word e «* * *» tra le scene.</li>
+<li><b>Markdown</b> e <b>Word (.docx)</b> (in «Menu») esportano il solo testo delle scene, senza schede né commenti. Il .docx ha pagina A4, Times New Roman 12, interlinea 1,5, titoli come stili di Word e «* * *» tra le scene.</li>
+<li><b>Stampa / PDF</b> (in «Menu», o Ctrl+P): stampa sempre la Lettura, senza barre, indice e commenti, con ogni capitolo su una nuova pagina. Per ottenere un PDF scegli «Salva come PDF» come stampante.</li>
 <li>Le <b>cartelle</b> sono calcolate a 1.800 battute spazi inclusi (formattazione e a capo esclusi). È una convenzione: alcuni editori usano valori diversi.</li>
 <li>In Progetto trovi le copie automatiche (ogni 10 minuti) da ripristinare. Non sostituiscono il file JSON.</li>
 </ul>
-<h3>Suggerimenti di scrittura</h3>
+</details>
+<details><summary>Suggerimenti di scrittura</summary>
 <p>Sono indicazioni generali, da ignorare quando il testo richiede altro.</p>
 <ul>
 <li>Per ogni scena, chiediti chi vuole che cosa, che cosa lo ostacola e che cosa è cambiato alla fine. Se non cambia nulla, valuta se tagliarla o unirla a un’altra.</li>
@@ -616,7 +673,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <li>Lascia passare del tempo prima di rileggere. Rivedi prima la struttura, poi le scene, infine lo stile.</li>
 <li>Leggi ad alta voce: aiuta a trovare ripetizioni, frasi faticose e dialoghi poco naturali.</li>
 </ul>
-<h3>Scrivere i dialoghi</h3>
+</details>
+<details><summary>Scrivere i dialoghi</summary>
 <p>Le convenzioni variano tra gli editori: conta sceglierne una e mantenerla in tutto il testo.</p>
 <ul>
 <li><b>Segni</b>: virgolette basse (<code>«Vieni» disse Elena.</code>), virgolette alte (<code>“Vieni” disse Elena.</code>) o lineette (<code>– Vieni – disse Elena. – È tardi.</code>). La lineetta di chiusura serve solo se dopo la battuta riprende la narrazione.</li>
@@ -626,6 +684,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <li><b>Sottotesto</b>: di rado le persone dicono proprio ciò che vogliono. Una risposta che cambia argomento, o che non arriva, può dire di più.</li>
 <li><b>Errori comuni</b>: personaggi che si spiegano cose già note a entrambi; il nome dell’altro ripetuto a ogni battuta; tutti che parlano allo stesso modo; saluti e convenevoli tirati in lungo.</li>
 </ul>
+</details>
 </div>
 </dialog>
 <dialog id="importaTesto" aria-labelledby="titoloImporta">
@@ -730,7 +789,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="corpo"><pre></pre></div>
 </dialog>
 <div id="annulla" role="status" hidden><span></span><button type="button" id="annullaBtn">Annulla</button></div>
-<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 1.12 · GPL-3.0 · I dati restano in questo browser, tranne ciò che invii con il Collaboratore: per cambiare dispositivo usa «Salva JSON».</div></footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 1.13 · GPL-3.0 · I dati restano in questo browser, tranne ciò che invii con il Collaboratore: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -3681,7 +3740,22 @@ function puntoDiVista(s) {
     ${scelti.length ? '' : '<p class="mut">Per la prima o la terza persona, segna prima un personaggio presente.</p>'}`;
 }
 // ridisegna solo questi due riquadri: il testo e la posizione del cursore restano intatti
-function aggiornaCast(s) { $('#cast').innerHTML = cast(s); $('#pov').innerHTML = puntoDiVista(s); aggiornaDialogo(s); }
+// scheda della scena: chiusa finché non la si apre, così il testo è subito in vista; la scelta resta nel browser
+let schedaAperta = false;
+try { schedaAperta = localStorage.getItem('arcana-scheda-scena') === '1'; } catch {}
+function riassuntoScena(s) {
+  const n = s.presenti.length;
+  const v = [trova('ta', s.tappa)?.nome, s.luogo, n ? (n === 1 ? '1 personaggio' : `${n} personaggi`) : ''].filter(Boolean);
+  return esc([s.stato, ...(v.length || s.sintesi ? v : ['sintesi, tappa, luogo, personaggi, punto di vista'])].filter(Boolean).join(' · '));
+}
+const aggiornaRiassunto = s => { const x = $('#scRiassunto'); if (x) x.innerHTML = riassuntoScena(s); };
+document.addEventListener('click', e => {
+  const d = e.target.closest('#schedaSc > summary')?.parentElement;
+  if (!d) return;
+  schedaAperta = !d.open; // il clic arriva prima che il riquadro cambi
+  try { localStorage.setItem('arcana-scheda-scena', schedaAperta ? '1' : '0'); } catch {}
+});
+function aggiornaCast(s) { aggiornaRiassunto(s); $('#cast').innerHTML = cast(s); $('#pov').innerHTML = puntoDiVista(s); aggiornaDialogo(s); }
 function pgVeloce() {
   const nome = $('#nuovoPg').value.trim(), s = trova('sc', selS);
   if (!nome) return $('#nuovoPg').focus();
@@ -4727,7 +4801,9 @@ const VISTE = {
     const editor = !s ? '<p class="mut">Aggiungi una scena. Un racconto breve può averne una sola.</p>' : `<div class="card">
       <div class="row" style="justify-content:flex-end;margin-bottom:8px">${frecce('sc', s.id)}<button data-a="togli" data-o="sc" data-id="${s.id}">Elimina scena</button></div>
       <div class="scheda-scena"><div>
-      ${campo('Titolo', 'sc', 'titolo', s.id)}${campo('Sintesi: chi vuole che cosa, che cosa lo impedisce, come finisce', 'sc', 'sintesi', s.id, true)}
+      ${campo('Titolo', 'sc', 'titolo', s.id)}
+      <details id="schedaSc" ${schedaAperta ? 'open' : ''}><summary><b>Scheda della scena</b> <span id="scRiassunto">${riassuntoScena(s)}</span></summary>
+      ${campo('Sintesi: chi vuole che cosa, che cosa lo impedisce, come finisce', 'sc', 'sintesi', s.id, true)}
       <div class="g2">${scelta('Tappa', 'sc', 'tappa', s.id, [['', '—'], ...P.tappe.map(t => [t.id, t.nome])])}
       ${P.tipo === 'romanzo' ? scelta('Capitolo', 'sc', 'capitolo', s.id, [['', '—'], ...P.capitoli.map((c, i) => [c.id, `${i + 1}. ${c.titolo}`])]) : ''}
       ${scelta('Stato', 'sc', 'stato', s.id, STATI.map(x => [x, x]))}
@@ -4741,7 +4817,7 @@ const VISTE = {
       ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       ${P.avanzate.discorsi ? discorsiScena(s) : ''}
       ${P.avanzate.fili ? filiScena(s) : ''}
-      </div><div class="stesura">${P.avanzate.dialogo ? riquadroDialogo(s) : ''}<div class="foglio">
+      </details></div><div class="stesura">${P.avanzate.dialogo ? riquadroDialogo(s) : ''}<div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
       ${campo(`Testo (Markdown) <span class="info" tabindex="0" role="note" aria-label="Informazioni sul Markdown" data-tip="${INFO_MD}">i</span>`, 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
@@ -5329,6 +5405,7 @@ document.addEventListener('input', e => {
   if (o === 'p' && k === 'titolo') $('#progetti').selectedOptions[0].textContent = el.value || 'Senza titolo';
   if (o === 'pe' && k === 'nome') $(`[data-a="selP"][data-id="${id}"]`).textContent = nomeP(ogg);
   if (o === 'sc' && k === 'titolo') (vista === 'Scene' ? $(`[data-a="selS"][data-id="${id}"]`) : {}).textContent = `${P.scene.indexOf(ogg) + 1}. ${nomeS(ogg)}`;
+  if (o === 'sc') aggiornaRiassunto(ogg);
   if (k === 'presenti') { $('#pov').innerHTML = puntoDiVista(ogg); aggiornaDialogo(ogg); }
   if (o === 'di' && k === 'titolo') $(`[data-a="selD"][data-id="${id}"]`).textContent = nomeD(ogg);
   if (o === 'di' || o === 'dr') aggiornaDiscorso();
@@ -5531,6 +5608,8 @@ function vaiA(t) {
   disegna();
   const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (['Progetto', 'Trama'].includes(v) && !id ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
   if (!campo || !campo.setSelectionRange) return;
+  const chiusa = campo.closest('#schedaSc:not([open])'); // il campo trovato è nella scheda chiusa: la si apre, senza cambiare la preferenza salvata
+  if (chiusa) chiusa.open = schedaAperta = true;
   campo.focus(); campo.setSelectionRange(t.da, t.a);
   campo.scrollIntoView({block: 'center'});
 }
@@ -5581,6 +5660,21 @@ document.addEventListener('keydown', e => {
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.querySelector('dialog[open]') && ($('#sinonimi')?.hidden ?? true)) concentra(false);
 }, true);
+
+/* ---------- Menu in alto ---------- */
+function mostraMenu(si) {
+  const m = $('#menu'), b = $('#apriMenu');
+  m.hidden = !si; b.setAttribute('aria-expanded', si);
+  if (!si) return;
+  // resta dentro la barra anche nelle finestre strette
+  m.style.left = '0px';
+  m.style.left = Math.min(0, $('header').getBoundingClientRect().right - 8 - m.getBoundingClientRect().right) + 'px';
+}
+$('#apriMenu').addEventListener('click', () => mostraMenu($('#menu').hidden));
+document.addEventListener('click', e => { if (!$('#menu').hidden && (!e.target.closest('.menu') || e.target.closest('#menu button'))) mostraMenu(false); });
+document.addEventListener('focusin', e => { if (!$('#menu').hidden && !e.target.closest('.menu')) mostraMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#menu').hidden) { mostraMenu(false); $('#apriMenu').focus(); } });
+addEventListener('resize', () => mostraMenu(false));
 
 /* ---------- Istruzioni ---------- */
 $('#apriGuida').addEventListener('click', () => { $('#guida').showModal(); $('#guida').scrollTop = 0; });
