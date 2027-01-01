@@ -83,7 +83,7 @@ def main():
         '@@DISCORSI@@': leggi(SRC / 'discorsi.js'),
         '@@SPUNTI@@': leggi(SRC / 'spunti.js'),
         '@@APP@@': leggi(SRC / 'app.js'),
-        '@@COLLABORATORE@@': leggi(SRC / 'collaboratore.js'),
+        '@@COLLABORATORE@@': leggi(SRC / 'servizi-ai.js') + leggi(SRC / 'collaboratore.js'),
         '@@CARATTERI@@': caratteri(),
         '@@CONTRARI@@': contrari(),
         '@@SINONIMI@@': comprimi((DATI / 'sinonimi' / 'th_it_IT_v2.dat').read_bytes()),

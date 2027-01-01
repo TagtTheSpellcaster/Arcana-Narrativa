@@ -1527,7 +1527,7 @@ def prova_coll_contesto(g):
     assert TESTO_COLL in anteprima and r['system'] in anteprima and 'proponi_modifica' in anteprima
     assert r['model'] == 'claude-opus-5-6' and r['stream'] and 'thinking' not in r and 'temperature' not in r
     assert c.testate[-1]['anthropic-dangerous-direct-browser-access'] == 'true' and c.testate[-1]['x-api-key'] == 'sk-prova'
-    assert g.inner_text('.voce-claude strong') == 'coerente' and '$' in g.inner_text('#collCosto')
+    assert g.inner_text('.voce-ai strong') == 'coerente' and '$' in g.inner_text('#collCosto')
     # il contesto già inviato non si ripete; la conversazione precedente resta identica, ragionamenti compresi
     seleziona(g, 'Elio taceva.'); assert '2 parole' in g.inner_text('#collPasso')
     g.check('[data-vede=sintesi]'); chiedi_coll(g, 'E qui?')
@@ -1575,7 +1575,7 @@ def prova_coll_testo_cambiato_e_ripetuto(g):
     esiti = c.richieste[1]['messages'][-1]['content'][:4]
     assert [e.get('is_error', False) for e in esiti] == [False, True, True, True]
     g.fill('textarea[data-k=testo]', 'Prima riga.\n' + testo)   # lo spostamento non conta
-    g.click('.voce-claude:last-child [data-coll=sostituisci]')
+    g.click('.voce-ai:last-child [data-coll=sostituisci]')
     assert g.evaluate('P.scene[0].testo') == 'Prima riga.\n' + testo[:-len('Elio taceva.')] + 'Zac.'
 
 
@@ -1599,8 +1599,8 @@ def prova_coll_errori(g):
     c = attiva_coll(g, 429, flusso('A metà', chiudi=False), flusso('Parte', {'originale': 'Elio', 'nuovo': 'x', 'motivo': ''}, fine='max_tokens'), flusso('No', fine='refusal'), flusso('Fine.'))
     chiedi_coll(g, 'domanda')
     assert 'Troppe richieste' in g.inner_text('#collErrore') and g.input_value('#collTesto') == 'domanda' and g.locator('.voce-tu').count() == 0
-    chiedi_coll(g, 'domanda'); assert g.is_hidden('#collErrore') and 'interrotta' in g.inner_text('.voce-claude .avviso')
-    chiedi_coll(g, 'seconda'); assert 'troncata' in g.inner_text('.voce-claude:last-child') and g.locator('.proposta').count() == 0
+    chiedi_coll(g, 'domanda'); assert g.is_hidden('#collErrore') and 'interrotta' in g.inner_text('.voce-ai .avviso')
+    chiedi_coll(g, 'seconda'); assert 'troncata' in g.inner_text('.voce-ai:last-child') and g.locator('.proposta').count() == 0
     chiedi_coll(g, 'terza'); assert 'sicurezza' in g.inner_text('#collErrore') and g.input_value('#collTesto') == 'terza'
     chiedi_coll(g, 'quarta')
     m = c.richieste[-1]['messages']
@@ -1610,7 +1610,7 @@ def prova_coll_errori(g):
 def prova_coll_ripiego(g):
     salto = {'type': 'fallback', 'from': {'model': 'claude-opus-5-6'}, 'to': {'model': 'claude-opus-5-5'}}
     c = attiva_coll(g, flusso({'type': 'thinking'}, 'Inizio', salto, {'type': 'thinking'}, ' e fine.'), flusso('Ok.'))
-    chiedi_coll(g, 'x'); assert 'Inizio e fine.' in g.inner_text('.voce-claude')
+    chiedi_coll(g, 'x'); assert 'Inizio e fine.' in g.inner_text('.voce-ai')
     chiedi_coll(g, 'y'); assert [b['type'] for b in c.richieste[1]['messages'][1]['content']] == ['text', 'fallback', 'thinking', 'text']
 
 
@@ -1621,9 +1621,9 @@ def prova_coll_interrompi(g):
       if (n++) c.enqueue(new TextEncoder().encode(pezzi)); o.signal.addEventListener('abort', () => c.error(new DOMException('x', 'AbortError'))); }})); }""", flusso('Prima parte', chiudi=False))
     g.fill('#collTesto', 'uno'); g.press('#collTesto', 'Control+Enter'); g.click('#collFerma'); g.wait_for_selector('#collInviaBtn:not([hidden])')
     assert g.input_value('#collTesto') == 'uno' and 'interrotta' in g.inner_text('#collErrore')
-    g.click('#collInviaBtn'); g.wait_for_function("document.querySelector('.voce-claude .detto')?.textContent === 'Prima parte'")
+    g.click('#collInviaBtn'); g.wait_for_function("document.querySelector('.voce-ai .detto')?.textContent === 'Prima parte'")
     g.click('#collFerma'); g.wait_for_selector('#collInviaBtn:not([hidden])')
-    assert 'Prima parte' in g.inner_text('.voce-claude') and g.evaluate('collConv().messaggi.length') == 2
+    assert 'Prima parte' in g.inner_text('.voce-ai') and g.evaluate('collConv().messaggi.length') == 2
     g.click('#collNuova'); g.click('dialog[open] button[value=si]')
     assert g.locator('.voce-tu').count() == 0 and g.evaluate('collConv().messaggi.length') == 0
 
@@ -1649,6 +1649,211 @@ def prova_coll_aspetto(g):
     g.evaluate("document.body.classList.remove('concentrato')"); g.emulate_media(media='print'); assert g.is_hidden('#coll')
 
 
+ALTRE = {'chatgpt': 'https://api.openai.com/v1/', 'gemini': 'https://generativelanguage.googleapis.com/v1beta/', 'openrouter': 'https://openrouter.ai/api/v1/'}
+
+
+class Altra(Claude):
+    """Come Claude, per un altro servizio."""
+    def __init__(self, g, k, *turni):
+        self.turni, self.richieste, self.testate, self.indirizzi, self.k = list(turni), [], [], [], k
+        g.route(ALTRE[k] + '**', self.rispondi)
+
+    def rispondi(self, via):
+        q, cors = via.request, {'access-control-allow-origin': '*'}
+        self.testate.append(q.headers); self.indirizzi.append(q.url[len(ALTRE[self.k]):])
+        if q.method == 'GET':
+            ok = (q.headers.get('x-goog-api-key') or q.headers.get('authorization')) in ('sk-prova', 'Bearer sk-prova')
+            if ok:
+                return via.fulfill(status=200, headers=cors, json={})
+            # Gemini risponde 400 anche quando la chiave è sbagliata
+            return via.fulfill(status=400 if self.k == 'gemini' else 401, headers=cors, json={'error': {'message': 'API key not valid.' if self.k == 'gemini' else 'no'}})
+        self.richieste.append(q.post_data_json)
+        t = self.turni.pop(0)
+        if isinstance(t, tuple):
+            return via.fulfill(status=t[0], headers=cors, json={'error': t[1]})
+        via.fulfill(status=200, headers={**cors, 'content-type': 'text/event-stream; charset=utf-8'}, body=t)
+
+
+def sse(eventi, chiave):
+    return ': commento\n\n' + ''.join(f"event: {e[chiave]}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n" for e in eventi) + 'data: [DONE]\n\n'
+
+
+def elementi_responses(*blocchi):
+    return [{'type': 'reasoning', 'id': 'rs0', 'summary': [], 'encrypted_content': 'cifrato'}] + [
+        {'type': 'message', 'id': f'm{i}', 'role': 'assistant', 'status': 'completed', 'phase': 'final_answer', 'content': [{'type': 'output_text', 'text': b, 'annotations': []}]} if isinstance(b, str)
+        else {'type': 'function_call', 'id': f'fc{i}', 'call_id': f'uso{i}', 'name': 'proponi_modifica', 'arguments': json.dumps(b, ensure_ascii=False)} for i, b in enumerate(blocchi)]
+
+
+def flusso_responses(*blocchi, fine='completed', perche=None, chiudi=True, **uso):
+    ev = [{'type': 'response.created', 'response': {}}]
+    for i, x in enumerate(elementi_responses(*blocchi)):
+        ev.append({'type': 'response.output_item.added', 'output_index': i, 'item': {**x, 'content': [], 'arguments': ''}})
+        if x['type'] == 'message':
+            t = x['content'][0]['text']; ev += [{'type': 'response.output_text.delta', 'output_index': i, 'delta': d} for d in (t[:3], t[3:])]
+        elif x['type'] == 'function_call':
+            ev += [{'type': 'response.function_call_arguments.delta', 'output_index': i, 'delta': d} for d in (x['arguments'][:9], x['arguments'][9:])]
+        if chiudi:
+            ev.append({'type': 'response.output_item.done', 'output_index': i, 'item': x})
+    if chiudi:
+        ev.append({'type': 'response.' + fine, 'response': {'model': 'm', 'incomplete_details': {'reason': perche}, 'error': {'message': 'guasto'}, 'usage': {'input_tokens': 1000, 'input_tokens_details': {'cached_tokens': 500}, 'output_tokens': 1000, **uso}}})
+    return sse(ev, 'type')
+
+
+def passi_gemini(*blocchi):
+    return [{'type': 'thought', 'signature': 'firma'}] + [{'type': 'model_output', 'content': [{'type': 'text', 'text': b}]} if isinstance(b, str)
+        else {'type': 'function_call', 'id': f'uso{i}', 'name': 'proponi_modifica', 'arguments': b} for i, b in enumerate(blocchi)]
+
+
+def flusso_gemini(*blocchi, fine='completed', chiudi=True):
+    ev = [{'event_type': 'interaction.created', 'interaction': {'status': 'in_progress'}}]
+    for i, x in enumerate(passi_gemini(*blocchi)):
+        inizio, delta = {'type': x['type']}, []
+        if x['type'] == 'thought':
+            delta = [{'type': 'thought_signature', 'signature': 'firma'}]
+        elif x['type'] == 'model_output':      # il testo può cominciare già nel primo evento
+            t = x['content'][0]['text']; inizio['content'] = [{'type': 'text', 'text': t[:3]}]; delta = [{'type': 'text', 'text': t[3:]}]
+        else:
+            j = json.dumps(x['arguments'], ensure_ascii=False); inizio = {**x, 'arguments': {}}; delta = [{'type': 'arguments_delta', 'arguments': d} for d in (j[:9], j[9:])]
+        ev += [{'event_type': 'step.start', 'index': i, 'step': inizio}, *({'event_type': 'step.delta', 'index': i, 'delta': d} for d in delta), {'event_type': 'step.stop', 'index': i}]
+    if chiudi:
+        ev.append({'event_type': 'interaction.completed', 'interaction': {'status': fine, 'usage': {'total_input_tokens': 1000, 'total_cached_tokens': 500, 'total_output_tokens': 600, 'total_thought_tokens': 400}}})
+    return sse(ev, 'event_type')
+
+
+def attiva_altra(g, k, *turni):
+    c = Altra(g, k, *turni)
+    importa(g, progetto_coll()); scheda(g, 'Scene')
+    g.click('#apriColl'); g.select_option('#collServizio', k)
+    g.fill('#collChiave', 'sbagliata'); g.click('#collAttiva')
+    g.wait_for_function("document.querySelector('#collEsito').textContent.includes('non è valida')")
+    g.fill('#collChiave', 'sk-prova'); g.click('#collAttiva'); g.wait_for_selector('#collChat:not([hidden])')
+    return c
+
+
+VECCHIO = 'Marta era molto "arrabbiata" con Elio.'
+PROPOSTA = {'originale': VECCHIO, 'nuovo': 'Marta posò la «valigia».', 'motivo': 'Mostra.'}
+
+
+def giro_completo(g):
+    """Domanda, proposta accettata, seconda domanda: uguale per tutti i servizi."""
+    chiedi_coll(g, 'Mostra la rabbia')
+    assert g.inner_text('.voce-ai .detto') == 'Ecco.' and g.inner_text('.proposta del') == VECCHIO
+    g.click('[data-coll=sostituisci]'); assert g.evaluate('P.scene[0].testo') == TESTO_COLL.replace(VECCHIO, PROPOSTA['nuovo'])
+    chiedi_coll(g, 'Grazie'); assert g.is_hidden('#collErrore') and 'Prego.' in g.inner_text('.voce-ai:last-child')
+
+
+def prova_coll_chatgpt(g):
+    c = attiva_altra(g, 'chatgpt', flusso_responses('Ecco.', PROPOSTA), flusso_responses('Prego.'))
+    assert c.indirizzi == ['models/gpt-6.2-sol'] * 2 and not c.richieste
+    giro_completo(g)
+    r, r2 = c.richieste
+    assert c.indirizzi[2:] == ['responses'] * 2 and c.testate[-1]['authorization'] == 'Bearer sk-prova'
+    assert r['model'] == 'gpt-6.2-sol' and r['store'] is False and r['stream'] and 'Parla' not in r['instructions'] and r['tools'][0]['strict'] is True
+    schema = r['tools'][0]['parameters']; assert set(schema['required']) == set(schema['properties']) and schema['additionalProperties'] is False
+    assert [x['role'] for x in r['input']] == ['user'] and TESTO_COLL in r['input'][0]['content'][-2]['text'] and r['input'][0]['content'][-1] == {'type': 'input_text', 'text': 'Mostra la rabbia'}
+    assert r2['input'][0] == r['input'][0] and r2['input'][1:4] == elementi_responses('Ecco.', PROPOSTA)
+    assert r2['input'][4]['type'] == 'function_call_output' and r2['input'][4]['call_id'] == 'uso1' and 'accettato' in r2['input'][4]['output'] and r2['input'][5]['role'] == 'user'
+    # 500 nuovi a 2 $, 500 riletti a 0,1 $, 1000 ricevuti a 10 $ per milione, due volte
+    assert abs(g.evaluate('collConv().costo') - 2 * .01105) < 1e-9
+
+
+def prova_coll_openrouter(g):
+    c = attiva_altra(g, 'openrouter', flusso_responses('Ecco.', PROPOSTA, cost=.0123), flusso_responses('Prego.', cost=.01), flusso_responses('Parte', chiudi=False), flusso_responses('Fine.', cost=0))
+    assert c.indirizzi == ['key'] * 2
+    giro_completo(g)
+    r = c.richieste[0]
+    assert r['model'] == 'mistralai/mistral-large-4-0' and r['provider'] == {'data_collection': 'deny'} and 'reasoning' not in r and r['store'] is False
+    assert abs(g.evaluate('collConv().costo') - .0223) < 1e-9
+    chiedi_coll(g, 'x'); assert 'interrotta' in g.inner_text('.voce-ai:last-child .avviso')
+    chiedi_coll(g, 'y'); parte = c.richieste[3]['input'][-2]
+    assert parte['role'] == 'assistant' and parte['id'] and parte['content'][0] == {'type': 'output_text', 'text': 'Parte', 'annotations': []}
+    # nome del modello scritto a mano
+    g.click('#collOpzioni'); assert g.is_hidden('#collModello') and g.is_visible('#collModelloLibero')
+    g.focus('#collModelloLibero'); assert g.input_value('#collModelloLibero') == ''      # così l'elenco è completo
+    g.press('#collModelloLibero', 'Tab'); assert g.input_value('#collModelloLibero') == 'mistralai/mistral-large-4-0'
+    g.fill('#collModelloLibero', 'senza barra'); g.press('#collModelloLibero', 'Tab')
+    assert 'azienda/modello' in g.inner_text('#collModelloEsito') and g.evaluate('collModello()') == 'mistralai/mistral-large-4-0'
+    g.fill('#collModelloLibero', 'x-ai/grok-4.7'); g.press('#collModelloLibero', 'Tab')
+    g.click('#collOpzioni'); assert 'x-ai/grok-4.7' in g.inner_text('#collChi') and g.locator('.voce-tu').count() == 0
+    g.reload(); assert g.evaluate('[collOpz.servizio, collModello()]') == ['openrouter', 'x-ai/grok-4.7']
+
+
+def prova_coll_gemini(g):
+    c = attiva_altra(g, 'gemini', flusso_gemini('Ecco.', PROPOSTA, fine='requires_action'), flusso_gemini('Prego.'), flusso_gemini('Parte', fine='incomplete'), flusso_gemini('Fine.'))
+    assert c.indirizzi == ['models/gemini-4-neon'] * 2
+    giro_completo(g)
+    r, r2 = c.richieste
+    assert c.indirizzi[-1] == 'interactions?alt=sse' and c.testate[-1]['x-goog-api-key'] == 'sk-prova' and 'authorization' not in c.testate[-1]
+    assert r['store'] is False and r['stream'] and 'proponi_modifica' in r['system_instruction'] and 'additionalProperties' not in r['tools'][0]['parameters']
+    assert r2['input'][0] == r['input'][0] and r2['input'][0]['type'] == 'user_input' and r2['input'][1:4] == passi_gemini('Ecco.', PROPOSTA)
+    esito = r2['input'][4]; assert (esito['type'], esito['name'], esito['call_id']) == ('function_result', 'proponi_modifica', 'uso1') and 'accettato' in esito['result'][0]['text']
+    assert abs(g.evaluate('collConv().costo') - 2 * (500 * 3 + 500 * .15 + 1000 * 15) / 1e6) < 1e-9
+    chiedi_coll(g, 'x'); assert 'troncata' in g.inner_text('.voce-ai:last-child .avviso')
+    chiedi_coll(g, 'y'); assert c.richieste[3]['input'][-2] == {'type': 'model_output', 'content': [{'type': 'text', 'text': 'Parte'}]}
+
+
+def prova_coll_altre_errori(g):
+    c = attiva_altra(g, 'chatgpt', (429, {'code': 'insufficient_quota', 'message': 'no'}), flusso_responses('x', fine='failed'), flusso_responses('x', fine='incomplete', perche='content_filter'), flusso_responses('Ciao', fine='incomplete', perche='max_output_tokens'),
+                     flusso_responses('Uno', 'Due'), flusso_responses({'originale': 'solo'}), flusso_responses('Ok.'))
+    chiedi_coll(g, 'domanda'); assert 'credito' in g.inner_text('#collErrore') and g.input_value('#collTesto') == 'domanda'
+    chiedi_coll(g, 'domanda'); assert 'guasto' in g.inner_text('.voce-ai .avviso')
+    chiedi_coll(g, 'due'); assert 'ChatGPT non ha risposto' in g.inner_text('#collErrore')
+    chiedi_coll(g, 'tre'); assert 'troncata' in g.inner_text('.voce-ai:last-child') and c.richieste[3]['input'][-2] == {'role': 'assistant', 'content': 'x'}
+    chiedi_coll(g, 'quattro'); assert g.locator('.voce-ai:last-child .detto p').count() == 2      # due messaggi non si attaccano
+    chiedi_coll(g, 'cinque'); assert 'incompleti' in g.inner_text('.voce-ai:last-child') and g.locator('[data-coll=sostituisci]').count() == 0
+    chiedi_coll(g, 'sei'); assert 'incompleti' in c.richieste[-1]['input'][-2]['output']
+    o = Altra(g, 'gemini', sse([{'event_type': 'error', 'error': {'message': 'bloccata'}}], 'event_type')); g.click('#collOpzioni'); g.select_option('#collServizio', 'gemini')
+    g.fill('#collChiave', 'sk-prova'); g.click('#collAttiva'); g.wait_for_selector('#collChat:not([hidden])')
+    chiedi_coll(g, 'z'); assert 'bloccata' in g.inner_text('#collErrore') and len(o.richieste) == 1
+
+
+def prova_coll_servizi_separati(g):
+    c = attiva_coll(g, flusso('Da Claude.', {'originale': VECCHIO, 'nuovo': 'Zac.', 'motivo': ''}), flusso('Ancora Claude.'))
+    o = Altra(g, 'chatgpt', flusso_responses('Da GPT.'), flusso_responses('Da Terra.'))
+    chiedi_coll(g, 'SEGRETO PER CLAUDE'); g.click('[data-coll=sostituisci]')
+    g.fill('#collTesto', 'bozza'); g.click('#collOpzioni'); g.select_option('#collServizio', 'chatgpt')
+    assert g.is_visible('#collChiave') and g.input_value('#collChiave') == '' and g.is_hidden('#collChat') and 'OpenAI' in g.inner_text('#collPaga')
+    g.check('#collRicorda'); g.fill('#collChiave', 'sk-prova'); g.click('#collAttiva'); g.wait_for_selector('#collChat:not([hidden])')
+    assert g.input_value('#collTesto') == 'bozza' and g.locator('.voce-tu').count() == 0 and 'ChatGPT' in g.inner_text('#collChat summary') and 'GPT-6.2 Sol' in g.inner_text('#collChi')
+    g.click('#collVedi'); assert 'ChatGPT, modello gpt-6.2-sol' in g.inner_text('#collInvio pre') and 'SEGRETO' not in g.inner_text('#collInvio pre'); g.click('#collInvioChiudi')
+    g.click('#collInviaBtn'); g.wait_for_selector('#collInviaBtn:not([hidden])')
+    assert 'SEGRETO' not in json.dumps(o.richieste) and 'Da Claude' not in json.dumps(o.richieste) and 'bozza' in json.dumps(o.richieste)
+    # un altro modello ha la sua conversazione
+    g.click('#collOpzioni'); g.select_option('#collModello', 'gpt-6.1-terra'); g.click('#collOpzioni'); assert g.locator('.voce-tu').count() == 0
+    chiedi_coll(g, 'x'); assert o.richieste[1]['model'] == 'gpt-6.1-terra' and len(o.richieste[1]['input']) == 1
+    # Ctrl+Z mentre è aperto un altro servizio: la proposta di Claude torna disponibile
+    # (il browser ha un solo elenco di annullamenti per pagina: prima annulla ciò che si è scritto nel pannello)
+    for _ in range(12):
+        if g.evaluate('P.scene[0].testo') == TESTO_COLL:
+            break
+        g.focus('textarea[data-k=testo]'); g.keyboard.press('Control+z')
+    assert g.evaluate('P.scene[0].testo') == TESTO_COLL
+    g.click('#collOpzioni'); assert 'attivo' in g.inner_text('#collServizio option[value=claude]')
+    g.select_option('#collServizio', 'claude'); g.click('#collOpzioni')
+    assert 'SEGRETO PER CLAUDE' in g.inner_text('.voce-tu') and g.is_visible('[data-coll=sostituisci]')
+    chiedi_coll(g, 'y'); assert 'Da GPT' not in json.dumps(c.richieste) and len(c.richieste[1]['messages']) == 3
+    dove = "[sessionStorage, localStorage].map(x => ['', '-chatgpt'].map(k => x.getItem('arcana-collaboratore-chiave' + k)))"
+    assert g.evaluate(dove) == [['sk-prova', None], [None, 'sk-prova']]
+    g.click('#collOpzioni'); g.click('#collDimentica'); assert g.evaluate(dove) == [[None, None], [None, 'sk-prova']]
+    assert g.evaluate("localStorage.getItem('arcana-collaboratore')").count('sk-prova') == 0
+
+
+def prova_coll_impostazioni_precedenti(g):
+    g.evaluate("localStorage.setItem('arcana-collaboratore', JSON.stringify({modello: 'claude-sonnet-5-6', servizio: 'boh', modelli: {gemini: 'toString', openrouter: '<b>/x y'}, vede: {sintesi: true}}))")
+    g.reload(); assert g.evaluate('[collOpz.servizio, collOpz.modelli.claude, collOpz.modelli.gemini, collOpz.modelli.openrouter, collOpz.vede.sintesi]') == ['claude', 'claude-sonnet-5-6', 'gemini-4-neon', 'mistralai/mistral-large-4-0', True]
+    # ogni servizio previsto è ammesso dalla regola sui collegamenti, e ogni modello in elenco ha un prezzo
+    assert g.evaluate("""(() => { const csp = document.querySelector('meta[http-equiv=Content-Security-Policy]').content;
+      return Object.values(COLL_SERVIZI).every(s => csp.includes(new URL(s.api).origin) && (s.libero || Object.keys(s.modelli).every(m => s.prezzi[m]))); })()""")
+    g.click('#apriColl')
+    for larghezza in (1280, 390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800})
+        for k in ('claude', 'chatgpt', 'gemini', 'openrouter'):
+            g.select_option('#collServizio', k); g.evaluate("collTieniChiave(collOpz.servizio, '', false); collMostra()")
+            for chiave in ('', 'finta'):
+                g.evaluate("v => { collTieniChiave(collOpz.servizio, v, false); collImpostazioni = true; collMostra(); }", chiave)
+                assert g.evaluate("(() => { const d = document.querySelector('#collImpo'); return Math.max(d.scrollWidth - d.clientWidth, document.documentElement.scrollWidth - innerWidth); })()") <= 0, (larghezza, k)
+
+
 def main():
     if not (DOCS / 'index.html').exists():
         sys.exit('Manca docs/index.html: eseguire prima python3 build.py')
@@ -1671,7 +1876,7 @@ def main():
             errori = []
             g.on('pageerror', lambda e: errori.append(str(e)))
             g.on('request', lambda r: r.url.startswith('http') and '127.0.0.1' not in r.url
-                 and not (prova.__name__.startswith('prova_coll_') and r.url.startswith(API)) and errori.append(r.url))
+                 and not (prova.__name__.startswith('prova_coll_') and r.url.startswith((API, *ALTRE.values()))) and errori.append(r.url))
             if prova in (prova_file_automatico, prova_orbis_consultazione, prova_orbis_settimana_festivita, prova_orbis_file_cambiato):
                 g.add_init_script(SELETTORE_FINTO)
             try:

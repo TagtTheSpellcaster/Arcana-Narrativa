@@ -9,8 +9,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- la pagina può collegarsi soltanto a se stessa e all'API di Claude, usata dal Collaboratore -->
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://api.anthropic.com; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<!-- la pagina può collegarsi soltanto a se stessa e alle API dei servizi AI usati dal Collaboratore (servizi-ai.js) -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Arcana Narrativa</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -32,7 +32,7 @@
   <button data-a="docx" data-tip="Esporta il solo testo delle scene in un file Word (.docx)">Word (.docx)</button>
   <button data-a="stampa" data-tip="Stampa la Lettura, o la salva in PDF scegliendo «Salva come PDF» nella finestra di stampa">Stampa / PDF</button>
   <button id="apriCerca" type="button" data-tip="Cerca e sostituisci nel testo delle scene (Ctrl+Maiusc+F)">Cerca</button>
-  <button id="apriColl" type="button" aria-expanded="false" aria-controls="coll" data-tip="Apre o chiude il pannello per lavorare con Claude sul testo. Serve una tua chiave API">Collaboratore</button>
+  <button id="apriColl" type="button" aria-expanded="false" aria-controls="coll" data-tip="Apre o chiude il pannello per lavorare con un’AI sul testo. Serve una tua chiave API">Collaboratore</button>
   <button id="tema" type="button" data-tip="Passa dal tema chiaro a quello scuro e viceversa">Tema scuro</button>
   <button id="apriGuida" type="button" data-tip="Apre le istruzioni">Istruzioni</button>
   <span id="stato" class="mut" role="status"></span>
@@ -56,7 +56,7 @@
 <li><b>Proponi nomi</b> (schede Personaggi e Luoghi): propone otto nomi, reali, verosimili, fantasy o di fantascienza, in 22 lingue. Un clic su un nome lo scrive nella scheda al posto di quello attuale. Per i luoghi il generatore segue il tipo (città, via, edificio, stanza…). I toponimi stranieri sono nella lingua d’origine, con il solo termine generico tradotto tra parentesi. Le impostazioni restano nel browser, non nel progetto.</li>
 <li><b>Molte relazioni</b>: oltre le 40, la scheda Relazioni mostra ciascuna in una riga; «Modifica» apre la scheda completa. <b>Copia di sicurezza</b>: la riga di stato in alto diventa gialla se il progetto è solo nel browser e l’ultimo «Salva JSON» è vecchio di più di tre giorni (o non c’è mai stato, con un testo già avviato).</li>
 <li><b>Copia per l’AI</b> (scheda Scene): copia negli appunti un’istruzione (correggi refusi, tre alternative, lettura critica, riassunto o una tua) seguita dal testo selezionato, o dall’intera scena se non selezioni nulla. Poi lo incolli nell’app di Gemini, Claude o ChatGPT. L’app non invia nulla da sola: il testo esce da Arcana solo quando lo incolli là. La tua istruzione si ricorda nel browser, non nel progetto.</li>
-<li><b>Collaboratore</b> (pulsante in alto): un pannello per lavorare con Claude senza uscire dall’app. Richiede una tua chiave API, a pagamento, e una connessione; finché non la inserisci l’app non invia nulla. Scegli che cosa vede Claude (la scena, i personaggi presenti, i dati del progetto, le sintesi), scrivi una richiesta e, se vuoi lavorare su un punto preciso, selezionalo prima nel testo. «Mostra il testo che verrà inviato» fa vedere tutto ciò che parte. Le modifiche arrivano come <b>proposte</b>, con il prima e il dopo: «Sostituisci» le mette nel testo (Ctrl+Z annulla), «Salva come commento» le lascia in Lettura, «Scarta» non cambia nulla. La conversazione non viene salvata: si perde ricaricando o chiudendo la pagina.</li>
+<li><b>Collaboratore</b> (pulsante in alto): un pannello per lavorare con un’AI senza uscire dall’app: Claude, ChatGPT, Gemini oppure, tramite OpenRouter, modelli di altre aziende. Richiede una chiave API del servizio scelto, di solito a pagamento, e una connessione; finché non la inserisci l’app non invia nulla. Il servizio e il modello si scelgono in «Impostazioni»: ogni servizio ha la sua chiave e la sua conversazione, e non vede ciò che hai inviato agli altri. Scegli che cosa può vedere (la scena, i personaggi presenti, i dati del progetto, le sintesi), scrivi una richiesta e, se vuoi lavorare su un punto preciso, selezionalo prima nel testo. «Mostra il testo che verrà inviato» fa vedere tutto ciò che parte. Le modifiche arrivano come <b>proposte</b>, con il prima e il dopo: «Sostituisci» le mette nel testo (Ctrl+Z annulla), «Salva come commento» le lascia in Lettura, «Scarta» non cambia nulla. La conversazione non viene salvata: si perde ricaricando o chiudendo la pagina.</li>
 <li><b>Genera personaggio</b> crea un personaggio con tutti i campi compilati; <b>Completa i campi vuoti</b> riempie solo quelli ancora vuoti; il tasto ↻ accanto a un campo lo rigenera (difetto, bisogno e arco insieme, perché restano coerenti). <b>Genera luogo</b> crea un luogo del tipo scelto. Sono spunti da modificare: il testo generato sostituisce quello del campo.</li>
 <li><b>Luoghi</b> e <b>Oggetti</b>: schede descrittive. Un luogo può stare dentro un altro (paese, città, casa, studio, cassetto). I tipi (anche via, piazza, viale, strada) sono divisi in luoghi geografici ed edifici, interni, veicoli; il tipo può anche essere scritto a mano. Se un luogo è in una collocazione insolita (una stanza dentro una città) l'app chiede conferma e la segna con ⚠, ma non la impedisce.</li>
 <li><b>Relazioni</b>: frasi del tipo «chi o che cosa · relazione · con chi o che cosa», con scena e nota facoltative. I menu propongono solo relazioni possibili; puoi anche scriverne una tua. Scrivile in ordine di tempo: per le posizioni vale l’ultima. Chi ha «porta con sé» un oggetto se lo porta dietro anche negli spostamenti successivi, finché non indichi per l’oggetto un altro luogo o un altro portatore. «Possiede» indica la proprietà, non la posizione.</li>
@@ -182,27 +182,33 @@
 <aside id="coll" aria-labelledby="titoloColl" hidden>
 <div class="testa"><h2 id="titoloColl">Collaboratore</h2><button id="collOpzioni" type="button" hidden>Impostazioni</button><button id="collChiudi" type="button">Chiudi</button></div>
 <div id="collImpo" class="corpo">
+<label>Servizio<select id="collServizio"></select></label>
 <div id="collSenzaChiave">
-<p>Qui puoi lavorare con <b>Claude</b>, l’AI di Anthropic, sul testo della scena. Claude vede solo ciò che scegli di inviare e propone modifiche: il testo cambia solo se le accetti.</p>
-<p>Serve una <b>chiave API</b>, che si crea nella <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude Console</a>. L’uso è a pagamento e si paga ad Anthropic; è separato dall’abbonamento a claude.ai.</p>
-<label>Chiave API<input id="collChiave" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-describedby="collEsito"></label>
+<p>Qui puoi lavorare con <b data-nome-ai></b> sul testo della scena. Vede solo ciò che scegli di inviare e propone modifiche: il testo cambia solo se le accetti.</p>
+<p>Serve una <b>chiave API</b>, che si crea qui: <a id="collConsole" target="_blank" rel="noopener noreferrer"></a>. <span id="collPaga"></span></p>
+<label>Chiave API<input id="collChiave" type="password" autocomplete="off" spellcheck="false" aria-describedby="collEsito"></label>
 <label class="opzione"><input type="checkbox" id="collRicorda"> Ricorda su questo dispositivo</label>
 <div class="row"><button id="collAttiva" type="button" class="pri">Attiva</button></div>
 <p id="collEsito" class="avviso" role="status"></p>
 <details><summary>Sicurezza della chiave e dei testi</summary>
-<ul><li>Crea una chiave solo per Arcana, limitata a un workspace, con una scadenza e un limite di spesa.</li>
+<ul><li id="collConsiglio"></li>
 <li>Se non scegli «Ricorda», la chiave resta fino alla chiusura della scheda. Se la ricordi, resta nel browser e può leggerla chi usa questo computer o un’altra pagina pubblicata allo stesso indirizzo.</li>
 <li>La chiave non entra mai nei progetti, nei file salvati e nelle copie.</li>
-<li>I testi inviati arrivano ad Anthropic, che con Claude Opus 5.6 li conserva per 30 giorni. Finché non attivi il Collaboratore, l’app non invia nulla.</li></ul></details>
+<li><span id="collDati"></span> Finché non attivi il Collaboratore, l’app non invia nulla.</li></ul></details>
 </div>
 <div id="collConChiave" hidden>
 <label>Modello<select id="collModello"></select></label>
+<div id="collLibero" hidden><label>Modello<input id="collModelloLibero" list="collModelli" autocomplete="off" spellcheck="false" aria-describedby="collModelloEsito"></label><datalist id="collModelli"></datalist>
+<p class="mut">Scegline uno dall’elenco o copia il nome, del tipo azienda/modello, da <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">openrouter.ai/models</a>. Le proposte funzionano solo con i modelli che supportano gli strumenti («tools»).</p></div>
+<p id="collModelloEsito" class="avviso" role="status"></p>
+<p id="collSeparate" class="mut"></p>
 <label class="opzione"><input type="checkbox" id="collRicordaSi"> Ricorda la chiave su questo dispositivo</label>
 <div class="row"><button id="collDimentica" type="button">Dimentica la chiave</button></div>
 </div>
 </div>
 <div id="collChat" hidden>
-<details class="contesto" open><summary>Che cosa vede Claude</summary>
+<details class="contesto" open><summary>Che cosa vede <span data-nome-ai></span></summary>
+<p class="mut">Modello: <span id="collChi"></span></p>
 <p id="collPasso" class="mut"></p>
 <label class="opzione"><input type="checkbox" data-vede="scena"> <span>Scena aperta: <span id="collScena"></span></span></label>
 <label class="opzione"><input type="checkbox" data-vede="personaggi"> <span>Schede dei personaggi in scena: <span id="collPersonaggi"></span></span></label>
@@ -212,8 +218,8 @@
 </details>
 <div id="collVoci" role="log" aria-label="Conversazione" tabindex="0"></div>
 <p id="collErrore" class="avviso" role="alert" hidden></p>
-<div class="scrivi"><textarea id="collTesto" rows="3" aria-label="Messaggio per Claude" placeholder="Per esempio: Marta qui è coerente con il suo difetto?"></textarea>
-<div class="row"><button id="collInviaBtn" type="button" class="pri" data-tip="Invia la richiesta (Ctrl+Invio)">Invia</button><button id="collFerma" type="button" data-tip="Ferma la risposta; il testo già arrivato resta" hidden>Interrompi</button><button id="collNuova" type="button" data-tip="Cancella la conversazione e ne comincia un’altra: Claude dimentica ciò che hai già inviato" hidden>Nuova conversazione</button></div>
+<div class="scrivi"><textarea id="collTesto" rows="3" placeholder="Per esempio: Marta qui è coerente con il suo difetto?"></textarea>
+<div class="row"><button id="collInviaBtn" type="button" class="pri" data-tip="Invia la richiesta (Ctrl+Invio)">Invia</button><button id="collFerma" type="button" data-tip="Ferma la risposta; il testo già arrivato resta" hidden>Interrompi</button><button id="collNuova" type="button" data-tip="Cancella la conversazione e ne comincia un’altra: l’AI dimentica ciò che hai già inviato" hidden>Nuova conversazione</button></div>
 <p id="collCosto" class="mut"></p></div>
 </div>
 </aside>

@@ -319,7 +319,7 @@ textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dot
 #coll .scrivi{padding:8px 12px 12px;border-top:1px solid var(--line)}#coll .scrivi .row{margin-top:6px}#collCosto{margin:6px 0 0}#collCosto:empty{display:none}
 .voce-tu{margin:0 0 12px 24px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .voce-tu p{margin:0;white-space:pre-wrap}.voce-tu q{display:block;color:var(--mut);font-style:italic;font-size:13px;margin-bottom:4px}
-.voce-claude{margin-bottom:16px}.voce-claude .detto p{margin:0 0 8px}.voce-claude .detto h4{margin:8px 0}
+.voce-ai{margin-bottom:16px}.voce-ai .detto p{margin:0 0 8px}.voce-ai .detto h4{margin:8px 0}
 .proposta{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;background:var(--foglio)}
 .proposta p{margin:4px 0}
 .proposta del,.proposta ins{display:block;white-space:pre-wrap;max-height:220px;overflow:auto;padding:4px 8px;margin:6px 0;border-left:3px solid var(--line)}

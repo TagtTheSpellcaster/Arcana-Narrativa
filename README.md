@@ -12,7 +12,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
 - Schede avanzate, attivabili per progetto e singolarmente:
 - **Copia per l'AI** (scheda Scene): copia negli appunti un'istruzione e il testo selezionato (o la scena intera) da incollare in un'app AI; nessuna connessione, nessuna chiave API.
-- **Collaboratore** (facoltativo): pannello laterale per lavorare con Claude sul testo della scena, con una propria chiave API. Si sceglie che cosa inviare; le modifiche arrivano come proposte da accettare, scartare o salvare come commento. Vedi [Collaboratore](#collaboratore).
+- **Collaboratore** (facoltativo): pannello laterale per lavorare con Claude, ChatGPT, Gemini o i modelli di OpenRouter sul testo della scena, con una propria chiave API. Si sceglie che cosa inviare; le modifiche arrivano come proposte da accettare, scartare o salvare come commento. Vedi [Collaboratore](#collaboratore).
 - **Proposte di nomi** per personaggi e luoghi (reali, verosimili, fantasy, fantascienza; 22 lingue), dal motore in `src/nomi-motore.js`, derivato da Officina dei Nomi; caricato solo alla prima richiesta. Genera anche personaggi completi (nome, descrizione, ruolo, desiderio, bisogno, difetto, arco, voce, relazioni, note, sfera e archetipo) e luoghi, e completa o rigenera i singoli campi.
 - **Luoghi** annidabili (dal continente allo scomparto, con via, piazza, viale e strada), divisi in geografici ed edifici/interni/veicoli; le collocazioni insolite chiedono conferma, senza blocchi. **Oggetti**.
 - **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
@@ -59,13 +59,21 @@ Il collegamento è in un database IndexedDB separato (`arcana-narrativa-mondi`),
     python3 build.py --lettore ../Arcana-Narrativa/src/orbis-lettore.js
 
 ## Collaboratore
-È spento finché non si inserisce una chiave API di Anthropic, creata nella [Claude Console](https://platform.claude.com/settings/keys). L'uso si paga ad Anthropic. Le richieste vanno direttamente dal browser a `api.anthropic.com`; una regola nella pagina (Content-Security-Policy) blocca i collegamenti via script verso altri indirizzi.
+È spento finché non si inserisce una chiave API del servizio scelto. L'uso si paga al servizio. Le richieste vanno direttamente dal browser al servizio; una regola nella pagina (Content-Security-Policy) blocca i collegamenti via script verso altri indirizzi.
 
-- **Chiave**: resta fino alla chiusura della scheda o, a scelta, nel browser. Non entra nei progetti, nelle esportazioni e nelle copie. Anthropic sconsiglia in generale le chiavi usate in una pagina web: conviene crearne una apposita, limitata a un workspace, con scadenza e limite di spesa. Una chiave ricordata è leggibile dalle altre pagine pubblicate sullo stesso dominio.
-- **Testi**: parte solo ciò che è spuntato nel pannello; «Mostra il testo che verrà inviato» lo fa vedere per intero. Claude Opus 5.6 richiede che Anthropic conservi i dati per 30 giorni. Le organizzazioni senza conservazione dei dati (ZDR) possono non poterlo usare, e alcune non ammettono richieste dal browser.
-- **Modelli**: Claude Opus 5.6 o Claude Sonnet 5.6. Se un controllo di sicurezza ferma una richiesta, Anthropic può farla completare da un altro modello Claude (`fallbacks`). Il costo mostrato è una stima: i prezzi sono in `src/collaboratore.js`.
-- **Conversazioni**: una per progetto, solo in memoria; si perdono ricaricando la pagina.
+| Servizio | Dove si crea la chiave | Protocollo | Da sapere |
+|---|---|---|---|
+| Claude | [Claude Console](https://platform.claude.com/settings/keys) | Messages | Opus 5.6 richiede che Anthropic conservi i dati per 30 giorni; le organizzazioni senza conservazione (ZDR) possono non poterlo usare, e alcune non ammettono richieste dal browser. Se un controllo di sicurezza ferma una richiesta può completarla un altro modello Claude (`fallbacks`) |
+| ChatGPT | [OpenAI](https://platform.openai.com/api-keys) | Responses | Chiave separata dall'abbonamento a ChatGPT |
+| Gemini | [Google AI Studio](https://aistudio.google.com/api-keys) | Interactions | Con il piano gratuito i testi possono servire a migliorare i prodotti Google; per le app offerte in Europa i [termini](https://ai.google.dev/gemini-api/terms) chiedono il piano a pagamento |
+| OpenRouter | [OpenRouter](https://openrouter.ai/settings/keys) | Responses | Modelli di molte aziende, con il nome da scrivere. I testi passano da un intermediario; si chiedono solo fornitori che non li raccolgono (`data_collection: deny`) |
+
+- **Chiavi**: una per servizio; restano fino alla chiusura della scheda o, a scelta, nel browser. Non entrano nei progetti, nelle esportazioni e nelle copie. Usare una chiave in una pagina web comporta un rischio: conviene crearne una apposita, con limite di spesa e, dove si può, scadenza. Una chiave ricordata è leggibile dalle altre pagine pubblicate sullo stesso dominio.
+- **Testi**: parte solo ciò che è spuntato nel pannello; «Mostra il testo che verrà inviato» lo fa vedere per intero. A ChatGPT e Gemini si chiede di non conservare la conversazione (`store: false`); i registri contro gli abusi seguono le regole di ciascun servizio.
+- **Conversazioni**: separate per progetto e servizio (per ChatGPT, Gemini e OpenRouter anche per modello), solo in memoria; si perdono ricaricando la pagina. Un servizio non riceve ciò che è stato inviato a un altro.
+- **Costi**: la cifra mostrata è una stima, tranne con OpenRouter, che comunica il costo. Modelli e prezzi sono in `src/servizi-ai.js` e vanno aggiornati a mano.
 - **Limiti**: le proposte riguardano solo il testo delle scene, non schede né trama.
+- **Aggiungere un servizio**: una voce in `COLL_SERVIZI` e il suo indirizzo nella Content-Security-Policy di `src/index.html`.
 
 ## Requisiti
 Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrome e Chromium attuali).
@@ -74,7 +82,7 @@ Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrom
 
 | Percorso | Contenuto |
 |---|---|
-| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `discorsi.js` (contenuti della scheda Discorsi), `spunti.js` (spunti e passi del fiocco di neve), `collaboratore.js` (pannello AI), `sw.js`, manifest, icone |
+| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `discorsi.js` (contenuti della scheda Discorsi), `spunti.js` (spunti e passi del fiocco di neve), `collaboratore.js` (pannello AI), `servizi-ai.js` (formati, modelli e prezzi dei servizi AI), `sw.js`, manifest, icone |
 | `dati/sinonimi/` | dizionario di LibreOffice, non modificato, con il suo README |
 | `dati/contrari/` | estratto del Wikizionario; la pulizia è in `build.py` |
 | `dati/caratteri/` | file `woff2` dei pacchetti Fontsource 5.3.1, con le licenze, e `caratteri.css` |
