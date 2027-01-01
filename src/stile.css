@@ -205,7 +205,8 @@ progress{width:100%;height:8px;accent-color:var(--acc);vertical-align:middle}
 @media print{
   @page{size:A4;margin:2cm}
   html,body{background:#fff!important;color:#000!important}
-  header,#nav,footer,.indice,.margine,.barra-nav,.scelta-font,.pezzo>.barra,.stacco:has(.agg),#tip,#annulla,dialog{display:none!important}
+  header,#nav,footer,.indice,.margine,.barra-nav,.scelta-font,.pezzo>.barra,.stacco:has(.agg),#tip,#annulla,#coll,dialog{display:none!important}
+  body.con-coll{padding-right:0!important}
   main{padding:0!important;max-width:none!important}
   .banco{display:block!important}
   .libro{max-width:none!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
@@ -302,3 +303,33 @@ textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dot
 .orbis-rel li{padding:6px 0;border-top:1px solid var(--line)}
 .orbis-vai{background:none;border:0;border-radius:2px;padding:0;color:var(--acc);text-align:left;text-decoration:underline}
 @media (max-width:720px){.orbis-lista{max-height:40vh}}
+
+/* Collaboratore: colonna a destra; se lo spazio non basta, sta sopra la pagina */
+#coll{position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(400px,100vw);display:flex;flex-direction:column;background:var(--pan);border-left:1px solid var(--line);overflow-wrap:anywhere}
+#coll[hidden],#coll [hidden],body.concentrato #coll{display:none}
+#coll .testa{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+#coll h2{margin:0 auto 0 0}
+#coll .corpo{padding:12px;overflow:auto}#coll .corpo ul{padding-left:20px;margin:8px 0}#coll .corpo a{color:var(--acc)}
+#collChat{flex:1;min-height:0;display:flex;flex-direction:column}
+#coll .contesto{padding:8px 12px;border-bottom:1px solid var(--line)}
+#coll .contesto label.opzione{margin:4px 0;align-items:flex-start}#coll .contesto label.opzione input{margin-top:3px}
+#coll .contesto p{margin:4px 0}#collVedi{padding:3px 8px;font-size:13px;margin-top:4px}
+#collVoci{flex:1;min-height:120px;overflow:auto;padding:12px}
+#collErrore{margin:0;padding:8px 12px}
+#coll .scrivi{padding:8px 12px 12px;border-top:1px solid var(--line)}#coll .scrivi .row{margin-top:6px}#collCosto{margin:6px 0 0}#collCosto:empty{display:none}
+.voce-tu{margin:0 0 12px 24px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.voce-tu p{margin:0;white-space:pre-wrap}.voce-tu q{display:block;color:var(--mut);font-style:italic;font-size:13px;margin-bottom:4px}
+.voce-claude{margin-bottom:16px}.voce-claude .detto p{margin:0 0 8px}.voce-claude .detto h4{margin:8px 0}
+.proposta{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;background:var(--foglio)}
+.proposta p{margin:4px 0}
+.proposta del,.proposta ins{display:block;white-space:pre-wrap;max-height:220px;overflow:auto;padding:4px 8px;margin:6px 0;border-left:3px solid var(--line)}
+.proposta del{color:var(--mut)}.proposta ins{text-decoration:none;border-left-color:var(--acc)}
+.proposta .row{margin-top:8px}.proposta button{padding:3px 8px}
+.proposta.scartata{opacity:.7}
+#collInvio{width:min(720px,94vw);max-width:none;max-height:88vh;padding:0}
+#collInvio .testa{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
+#collInvio h2{margin:0}#collInvio .corpo{padding:12px 20px 16px}#collInvio pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+@media (min-width:1040px){
+  body.con-coll:not(.concentrato){padding-right:400px}
+  .con-coll main:has(.scheda-scena) .cols{grid-template-columns:180px minmax(0,1fr)}
+}

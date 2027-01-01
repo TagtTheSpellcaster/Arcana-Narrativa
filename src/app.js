@@ -326,7 +326,7 @@ function apri(pr) {
   selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selD = P.discorsi[0]?.id ?? null; selF = P.fili[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
   try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
   copie = []; fr = null; fileStato = '';
-  disegna(); stato(); mostraCopie(); mostraFile(); mostraOrbis();
+  disegna(); stato(); mostraCopie(); mostraFile(); mostraOrbis(); collMostra();
 }
 
 /* ---------- Componenti ---------- */
@@ -1577,6 +1577,7 @@ function disegna() {
   if (vista === 'Lettura') { decora(); aggiornaIndice(); }
   if (vista === 'Discorsi') aggiornaDiscorso();
   if (vista === 'Trama') aggiornaFiocco();
+  collContesto();
 }
 
 /* ---------- Azioni ---------- */

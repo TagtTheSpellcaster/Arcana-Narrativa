@@ -1416,6 +1416,239 @@ def prova_fili_dati_e_schermo_stretto(g):
         assert g.evaluate("() => { const d = document.querySelector('.fili'); return d.scrollWidth - d.clientWidth; }") <= 0, larghezza
 
 
+API = 'https://api.anthropic.com/v1/'
+
+
+class Claude:
+    """API simulata: risponde con i turni in coda e conserva le richieste ricevute."""
+    def __init__(self, g, *turni):
+        self.turni, self.richieste, self.testate = list(turni), [], []
+        g.route(API + '**', self.rispondi)
+
+    def rispondi(self, via):
+        cors = {'access-control-allow-origin': '*'}
+        self.testate.append(via.request.headers)
+        if '/models/' in via.request.url:
+            ok = via.request.headers['x-api-key'] == 'sk-prova'
+            return via.fulfill(status=200 if ok else 401, headers=cors, json={'id': 'm'} if ok else {'type': 'error', 'error': {'message': 'invalid <b>x-api-key</b>'}})
+        self.richieste.append(via.request.post_data_json)
+        t = self.turni.pop(0)
+        if isinstance(t, int):
+            return via.fulfill(status=t, headers=cors, json={'type': 'error', 'error': {'message': 'prova'}})
+        via.fulfill(status=200, headers={**cors, 'content-type': 'text/event-stream; charset=utf-8'}, body=t)
+
+
+def flusso(*blocchi, fine=None, chiudi=True):
+    """Blocchi: stringa = testo, dizionario = proposta (o blocco già pronto, se ha «type»)."""
+    ev = [{'type': 'message_start', 'message': {'model': 'claude-opus-5-6', 'usage': {'input_tokens': 1000, 'output_tokens': 1}}}]
+    for i, b in enumerate(blocchi):
+        if isinstance(b, str):
+            inizio, delta = {'type': 'text', 'text': ''}, [{'type': 'text_delta', 'text': b[:3]}, {'type': 'text_delta', 'text': b[3:]}]
+        elif b.get('type') == 'thinking':
+            inizio, delta = {'type': 'thinking', 'thinking': '', 'signature': ''}, [{'type': 'thinking_delta', 'thinking': ''}, {'type': 'signature_delta', 'signature': 'firma'}]
+        elif 'type' in b:
+            inizio, delta = b, []
+        else:
+            j = json.dumps(b, ensure_ascii=False)
+            inizio, delta = {'type': 'tool_use', 'id': f'uso{i}', 'name': 'proponi_modifica', 'input': {}}, [{'type': 'input_json_delta', 'partial_json': x} for x in (j[:9], j[9:])]
+        ev += [{'type': 'content_block_start', 'index': i, 'content_block': inizio}, *({'type': 'content_block_delta', 'index': i, 'delta': d} for d in delta), {'type': 'content_block_stop', 'index': i}]
+    fine = fine or ('tool_use' if any(isinstance(b, dict) and 'type' not in b for b in blocchi) else 'end_turn')
+    if chiudi:
+        ev += [{'type': 'message_delta', 'delta': {'stop_reason': fine}, 'usage': {'output_tokens': 500}}, {'type': 'message_stop'}]
+    return ''.join(f"event: {e['type']}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n" for e in ev)
+
+
+TESTO_COLL = 'Il traghetto era in ritardo.\nMarta era molto "arrabbiata" con Elio.\nElio taceva.\nPoi Elio taceva.'
+
+
+def progetto_coll(**altro):
+    return {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'coll', 'titolo': 'Il molo', 'tipo': 'racconto', 'genere': 'Noir',
+            'personaggi': [{'id': 'p1', 'nome': 'Marta', 'difetto': 'Orgogliosa'}, {'id': 'p2', 'nome': 'Assente', 'difetto': 'SEGRETO'}],
+            'scene': [{'id': 's1', 'titolo': 'Partenza', 'testo': TESTO_COLL, 'presenti': ['p1'], 'pov': 'terza:p1'},
+                      {'id': 's2', 'titolo': 'Arrivo', 'sintesi': 'Marta torna.', 'testo': 'ALTRA SCENA'}], **altro}
+
+
+def attiva_coll(g, *turni, **altro):
+    c = Claude(g, *turni)
+    importa(g, progetto_coll(**altro)); scheda(g, 'Scene')
+    g.click('#apriColl'); g.fill('#collChiave', 'sk-prova'); g.click('#collAttiva')
+    g.wait_for_selector('#collChat:not([hidden])')
+    return c
+
+
+def chiedi_coll(g, testo):
+    g.fill('#collTesto', testo); g.click('#collInviaBtn')
+    g.wait_for_selector('#collInviaBtn:not([hidden])')
+
+
+def inviato(richiesta):
+    """Testo dell'ultimo messaggio spedito."""
+    return '\n'.join(b.get('text') or b.get('content') for b in richiesta['messages'][-1]['content'])
+
+
+def seleziona(g, passo):
+    g.evaluate("""p => { const t = document.querySelector('textarea[data-k=testo]'), i = t.value.indexOf(p); t.focus(); t.setSelectionRange(i, i + p.length); }""", passo)
+
+
+def prova_coll_chiave(g):
+    c = Claude(g)
+    assert g.is_hidden('#coll')
+    g.click('#apriColl'); g.click('#collAttiva'); assert 'Incolla' in g.inner_text('#collEsito') and not c.testate
+    g.fill('#collChiave', 'sbagliata'); g.click('#collAttiva')
+    g.wait_for_function("document.querySelector('#collEsito').textContent.includes('non è valida')")
+    assert g.locator('#collEsito b').count() == 0 and g.is_hidden('#collChat')
+    g.fill('#collChiave', 'sk-prova'); g.click('#collAttiva'); g.wait_for_selector('#collChat:not([hidden])')
+    dove = "[sessionStorage, localStorage].map(x => x.getItem('arcana-collaboratore-chiave'))"
+    assert g.evaluate(dove) == ['sk-prova', None] and g.input_value('#collChiave') == ''
+    g.click('#collOpzioni'); g.check('#collRicordaSi'); assert g.evaluate(dove) == [None, 'sk-prova']
+    # non entra né nel progetto né nelle copie
+    salvato(g)
+    with g.expect_download() as d:
+        g.click('[data-a=esporta]')
+    assert 'sk-prova' not in Path(d.value.path()).read_text(encoding='utf-8')
+    assert 'sk-prova' not in g.evaluate("(async () => JSON.stringify([await tutti(), await leggiCopie(P.id)]))()")
+    g.reload(); g.click('#apriColl'); assert g.is_visible('#collChat')
+    g.click('#collOpzioni'); g.click('#collDimentica')
+    assert g.evaluate(dove) == [None, None] and g.is_visible('#collSenzaChiave') and not c.richieste
+
+
+def prova_coll_altri_indirizzi_bloccati(g):
+    assert g.evaluate("fetch('https://example.org/').then(() => 'passa', () => 'bloccata')") == 'bloccata'
+
+
+def prova_coll_contesto(g):
+    c = attiva_coll(g, flusso({'type': 'thinking'}, 'Sì, è **coerente**.'), flusso('Ancora.'), flusso('Infine.'))
+    g.click('#collVedi'); anteprima = g.inner_text('#collInvio pre'); g.click('#collInvioChiudi')
+    chiedi_coll(g, 'Marta è coerente?')
+    r, t = c.richieste[0], inviato(c.richieste[0])
+    for atteso in ('Genere: Noir', 'Orgogliosa', 'terza persona, Marta', TESTO_COLL, 'Marta è coerente?'):
+        assert atteso in t, atteso
+    assert 'SEGRETO' not in t and 'ALTRA SCENA' not in t and 'Marta torna' not in t and '<passaggio_selezionato>' not in t
+    assert TESTO_COLL in anteprima and r['system'] in anteprima and 'proponi_modifica' in anteprima
+    assert r['model'] == 'claude-opus-5-6' and r['stream'] and 'thinking' not in r and 'temperature' not in r
+    assert c.testate[-1]['anthropic-dangerous-direct-browser-access'] == 'true' and c.testate[-1]['x-api-key'] == 'sk-prova'
+    assert g.inner_text('.voce-claude strong') == 'coerente' and '$' in g.inner_text('#collCosto')
+    # il contesto già inviato non si ripete; la conversazione precedente resta identica, ragionamenti compresi
+    seleziona(g, 'Elio taceva.'); assert '2 parole' in g.inner_text('#collPasso')
+    g.check('[data-vede=sintesi]'); chiedi_coll(g, 'E qui?')
+    r2, t2 = c.richieste[1], inviato(c.richieste[1])
+    assert r2['messages'][0] == r['messages'][0] and (r2['system'], r2['tools']) == (r['system'], r['tools'])
+    assert r2['messages'][1]['content'] == [{'type': 'thinking', 'thinking': '', 'signature': 'firma'}, {'type': 'text', 'text': 'Sì, è **coerente**.'}]
+    assert '<passaggio_selezionato>\nElio taceva.\n' in t2 and '2. Arrivo: Marta torna.' in t2 and 'Noir' not in t2 and '<scena>' not in t2
+    # una scena modificata si rimanda
+    g.fill('textarea[data-k=testo]', 'Nuovo testo.'); chiedi_coll(g, 'Ora?')
+    assert 'Nuovo testo.' in inviato(c.richieste[2]) and c.richieste[2]['messages'][:4][:3] == r2['messages']
+
+
+def prova_coll_sostituisci(g):
+    nuovo = 'Marta posò la valigia.\n«Vai tu» disse.'; vecchio = 'Marta era molto "arrabbiata" con Elio.'
+    c = attiva_coll(g, flusso('Ecco.', {'originale': vecchio, 'nuovo': nuovo, 'motivo': 'Mostra.'}), flusso('Bene.'), flusso('Ok.'))
+    chiedi_coll(g, 'Mostra la rabbia')
+    assert g.evaluate('P.scene[0].testo') == TESTO_COLL      # da sola non cambia nulla
+    assert g.inner_text('.proposta del') == vecchio and g.inner_text('.proposta ins') == nuovo
+    scheda(g, 'Trama'); g.click('[data-coll=sostituisci]')   # da un'altra scheda riapre la scena
+    atteso = TESTO_COLL.replace(vecchio, nuovo)
+    assert g.input_value('textarea[data-k=testo]') == atteso == g.evaluate('P.scene[0].testo')
+    assert 'Sostituito' in g.inner_text('.proposta')
+    g.focus('textarea[data-k=testo]'); g.keyboard.press('Control+z')
+    assert g.evaluate('P.scene[0].testo') == TESTO_COLL and g.is_visible('[data-coll=sostituisci]')
+    g.click('[data-coll=sostituisci]'); assert g.evaluate('P.scene[0].testo') == atteso
+    chiedi_coll(g, 'Grazie')
+    primo = c.richieste[1]['messages'][-1]['content'][0]
+    assert primo['type'] == 'tool_result' and primo['tool_use_id'] == 'uso1' and 'accettato' in primo['content']
+    assert c.richieste[1]['messages'][1]['content'][1] == {'type': 'tool_use', 'id': 'uso1', 'name': 'proponi_modifica', 'input': {'originale': vecchio, 'nuovo': nuovo, 'motivo': 'Mostra.'}}
+    chiedi_coll(g, 'Ancora'); assert not any(b['type'] == 'tool_result' for b in c.richieste[2]['messages'][-1]['content'])
+    salvato(g); g.reload(); assert g.evaluate('P.scene[0].testo') == atteso
+
+
+def prova_coll_testo_cambiato_e_ripetuto(g):
+    p = lambda o, n='Zac.': {'originale': o, 'nuovo': n, 'motivo': ''}
+    c = attiva_coll(g, flusso(p('Il traghetto era in ritardo.'), p('Elio taceva.'), p('Non esiste.'), p('')), flusso(p('Elio taceva.')))
+    chiedi_coll(g, 'x')
+    assert g.locator('[data-coll=sostituisci]').count() == 1 and g.locator('.proposta .avviso').count() == 3
+    testo = TESTO_COLL.replace('era in ritardo', 'arrivò'); g.fill('textarea[data-k=testo]', testo)
+    g.click('[data-coll=sostituisci]')
+    assert g.evaluate('P.scene[0].testo') == testo and 'è cambiato' in g.inner_text('.proposta >> nth=0')
+    # con la selezione si sa quale delle due occorrenze cambiare
+    g.evaluate("(() => { const t = document.querySelector('textarea[data-k=testo]'); t.focus(); t.setSelectionRange(t.value.lastIndexOf('Poi'), t.value.length); })()")
+    chiedi_coll(g, 'y')
+    esiti = c.richieste[1]['messages'][-1]['content'][:4]
+    assert [e.get('is_error', False) for e in esiti] == [False, True, True, True]
+    g.fill('textarea[data-k=testo]', 'Prima riga.\n' + testo)   # lo spostamento non conta
+    g.click('.voce-claude:last-child [data-coll=sostituisci]')
+    assert g.evaluate('P.scene[0].testo') == 'Prima riga.\n' + testo[:-len('Elio taceva.')] + 'Zac.'
+
+
+def prova_coll_commento_e_scarto(g):
+    o = 'Marta era molto "arrabbiata" con Elio.'
+    attiva_coll(g, flusso({'originale': o, 'nuovo': 'Marta <i>tacque</i>.', 'motivo': 'Sobrio.'}, {'originale': 'Elio', 'nuovo': 'Lui', 'motivo': ''}))
+    chiedi_coll(g, 'x'); assert g.locator('.proposta i').count() == 0
+    g.click('[data-coll=commento]'); g.click('.proposta >> nth=1 >> [data-coll=scarta]')
+    assert g.evaluate('P.scene[0].testo') == TESTO_COLL and 'Scartata' in g.inner_text('.proposta >> nth=1')
+    scheda(g, 'Lettura')
+    assert g.inner_text('.commentato') == 'Marta era molto “arrabbiata” con Elio.' and 'Sobrio.' in g.inner_text('.nota')
+    assert g.locator('.nota .avviso').count() == 0
+
+
+def prova_coll_scena_vuota(g):
+    attiva_coll(g, flusso({'originale': '', 'nuovo': 'Era notte.', 'motivo': ''}), scene=[{'id': 's1', 'titolo': 'V', 'testo': ''}])
+    chiedi_coll(g, 'Comincia'); g.click('[data-coll=sostituisci]'); assert g.evaluate('P.scene[0].testo') == 'Era notte.'
+
+
+def prova_coll_errori(g):
+    c = attiva_coll(g, 429, flusso('A metà', chiudi=False), flusso('Parte', {'originale': 'Elio', 'nuovo': 'x', 'motivo': ''}, fine='max_tokens'), flusso('No', fine='refusal'), flusso('Fine.'))
+    chiedi_coll(g, 'domanda')
+    assert 'Troppe richieste' in g.inner_text('#collErrore') and g.input_value('#collTesto') == 'domanda' and g.locator('.voce-tu').count() == 0
+    chiedi_coll(g, 'domanda'); assert g.is_hidden('#collErrore') and 'interrotta' in g.inner_text('.voce-claude .avviso')
+    chiedi_coll(g, 'seconda'); assert 'troncata' in g.inner_text('.voce-claude:last-child') and g.locator('.proposta').count() == 0
+    chiedi_coll(g, 'terza'); assert 'sicurezza' in g.inner_text('#collErrore') and g.input_value('#collTesto') == 'terza'
+    chiedi_coll(g, 'quarta')
+    m = c.richieste[-1]['messages']
+    assert [x['role'] for x in m] == ['user', 'assistant'] * 2 + ['user'] and m[1]['content'] == [{'type': 'text', 'text': 'A metà'}] and m[3]['content'] == [{'type': 'text', 'text': 'Parte'}]
+
+
+def prova_coll_ripiego(g):
+    salto = {'type': 'fallback', 'from': {'model': 'claude-opus-5-6'}, 'to': {'model': 'claude-opus-5-5'}}
+    c = attiva_coll(g, flusso({'type': 'thinking'}, 'Inizio', salto, {'type': 'thinking'}, ' e fine.'), flusso('Ok.'))
+    chiedi_coll(g, 'x'); assert 'Inizio e fine.' in g.inner_text('.voce-claude')
+    chiedi_coll(g, 'y'); assert [b['type'] for b in c.richieste[1]['messages'][1]['content']] == ['text', 'fallback', 'thinking', 'text']
+
+
+def prova_coll_interrompi(g):
+    attiva_coll(g)
+    # una risposta che resta aperta: il primo pezzo arriva, il resto no
+    g.evaluate("""pezzi => { let n = 0; window.fetch = async (u, o) => new Response(new ReadableStream({start(c) {
+      if (n++) c.enqueue(new TextEncoder().encode(pezzi)); o.signal.addEventListener('abort', () => c.error(new DOMException('x', 'AbortError'))); }})); }""", flusso('Prima parte', chiudi=False))
+    g.fill('#collTesto', 'uno'); g.press('#collTesto', 'Control+Enter'); g.click('#collFerma'); g.wait_for_selector('#collInviaBtn:not([hidden])')
+    assert g.input_value('#collTesto') == 'uno' and 'interrotta' in g.inner_text('#collErrore')
+    g.click('#collInviaBtn'); g.wait_for_function("document.querySelector('.voce-claude .detto')?.textContent === 'Prima parte'")
+    g.click('#collFerma'); g.wait_for_selector('#collInviaBtn:not([hidden])')
+    assert 'Prima parte' in g.inner_text('.voce-claude') and g.evaluate('collConv().messaggi.length') == 2
+    g.click('#collNuova'); g.click('dialog[open] button[value=si]')
+    assert g.locator('.voce-tu').count() == 0 and g.evaluate('collConv().messaggi.length') == 0
+
+
+def prova_coll_progetti_separati(g):
+    c = attiva_coll(g, flusso('Uno.'), flusso('Due.')); chiedi_coll(g, 'del primo')
+    importa(g, progetto_coll(id='coll2', titolo='Altro')); assert g.locator('.voce-tu').count() == 0
+    chiedi_coll(g, 'del secondo'); assert len(c.richieste[1]['messages']) == 1
+    g.select_option('#progetti', 'coll'); g.wait_for_function("document.querySelector('.voce-tu')?.textContent.includes('del primo')")
+
+
+def prova_coll_aspetto(g):
+    attiva_coll(g, flusso('x', {'originale': 'Elio', 'nuovo': 'parolalunghissima' * 12, 'motivo': ''})); chiedi_coll(g, 'parolalunghissima' * 12)
+    for larghezza in (1280, 1040, 768, 390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800})
+        for nome in ('Scene', 'Lettura', 'Progetto'):
+            g.evaluate("v => { vista = v; disegna(); }", nome)
+            assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, (larghezza, nome)
+        assert g.evaluate("(() => { const d = document.querySelector('#collVoci'); return d.scrollWidth - d.clientWidth; })()") <= 0, larghezza
+        assert g.evaluate("document.querySelector('#collInviaBtn').getBoundingClientRect().bottom") <= 800
+    g.set_viewport_size({'width': 1280, 'height': 800}); scheda(g, 'Scene')
+    g.evaluate("document.body.classList.add('concentrato')"); assert g.is_hidden('#coll')
+    g.evaluate("document.body.classList.remove('concentrato')"); g.emulate_media(media='print'); assert g.is_hidden('#coll')
+
+
 def main():
     if not (DOCS / 'index.html').exists():
         sys.exit('Manca docs/index.html: eseguire prima python3 build.py')
@@ -1423,7 +1656,8 @@ def main():
     server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Muto, directory=str(DOCS)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     indirizzo = f'http://127.0.0.1:{server.server_address[1]}/index.html'
-    prove = [v for k, v in globals().items() if k.startswith('prova_')]
+    # con degli argomenti si eseguono solo le prove il cui nome ne contiene uno
+    prove = [v for k, v in globals().items() if k.startswith('prova_') and (len(sys.argv) < 2 or any(a in k for a in sys.argv[1:]))]
     fallite = 0
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -1436,7 +1670,8 @@ def main():
             g.set_default_timeout(8000)
             errori = []
             g.on('pageerror', lambda e: errori.append(str(e)))
-            g.on('request', lambda r: r.url.startswith('http') and '127.0.0.1' not in r.url and errori.append(r.url))
+            g.on('request', lambda r: r.url.startswith('http') and '127.0.0.1' not in r.url
+                 and not (prova.__name__.startswith('prova_coll_') and r.url.startswith(API)) and errori.append(r.url))
             if prova in (prova_file_automatico, prova_orbis_consultazione, prova_orbis_settimana_festivita, prova_orbis_file_cambiato):
                 g.add_init_script(SELETTORE_FINTO)
             try:

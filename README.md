@@ -1,6 +1,6 @@
 # Arcana Narrativa
 
-Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: nessuna dipendenza esterna, nessun server applicativo, nessun dato inviato in rete. Il numero di versione è nel file `VERSIONE`.
+Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: nessuna dipendenza esterna, nessun server applicativo. Nessun dato viene inviato in rete, a meno che non si attivi il Collaboratore (facoltativo). Il numero di versione è nel file `VERSIONE`.
 
 ## Funzioni
 - **Progetto**: forma (dal micro-racconto al romanzo epico, con lunghezza indicativa), genere, premessa, tema, lunghezza prevista. I **capitoli** esistono solo se la forma è un romanzo; racconti e novelette sono una sequenza di scene senza capitoli.
@@ -12,6 +12,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
 - Schede avanzate, attivabili per progetto e singolarmente:
 - **Copia per l'AI** (scheda Scene): copia negli appunti un'istruzione e il testo selezionato (o la scena intera) da incollare in un'app AI; nessuna connessione, nessuna chiave API.
+- **Collaboratore** (facoltativo): pannello laterale per lavorare con Claude sul testo della scena, con una propria chiave API. Si sceglie che cosa inviare; le modifiche arrivano come proposte da accettare, scartare o salvare come commento. Vedi [Collaboratore](#collaboratore).
 - **Proposte di nomi** per personaggi e luoghi (reali, verosimili, fantasy, fantascienza; 22 lingue), dal motore in `src/nomi-motore.js`, derivato da Officina dei Nomi; caricato solo alla prima richiesta. Genera anche personaggi completi (nome, descrizione, ruolo, desiderio, bisogno, difetto, arco, voce, relazioni, note, sfera e archetipo) e luoghi, e completa o rigenera i singoli campi.
 - **Luoghi** annidabili (dal continente allo scomparto, con via, piazza, viale e strada), divisi in geografici ed edifici/interni/veicoli; le collocazioni insolite chiedono conferma, senza blocchi. **Oggetti**.
 - **Relazioni** fra personaggi, luoghi e oggetti, predefinite (parentela, rapporti, possesso, posizione) o libere, con scena e nota; posizioni calcolate in qualsiasi punto dell'elenco.
@@ -57,6 +58,15 @@ Il collegamento è in un database IndexedDB separato (`arcana-narrativa-mondi`),
 
     python3 build.py --lettore ../Arcana-Narrativa/src/orbis-lettore.js
 
+## Collaboratore
+È spento finché non si inserisce una chiave API di Anthropic, creata nella [Claude Console](https://platform.claude.com/settings/keys). L'uso si paga ad Anthropic. Le richieste vanno direttamente dal browser a `api.anthropic.com`; una regola nella pagina (Content-Security-Policy) blocca i collegamenti via script verso altri indirizzi.
+
+- **Chiave**: resta fino alla chiusura della scheda o, a scelta, nel browser. Non entra nei progetti, nelle esportazioni e nelle copie. Anthropic sconsiglia in generale le chiavi usate in una pagina web: conviene crearne una apposita, limitata a un workspace, con scadenza e limite di spesa. Una chiave ricordata è leggibile dalle altre pagine pubblicate sullo stesso dominio.
+- **Testi**: parte solo ciò che è spuntato nel pannello; «Mostra il testo che verrà inviato» lo fa vedere per intero. Claude Opus 5.6 richiede che Anthropic conservi i dati per 30 giorni. Le organizzazioni senza conservazione dei dati (ZDR) possono non poterlo usare, e alcune non ammettono richieste dal browser.
+- **Modelli**: Claude Opus 5.6 o Claude Sonnet 5.6. Se un controllo di sicurezza ferma una richiesta, Anthropic può farla completare da un altro modello Claude (`fallbacks`). Il costo mostrato è una stima: i prezzi sono in `src/collaboratore.js`.
+- **Conversazioni**: una per progetto, solo in memoria; si perdono ricaricando la pagina.
+- **Limiti**: le proposte riguardano solo il testo delle scene, non schede né trama.
+
 ## Requisiti
 Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrome e Chromium attuali).
 
@@ -64,7 +74,7 @@ Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrom
 
 | Percorso | Contenuto |
 |---|---|
-| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `discorsi.js` (contenuti della scheda Discorsi), `spunti.js` (spunti e passi del fiocco di neve), `sw.js`, manifest, icone |
+| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `discorsi.js` (contenuti della scheda Discorsi), `spunti.js` (spunti e passi del fiocco di neve), `collaboratore.js` (pannello AI), `sw.js`, manifest, icone |
 | `dati/sinonimi/` | dizionario di LibreOffice, non modificato, con il suo README |
 | `dati/contrari/` | estratto del Wikizionario; la pulizia è in `build.py` |
 | `dati/caratteri/` | file `woff2` dei pacchetti Fontsource 5.3.1, con le licenze, e `caratteri.css` |
@@ -79,8 +89,9 @@ Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrom
 
     python3 build.py           # solo libreria standard di Python 3
     python3 test/prove.py      # richiede Playwright con Chromium
+    python3 test/prove.py coll # solo le prove con «coll» nel nome
 
-Per le prove, la prima volta:
+Le prove del Collaboratore usano risposte simulate: non servono chiavi e non si spende nulla. Per le prove, la prima volta:
 
     pip install playwright
     playwright install chromium
