@@ -1,6 +1,6 @@
 # Arcana Narrativa
 
-Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: nessuna dipendenza esterna, nessun server applicativo, nessun dato inviato in rete. Versione di sviluppo (precedente alla 1.0); il numero è nel file `VERSIONE`.
+Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: nessuna dipendenza esterna, nessun server applicativo, nessun dato inviato in rete. Il numero di versione è nel file `VERSIONE`.
 
 ## Funzioni
 - **Progetto**: forma (dal micro-racconto al romanzo epico, con lunghezza indicativa), genere, premessa, tema, lunghezza prevista. I **capitoli** esistono solo se la forma è un romanzo; racconti e novelette sono una sequenza di scene senza capitoli.
