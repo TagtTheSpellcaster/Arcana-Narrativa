@@ -182,7 +182,7 @@ def prova_indice_e_suggerimenti(g):
     g.click('details.ind-c >> nth=0 >> summary >> .ind-t'); g.wait_for_timeout(300)
     assert abs(g.evaluate("document.querySelectorAll('h3.capitolo')[0].getBoundingClientRect().top")) < 12
     # suggerimenti su schede, azioni e dentro una finestra modale
-    g.evaluate('scrollTo(0, 0)')
+    g.evaluate('scrollTo(0, 0)'); g.wait_for_timeout(300)   # lo scorrimento nasconde i suggerimenti: si aspetta che finisca
     for testo in ('Trama', 'Lettura'):
         bb = g.locator(f'#nav >> text={testo}').bounding_box(); g.mouse.move(5, 5); g.mouse.move(bb['x'] + 5, bb['y'] + 5)
         g.wait_for_selector('#tip', state='visible'); g.mouse.move(5, 300); g.wait_for_selector('#tip', state='hidden')
@@ -389,7 +389,7 @@ def prova_cronologia_dati_vecchi(g):
             'luoghi': [{'id': 'l1', 'nome': 'Sala'}], 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x'}]}
     importa(g, base)
     av = g.evaluate('() => P.avanzate')
-    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False, 'discorsi': False, 'dialogo': False}, av
+    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False, 'discorsi': False, 'fili': False, 'dialogo': False}, av
     assert g.evaluate('() => P.eventi.length + P.voci.length + (P.scene[0].quando === "" ? 0 : 1)') == 0
     base2 = {**base, 'id': 'nuovo', 'estese': False, 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x', 'quando': '1 maggio 1900'}], 'voci': [{'id': 'v1', 'nome': 'N'}]}
     importa(g, base2)
@@ -1324,6 +1324,96 @@ def prova_spunti_e_fiocco_schermo_stretto(g):
         assert g.evaluate("() => { const d = document.querySelector('#spunti'); return d.scrollWidth - d.clientWidth; }") <= 0
         g.click('#spUsa')
         assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, larghezza
+
+
+# ---------- Ganci e semine ----------
+def progetto_fili(**altro):
+    return {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'fili', 'titolo': 'F', 'tipo': 'racconto',
+            'scene': [{'id': f's{i}', 'titolo': f'Scena {c}', 'testo': 'x'} for i, c in enumerate('ABC', 1)],
+            'fili': [{'id': 'f1', 'tipo': 'semina', 'titolo': 'La pistola', 'apre': 's1', 'chiude': 's3', 'descrizione': 'Sul camino.'},
+                     {'id': 'f2', 'tipo': 'gancio', 'titolo': 'Chi ha bussato', 'apre': 's2'}], **altro}
+
+
+def apri_fili(g):
+    g.click('#nav button[data-id="Ganci e semine"]')
+
+
+def titoli_controlli(g):
+    return {t: d for t, d in g.evaluate('controlli()') if 'Ganci' in t}
+
+
+def prova_fili_scheda(g):
+    nuova_scena(g, 'Uno.'); nuova_scena(g, 'Due.')
+    assert 'Ganci e semine' not in schede(g) and g.locator('[data-a=filoInScena]').count() == 0
+    scheda(g, 'Progetto'); g.check('[data-av=fili]'); apri_fili(g)
+    g.click('[data-a=aggiungiF]')
+    g.fill('#main input[data-k=titolo]', 'La chiave')
+    assert 'La chiave' in g.inner_text('#filiLista') and 'Da collocare (1)' in g.inner_text('#filiLista')
+    g.select_option('select[data-k=apre]', index=1)
+    assert 'Aperti (1)' in g.inner_text('#filiLista') and 'scena 1 → ?' in g.inner_text('#filiLista')
+    g.select_option('select[data-k=tipo]', 'gancio')
+    assert 'Trova risposta' in g.inner_text('#main .card')
+    g.select_option('select[data-k=chiude]', index=2)
+    assert g.evaluate('document.activeElement.dataset.k') == 'chiude'
+    g.fill('#main textarea[data-k=descrizione]', 'Apre la soffitta.')
+    assert 'Chiusi (1)' in g.inner_text('#filiLista')
+    salvato(g); atteso = g.evaluate('P.fili')
+    with g.expect_download() as d:
+        g.click('[data-a=esporta]')
+    dati = json.loads(Path(d.value.path()).read_text(encoding='utf-8'))
+    g.reload(); assert g.evaluate('P.fili') == atteso and 'Ganci e semine' in schede(g)
+    importa(g, {**dati, 'id': 'altro'}); assert g.evaluate('P.fili') == atteso
+    # dalla scheda Scene
+    scheda(g, 'Scene'); g.click('#main [data-a=selS] >> nth=1')
+    assert 'Si chiudono qui' in g.inner_text('.fili') and 'Si aprono qui' not in g.inner_text('.fili')
+    g.click('.fili [data-a=apriF]'); assert g.input_value('#main input[data-k=titolo]') == 'La chiave'
+    g.click('#main [data-a=apriScena] >> nth=0'); g.click('[data-a=filoInScena]')
+    assert g.locator('select[data-k=apre]').input_value() == g.evaluate('P.scene[0].id') and g.evaluate('P.fili.length') == 2
+
+
+def prova_fili_controlli(g):
+    importa(g, progetto_fili())
+    assert 'Ganci e semine' in schede(g)        # attiva da sola se ci sono dati
+    assert titoli_controlli(g) == {'Ganci e semine rimasti aperti': 'Chi ha bussato (scena 2)'}
+    # spostando le scene l'ordine si rovescia
+    scheda(g, 'Scene'); g.click('[data-a=selS][data-id=s3]')
+    for _ in range(2):
+        g.click('#main .card [data-a=su][data-o=sc]')
+    assert titoli_controlli(g)['Ganci e semine chiusi prima di essere aperti'] == 'La pistola (scena 2 → 1)'
+    apri_fili(g); g.click('[data-a=selF][data-id=f1]')
+    assert g.locator('#filoNota').count() == 1 and g.locator('dialog[open]').count() == 0
+    scheda(g, 'Progetto'); g.uncheck('[data-av=fili]')
+    assert titoli_controlli(g) == {} and g.evaluate('P.fili.length') == 2
+
+
+def prova_fili_eliminazioni_e_ricerca(g):
+    importa(g, progetto_fili())
+    scheda(g, 'Scene'); g.click('[data-a=selS][data-id=s1]'); conferma_eliminazione(g, 'sc')
+    assert g.evaluate('[P.fili.length, P.fili[0].apre, P.fili[0].chiude]') == [2, '', 's3']
+    assert titoli_controlli(g) == {'Ganci e semine rimasti aperti': 'Chi ha bussato (scena 1)'}
+    g.click('#annullaBtn'); assert g.evaluate('P.fili[0].apre') == 's1'
+    apri_fili(g); g.click('[data-a=selF][data-id=f1]'); conferma_eliminazione(g, 'fi')
+    assert g.evaluate('P.fili.length') == 1
+    g.click('#annullaBtn'); assert g.evaluate('P.fili.length') == 2
+    # la ricerca riattiva la scheda spenta
+    scheda(g, 'Progetto'); g.uncheck('[data-av=fili]')
+    g.click('#apriCerca'); g.check('#ctutto'); g.fill('#cq', 'camino'); g.click('[data-vai]')
+    assert 'Ganci e semine' in schede(g) and g.evaluate('getSelection().toString()') == 'camino'
+
+
+def prova_fili_dati_e_schermo_stretto(g):
+    vecchio = progetto_fili(id='v19'); del vecchio['fili']
+    importa(g, vecchio); assert g.evaluate('P.fili') == [] and 'Ganci e semine' not in schede(g)
+    importa(g, progetto_fili(id='rotto', fili=[{'id': 'a', 'tipo': 'boh', 'titolo': 3, 'apre': 'manca'}, None, 'x']))
+    assert g.evaluate('P.fili') == [{'id': 'a', 'titolo': '', 'descrizione': '', 'apre': 'manca', 'chiude': '', 'tipo': 'semina'}]
+    apri_fili(g); assert 'Da collocare (1)' in g.inner_text('#filiLista') and titoli_controlli(g) == {}
+    dati = progetto_fili(); dati['fili'][0]['titolo'] = 'parolalunghissima' * 8
+    importa(g, dati)
+    for larghezza in (390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800})
+        apri_fili(g); assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, larghezza
+        scheda(g, 'Scene'); g.click('[data-a=selS][data-id=s1]')
+        assert g.evaluate("() => { const d = document.querySelector('.fili'); return d.scrollWidth - d.clientWidth; }") <= 0, larghezza
 
 
 def main():

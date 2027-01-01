@@ -270,6 +270,10 @@ textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dot
 #spunti h2{margin:0;font-size:18px}#spunti .corpo{padding:12px 20px 16px}#spunti .row{justify-content:flex-start;margin:8px 0}
 #spEsito{min-height:250px;padding:12px 0;line-height:1.55}#spEsito p{white-space:normal}
 
+/* ganci e semine */
+#filiLista button,.fili button{overflow-wrap:anywhere}
+.fili p{margin:4px 0}
+
 /* riquadro Dialogo nella scheda Scene */
 #dialogo{margin-bottom:12px;border:1px solid var(--line);border-radius:6px;padding:8px;overflow-wrap:anywhere}
 #dialogo .voce{padding:8px 0;border-bottom:1px solid var(--line)}

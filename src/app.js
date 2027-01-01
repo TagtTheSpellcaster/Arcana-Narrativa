@@ -160,13 +160,13 @@ function daMovimenti(movimenti) {
     .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
 }
 // schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
-const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo'], ['discorsi', 'Discorsi']];
+const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo'], ['discorsi', 'Discorsi'], ['fili', 'Ganci e semine']];
 // riquadri facoltativi della scheda Scene: stesso interruttore, ma nessuna scheda nella barra
 const RIQUADRI_AV = [['dialogo', 'Riquadro «Dialogo» nelle scene']];
 function avanzate(d) {
   const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
   const haQuando = [d.scene, d.relazioni].some(l => Array.isArray(l) && l.some(x => x && typeof x.quando === 'string' && x.quando.trim()));
-  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci']), discorsi: pieno(['discorsi']), dialogo: false};
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci']), discorsi: pieno(['discorsi']), fili: pieno(['fili']), dialogo: false};
   // il vecchio interruttore unico («estese») riguardava solo le prime tre schede
   return Object.fromEntries([...SCHEDE_AV, ...RIQUADRI_AV].map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : typeof d.estese === 'boolean' && ['luoghi', 'oggetti', 'relazioni'].includes(k) ? d.estese : auto[k]]));
 }
@@ -196,6 +196,8 @@ function normalizza(d) {
     relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note','quando']), altro: x.altro === true})),
     eventi: arr(d.eventi).map(x => ({id: id(x.id), ...pick(x, ['titolo','quando','scena','nota'])})),
     voci: arr(d.voci).map(x => ({id: id(x.id), ...pick(x, ['nome','categoria','descrizione'])})),
+    // ganci e semine: «apre» e «chiude» sono id di scene
+    fili: arr(d.fili).map(x => ({id: id(x.id), ...pick(x, ['titolo','descrizione','apre','chiude']), tipo: x.tipo === 'gancio' ? 'gancio' : 'semina'})),
     // risposte: chiavi «tipo.passo»; restano anche quelle dei tipi non scelti
     discorsi: arr(d.discorsi).map(x => ({id: id(x.id), ...pick(x, ['titolo','scena','chi','aChi','stesura']), tipo: typeof x.tipo === 'string' && Object.hasOwn(DISCORSI_TIPI, x.tipo) ? x.tipo : '',
       risposte: Object.fromEntries(Object.entries(x.risposte && typeof x.risposte === 'object' ? x.risposte : {}).filter(([k, v]) => /^\w+\.\w+$/.test(k) && typeof v === 'string'))})),
@@ -321,7 +323,7 @@ function stato() {
 }
 function apri(pr) {
   P = pr; nascondiAnnulla(); if (typeof P.paroleTot !== 'number') P.paroleTot = totale(); salvato = pr.modificato; selP = P.personaggi[0]?.id ?? null; selS = P.scene[0]?.id ?? null;
-  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selD = P.discorsi[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
+  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selD = P.discorsi[0]?.id ?? null; selF = P.fili[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
   try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
   copie = []; fr = null; fileStato = '';
   disegna(); stato(); mostraCopie(); mostraFile(); mostraOrbis();
@@ -340,7 +342,7 @@ const campo = (et, o, k, id = '', area = false, extra = '') => {
 const opzioni = (voci, sel) => voci.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 const scelta = (et, o, k, id, voci) => `<label>${et}<select data-o="${o}" data-id="${id}" data-k="${k}">${opzioni(voci, (o === 'p' ? P : trova(o, id))[k])}</select></label>`;
 const spunte = (et, o, k, id, voci) => `<fieldset><legend>${et}</legend>${voci.map(([v, t]) => `<label><input type="checkbox" data-o="${o}" data-id="${id}" data-k="${k}" value="${esc(v)}" ${trova(o, id)[k].includes(v) ? 'checked' : ''}>${esc(t)}</label>`).join('') || '<span class="mut">Nessuna voce.</span>'}</fieldset>`;
-const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni', ev: 'eventi', vc: 'voci', di: 'discorsi'};
+const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni', ev: 'eventi', vc: 'voci', di: 'discorsi', fi: 'fili'};
 // «dr»: le risposte di un discorso, così campi e gestori generici le trattano come un oggetto qualsiasi
 function trova(o, id) { if (o === 'dr') return trova('di', id).risposte; return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
 const nomeP = p => p.nome || 'Senza nome';
@@ -1346,7 +1348,50 @@ function usaSpunto() {
   mostraAnnulla(x.incipit ? 'Spunto aggiunto: seme e gancio nella Premessa, incipit nella prima scena' : 'Spunto aggiunto alla Premessa', snap);
 }
 
+// scheda Ganci e semine: ciò che si apre in una scena e si chiude in un'altra
+let selF = null;
+const nomeF = f => f.titolo || (f.tipo === 'gancio' ? 'Gancio' : 'Semina') + ' senza titolo';
+const TIPI_FILO = {gancio: ['Gancio', 'Si apre nella scena', 'Trova risposta nella scena'], semina: ['Semina', 'Si semina nella scena', 'Si raccoglie nella scena']};
+// numeri delle scene (0 = non indicata) e stato; l'ordine è quello delle scene, quindi cambia se si spostano
+function statoFilo(f) {
+  const n = id => P.scene.findIndex(s => s.id === id) + 1, a = n(f.apre), c = n(f.chiude);
+  return {a, c, stato: a && c ? (c < a ? 'rovescio' : 'chiuso') : a ? 'aperto' : c ? 'senzaApertura' : 'libero'};
+}
+const STATI_FILO = [['aperto', 'Aperti'], ['rovescio', 'Chiusi prima di essere aperti'], ['senzaApertura', 'Senza scena di apertura'], ['libero', 'Da collocare'], ['chiuso', 'Chiusi']];
+function listaFili() {
+  const voci = P.fili.map(f => ({f, ...statoFilo(f)}));
+  return STATI_FILO.map(([k, et]) => {
+    const v = voci.filter(x => x.stato === k).sort((x, y) => x.a - y.a || x.c - y.c);
+    return v.length ? `<h4 class="mut" style="margin:10px 0 2px">${et} (${v.length})</h4>${v.map(({f, a, c}) => `<button data-a="selF" data-id="${f.id}" class="${f.id === selF ? 'on' : ''}">${esc(nomeF(f))}<br><span class="mut">${TIPI_FILO[f.tipo][0]}${a || c ? ` · scena ${a || '?'} → ${c || '?'}` : ''}</span></button>`).join('')}` : '';
+  }).join('') + '<button data-a="aggiungiF" class="agg">+ Aggiungi gancio o semina</button>';
+}
+function vistaFili() {
+  if (!P.fili.some(x => x.id === selF)) selF = P.fili[0]?.id ?? null;
+  const f = P.fili.find(x => x.id === selF), scene = [['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])];
+  let dettaglio = '<p class="mut">Un <b>gancio</b> è una domanda che spinge a continuare: si apre in una scena e trova risposta in un’altra. Una <b>semina</b> è un dettaglio messo presto che darà frutto più avanti. Qui li annoti e vedi quali sono rimasti aperti.</p>';
+  if (f) {
+    const {a, c, stato} = statoFilo(f), [, apre, chiude] = TIPI_FILO[f.tipo];
+    const vai = (n, et) => n ? `<button type="button" data-a="apriScena" data-id="${P.scene[n - 1].id}">${et}</button>` : '';
+    dettaglio = `<div class="card">${campo('Titolo', 'fi', 'titolo', f.id)}
+      ${scelta('Tipo', 'fi', 'tipo', f.id, Object.entries(TIPI_FILO).map(([k, v]) => [k, v[0]]))}
+      <div class="g2">${scelta(apre, 'fi', 'apre', f.id, scene)}${scelta(chiude, 'fi', 'chiude', f.id, scene)}</div>
+      ${stato === 'rovescio' ? '<p class="mut" id="filoNota">Nell’ordine delle scene si chiude prima di aprirsi. Puoi lasciarlo così, se è voluto.</p>' : ''}
+      ${campo(f.tipo === 'gancio' ? 'Quale domanda apre, e qual è la risposta' : 'Che cosa si vede all’inizio, e che cosa significa alla fine', 'fi', 'descrizione', f.id, true)}
+      <div class="row" style="margin-top:12px">${vai(a, 'Vai alla scena di apertura')}${vai(c, 'Vai alla scena di chiusura')}<button data-a="togli" data-o="fi" data-id="${f.id}">Elimina</button></div></div>`;
+  }
+  return `<div class="cols"><div class="list" id="filiLista">${listaFili()}</div><div>${dettaglio}</div></div>`;
+}
+function nuovoFilo(apre = '') {
+  const f = {id: uid(), titolo: '', descrizione: '', tipo: 'semina', apre, chiude: ''};
+  P.fili.push(f); selF = f.id; vista = 'Ganci e semine'; tocca();
+}
+function filiScena(s) {
+  const gruppo = (k, et) => { const v = P.fili.filter(f => f[k] === s.id); return v.length ? `<p class="mut">${et}</p><div class="list">${v.map(f => `<button type="button" data-a="apriF" data-id="${f.id}">${TIPI_FILO[f.tipo][0]}: ${esc(nomeF(f))}</button>`).join('')}</div>` : ''; };
+  return `<fieldset class="fili"><legend>Ganci e semine</legend>${gruppo('apre', 'Si aprono qui')}${gruppo('chiude', 'Si chiudono qui')}<button type="button" data-a="filoInScena" data-id="${s.id}">+ Gancio o semina</button></fieldset>`;
+}
+
 const VISTE = {
+  'Ganci e semine': vistaFili,
   Discorsi: vistaDiscorsi,
   Luoghi: vistaLuoghi,
   Cronologia: vistaCronologia,
@@ -1430,6 +1475,7 @@ const VISTE = {
       <div id="pov">${puntoDiVista(s)}</div>
       ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       ${P.avanzate.discorsi ? discorsiScena(s) : ''}
+      ${P.avanzate.fili ? filiScena(s) : ''}
       </div><div class="stesura">${P.avanzate.dialogo ? riquadroDialogo(s) : ''}<div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
@@ -1486,6 +1532,12 @@ function controlli() {
   let prima = -1; const indietro = [];
   sc.forEach((s, i) => { const k = P.tappe.findIndex(t => t.id === s.tappa); if (k < 0) return; if (k < prima) indietro.push(`${i + 1}. ${nomeS(s)}`); prima = k; });
   if (indietro.length) add('Ordine delle scene diverso dall’ordine dello schema', indietro.join('; '));
+  if (P.avanzate.fili) {
+    const di = k => P.fili.filter(f => statoFilo(f).stato === k).map(f => { const {a, c} = statoFilo(f); return `${nomeF(f)} (scena ${a}${c ? ` → ${c}` : ''})`; }).join('; ');
+    const aperti = di('aperto'), rovesci = di('rovescio');
+    if (aperti) add('Ganci e semine rimasti aperti', aperti);
+    if (rovesci) add('Ganci e semine chiusi prima di essere aperti', rovesci);
+  }
   const soglia = Math.max(5, Math.ceil(sc.length / 4));
   P.personaggi.forEach(p => {
     const pos = sc.map((s, i) => inScena(s, p.id) ? i : -1).filter(i => i >= 0);
@@ -1797,6 +1849,10 @@ const AZIONI = {
   selD: id => selD = id,
   apriD: id => { selD = id; vista = 'Discorsi'; },
   aggiungiD: () => nuovoDiscorso(),
+  selF: id => selF = id,
+  apriF: id => { selF = id; vista = 'Ganci e semine'; },
+  aggiungiF: () => nuovoFilo(),
+  filoInScena: id => nuovoFilo(id),
   spunti: () => {
     $('#spGenere').innerHTML = opzioni([['', 'Qualsiasi genere'], ...SPUNTI.map((g, i) => [String(i), g.nome])], String(Math.max(-1, SPUNTI.findIndex(g => g.generi.includes(P.genere.trim())))).replace('-1', ''));
     spuntiStoria = []; spuntoPos = -1; nuovoSpunto(); $('#spunti').showModal();
@@ -1825,7 +1881,7 @@ const AZIONI = {
   su: (id, o) => sposta(o, id, -1),
   giu: (id, o) => sposta(o, id, 1),
   togli: async (id, o) => {
-    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', di: 'il discorso (il testo già aggiunto a una scena resta)', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
+    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', di: 'il discorso (il testo già aggiunto a una scena resta)', fi: 'questa voce', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
     if (!await chiedi(`Eliminare ${nomi[o]}?${['pe', 'lu', 'og'].includes(o) && P.relazioni.some(r => r.a === id || r.b === id) ? ' Saranno eliminate anche le relazioni che lo riguardano.' : ''}`)) return;
     const snap = structuredClone(P);
     if (o === 'lu') {
@@ -1843,11 +1899,13 @@ const AZIONI = {
     });
     if (selC?.id === id) selC = null;
     if (selM === id) selM = P.voci[0]?.id ?? null;
+    if (o === 'sc') P.fili.forEach(f => { for (const k of ['apre', 'chiude']) if (f[k] === id) f[k] = ''; });
+    if (selF === id) selF = P.fili[0]?.id ?? null;
     if (selD === id) selD = P.discorsi[0]?.id ?? null;
     if (selP === id) selP = P.personaggi[0]?.id ?? null;
     if (selS === id) selS = P.scene[0]?.id ?? null;
     tocca();
-    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata', di: 'Discorso eliminato'}[o] || 'Elemento eliminato', snap);
+    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata', di: 'Discorso eliminato', fi: 'Voce eliminata'}[o] || 'Elemento eliminato', snap);
   },
   nuovo: async () => {
     const t = await chiedi('Titolo del nuovo progetto:', {testo: true});
@@ -1978,7 +2036,7 @@ document.addEventListener('click', async e => {
   if (a === 'apriRel') relAperte.add(b.dataset.id);
   await AZIONI[a](b.dataset.id, b.dataset.o, b.dataset);
   if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina', 'discCopia'].includes(a)) disegna();
-  if (['apriScena', 'scenaInLettura', 'apriD', 'apriP', 'discInScena'].includes(a)) scrollTo(0, 0);
+  if (['apriScena', 'scenaInLettura', 'apriD', 'apriP', 'discInScena', 'apriF', 'filoInScena'].includes(a)) scrollTo(0, 0);
   if (a === 'apriRel' || a === 'apriRelazione') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
   if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
   if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
@@ -2008,6 +2066,7 @@ document.addEventListener('input', e => {
   if (k === 'presenti') { $('#pov').innerHTML = puntoDiVista(ogg); aggiornaDialogo(ogg); }
   if (o === 'di' && k === 'titolo') $(`[data-a="selD"][data-id="${id}"]`).textContent = nomeD(ogg);
   if (o === 'di' || o === 'dr') aggiornaDiscorso();
+  if (o === 'fi' && k === 'titolo') $('#filiLista').innerHTML = listaFili();
   if (o === 'p' && vista === 'Trama') aggiornaFiocco();
   if ((o === 'lu' || o === 'og') && k === 'nome') $(`[data-a="${o === 'lu' ? 'selL' : 'selO'}"][data-id="${id}"]`).textContent = nomeDi(ogg);
   tocca();
@@ -2087,6 +2146,7 @@ document.addEventListener('change', async e => {
   }
   if (el.dataset.k === 'pov') { const s = trova('sc', el.dataset.id); $('#pov').innerHTML = puntoDiVista(s); aggiornaDialogo(s); return; }
   if (el.tagName === 'SELECT' && ['tipo', 'tappa', 'capitolo'].includes(el.dataset.k)) disegna();
+  if (el.dataset.o === 'fi' && el.tagName === 'SELECT') { disegna(); $(`#main [data-o="fi"][data-k="${el.dataset.k}"]`).focus({preventScroll: true}); }
   if (el.dataset.o === 'di' && el.dataset.k === 'tipo') $('#main [data-k="tipo"]').focus({preventScroll: true});
 });
 addEventListener('pagehide', alChiudere);
@@ -2140,6 +2200,7 @@ function campiTesto(tutto) {
   P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note', 'quando'] : ['note', 'quando'], `Relazione ${i + 1}`, ['Relazioni']));
   P.eventi.forEach(e => campi(e, ['titolo', 'quando', 'nota'], `Evento: ${e.titolo || 'senza titolo'}`, ['Cronologia', 'selC', e.id]));
   P.voci.forEach(x => campi(x, ['nome', 'categoria', 'descrizione'], `Mondo: ${nomeDi(x)}`, ['Mondo', 'selM', x.id]));
+  P.fili.forEach(f => campi(f, ['titolo', 'descrizione'], `${TIPI_FILO[f.tipo][0]}: ${nomeF(f)}`, ['Ganci e semine', 'selF', f.id]));
   P.discorsi.forEach(d => {
     const dove = `Discorso: ${nomeD(d)}`, vai = ['Discorsi', 'selD', d.id];
     campi(d, ['titolo', 'aChi', 'stesura'], dove, vai);
@@ -2198,7 +2259,8 @@ function vaiA(t) {
   $('#cerca').close();
   const [v, sel, id] = t.vai;
   vista = v; if (sel) AZIONI[sel](id);
-  if (P.avanzate[v.toLowerCase()] === false) P.avanzate[v.toLowerCase()] = true;
+  const av = SCHEDE_AV.find(([, t]) => t === v)?.[0];
+  if (av) P.avanzate[av] = true;
   if (t.k.startsWith('fiocco')) fioccoAperto = true;
   disegna();
   const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (['Progetto', 'Trama'].includes(v) && !id ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
@@ -2269,11 +2331,12 @@ const SUGG_VISTE = {
   Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
   Cronologia: 'Scene, relazioni ed eventi in ordine di tempo, secondo il campo Quando',
   Mondo: 'Voci libere sul mondo della storia: magia, fazioni, culture, storia… e consultazione di Orbis Fictus',
+  'Ganci e semine': 'Ciò che si apre in una scena e si chiude in un’altra: domande in sospeso e dettagli da riprendere',
   Discorsi: 'Domande e posizione consigliata per scrivere il discorso di un personaggio',
   Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
   Controlli: 'Segnalazioni su parti mancanti o incongruenti'
 };
-const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce', di: 'Elimina questo discorso; il testo già aggiunto a una scena resta'};
+const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce', fi: 'Elimina questo gancio o questa semina; le scene restano', di: 'Elimina questo discorso; il testo già aggiunto a una scena resta'};
 const SUGG_AZ = {
   aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
@@ -2286,6 +2349,7 @@ const SUGG_AZ = {
   aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
   apriP: 'Apre la scheda di questo personaggio',
   spunti: 'Idee da cui far partire una storia: seme, gancio, incipit e semina', fioccoPorta: 'Aggiunge in fondo a questa casella il testo del passo indicato, senza cancellare ciò che c’è già',
+  aggiungiF: 'Annota un nuovo gancio o una nuova semina', selF: 'Apre questa voce', apriF: 'Apre questa voce nella scheda Ganci e semine', filoInScena: 'Annota un gancio o una semina che si apre in questa scena',
   aggiungiD: 'Crea un nuovo discorso', selD: 'Apre questo discorso', apriD: 'Apre questo discorso nella scheda Discorsi', discInScena: 'Crea un discorso collegato a questa scena e apre la scheda Discorsi',
   discPorta: 'Aggiunge in fondo alla stesura le risposte non vuote, nell’ordine dei passi, senza cancellare ciò che c’è già. Nel discorso libero porta le risposte alle domande comuni', discCopia: 'Copia la stesura negli appunti',
   discInFondo: 'Accoda la stesura al testo della scena scelta, dopo una riga vuota. Virgolette e trattini di dialogo non vengono aggiunti. La stesura resta qui',
