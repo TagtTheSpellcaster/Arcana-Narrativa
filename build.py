@@ -81,6 +81,7 @@ def main():
         '@@LETTORE@@': leggi(SRC / 'orbis-lettore.js'),
         '@@ORBIS@@': leggi(SRC / 'orbis.js'),
         '@@DISCORSI@@': leggi(SRC / 'discorsi.js'),
+        '@@SPUNTI@@': leggi(SRC / 'spunti.js'),
         '@@APP@@': leggi(SRC / 'app.js'),
         '@@CARATTERI@@': caratteri(),
         '@@CONTRARI@@': contrari(),

@@ -257,6 +257,19 @@ textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dot
 .discorso .spunti,.discorso .porta{margin:12px 0}
 .discorso .nota-finale{margin:14px 0 0}
 
+/* fiocco di neve e spunti */
+#fiocco>p{margin:8px 0}
+#fiocco ol{list-style:none;margin:0;padding:0}
+#fiocco li{border-top:1px solid var(--line);padding:12px 0}
+#fiocco li p{margin:0 0 8px}
+#fiocco label{margin:8px 0 0}
+#fiocco .row button{max-width:100%;overflow-wrap:anywhere}
+.apri-spunti{margin:0 0 12px}
+#spunti{width:min(600px,94vw);max-width:none;max-height:88vh;padding:0}
+#spunti .testa{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
+#spunti h2{margin:0;font-size:18px}#spunti .corpo{padding:12px 20px 16px}#spunti .row{justify-content:flex-start;margin:8px 0}
+#spEsito{min-height:250px;padding:12px 0;line-height:1.55}#spEsito p{white-space:normal}
+
 /* riquadro Dialogo nella scheda Scene */
 #dialogo{margin-bottom:12px;border:1px solid var(--line);border-radius:6px;padding:8px;overflow-wrap:anywhere}
 #dialogo .voce{padding:8px 0;border-bottom:1px solid var(--line)}

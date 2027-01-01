@@ -1228,6 +1228,104 @@ def prova_dialogo_dati_vecchi_e_schermo_stretto(g):
     assert 'Scrivere i dialoghi' in g.inner_text('#guida')
 
 
+# ---------- Spunti e fiocco di neve ----------
+def prova_spunti_contenuti(g):
+    r = g.evaluate("""() => {
+      const v = SPUNTI.flatMap(x => x.voci), tutto = JSON.stringify([SPUNTI, MESCOLA, FIOCCO]);
+      return {n: v.length, semi: new Set(v.map(x => x[0])).size, incipit: new Set(v.map(x => x[2])).size,
+        pieni: v.every(x => x.length === 4 && x.every(t => t.trim())), dritti: tutto.includes("'"),
+        generi: SPUNTI.flatMap(x => x.generi).filter(x => !GENERI_LETTERARI.includes(x)), passi: FIOCCO.length,
+        campi: FIOCCO.filter(f => f.da && typeof P[f.da] !== 'string' || f.campo && typeof P[f.campo] !== 'string' || f.vai && !VISTE[f.vai]).length}; }""")
+    assert r == {'n': 80, 'semi': 80, 'incipit': 80, 'pieni': True, 'dritti': False, 'generi': [], 'passi': 10, 'campi': 0}, r
+
+
+def prova_spunti_uso(g):
+    scheda(g, 'Progetto')
+    g.fill('[data-k=genere]', 'Horror'); g.fill('[data-k=premessa]', 'La mia idea.')
+    g.click('[data-a=spunti]')
+    assert g.locator('#spGenere option:checked').inner_text() == 'Horror e gotico' and g.is_disabled('#spPrec')
+    primo = g.inner_text('#spEsito')
+    visti = {primo}
+    for _ in range(7):
+        g.click('#spNuovo'); visti.add(g.inner_text('#spEsito'))
+    assert len(visti) == 8                      # nessuna ripetizione finché non sono finiti
+    ultimo = g.inner_text('#spEsito'); g.click('#spNuovo'); assert g.inner_text('#spEsito') != ultimo
+    for _ in range(8):
+        g.click('#spPrec')
+    assert g.inner_text('#spEsito') == primo and g.is_disabled('#spPrec')
+    x = g.evaluate('spuntiStoria[spuntoPos]')
+    g.click('#spUsa')
+    assert g.locator('#fiocco[open]').count() == 1
+    p = g.evaluate('P')
+    assert p['premessa'] == f"La mia idea.\n\n{x['seme']} {x['gancio']}" and g.input_value('#fiocco [data-k=premessa]') == p['premessa']
+    assert len(p['scene']) == 1 and p['scene'][0]['testo'] == x['incipit'] and p['scene'][0]['note'] == 'Semina: ' + x['semina']
+    g.click('#annullaBtn')
+    assert g.evaluate('P.premessa') == 'La mia idea.' and g.evaluate('P.scene.length') == 0
+    # con una prima scena già scritta l'incipit va in una scena nuova, all'inizio; una vuota viene usata
+    nuova_scena(g, 'Testo mio.')
+    scheda(g, 'Progetto'); g.click('[data-a=spunti]'); g.click('#spUsa')
+    s = g.evaluate('P.scene')
+    assert len(s) == 2 and s[0]['titolo'] == 'Incipit' and s[1]['testo'] == 'Testo mio.'
+    salvato(g); g.reload()
+    assert [x['titolo'] for x in g.evaluate('P.scene')] == ['Incipit', '']
+    scheda(g, 'Scene'); g.click('#main [data-a=selS] >> nth=0'); g.fill('textarea[data-k=testo]', '')
+    scheda(g, 'Progetto'); g.click('[data-a=spunti]'); g.click('#spMescola')
+    assert 'Combinazione casuale' in g.inner_text('#spEsito') and 'undefined' not in g.inner_text('#spEsito')
+    g.click('#spUsa'); assert g.evaluate('P.scene.length') == 2 and g.evaluate('P.scene[0].testo') == ''
+    scheda(g, 'Progetto'); g.click('[data-a=spunti]'); g.click('#spUsa')
+    assert g.evaluate('P.scene.length') == 2 and g.evaluate('P.scene[0].testo') != ''
+
+
+def prova_fiocco(g):
+    scheda(g, 'Personaggi'); g.click('[data-a=aggiungiP]'); g.fill('#main input[data-k=nome]', 'Elena')
+    scheda(g, 'Trama')
+    assert g.locator('#fiocco').count() == 1 and g.get_attribute('#fiocco', 'open') is None
+    prima = g.evaluate('controlli()')
+    g.click('#fiocco summary')
+    assert g.locator('#fiocco li').count() == 10 and g.locator('input[data-o=ta]').count() == 12   # affianca lo schema
+    porta = '[data-a=fioccoPorta] >> nth=0'
+    assert g.is_disabled(porta)
+    g.fill('#fiocco [data-k=premessa]', 'Un notaio eredita.')
+    assert g.is_enabled(porta)
+    g.fill('[data-k=fioccoParagrafo]', 'Già scritto.')
+    g.click(porta)
+    assert g.input_value('[data-k=fioccoParagrafo]') == 'Già scritto.\n\nUn notaio eredita.'
+    assert g.locator('#fiocco[open]').count() == 1
+    g.click('#annullaBtn'); assert g.input_value('[data-k=fioccoParagrafo]') == 'Già scritto.'
+    g.fill('[data-k=fioccoPagina]', 'La pagina.'); g.fill('[data-k=fioccoSinossi]', 'Quattro pagine di zaffiro.')
+    assert g.evaluate('controlli()') == prima and g.evaluate('totale()') == 0
+    with g.expect_download() as d:
+        g.click('[data-a=esporta]')
+    dati = json.loads(Path(d.value.path()).read_text(encoding='utf-8'))
+    g.reload()
+    assert g.evaluate('[P.premessa, P.fioccoParagrafo, P.fioccoPagina]') == ['Un notaio eredita.', 'Già scritto.', 'La pagina.']
+    importa(g, {**dati, 'id': 'altro'})
+    assert g.evaluate('[P.id, P.fioccoSinossi]') == ['altro', 'Quattro pagine di zaffiro.']
+    # la ricerca apre il metodo sul punto giusto
+    g.click('#apriCerca'); g.check('#ctutto'); g.fill('#cq', 'zaffiro'); g.click('[data-vai]')
+    assert g.evaluate('document.activeElement.dataset.k') == 'fioccoSinossi' and g.evaluate('getSelection().toString()') == 'zaffiro'
+    # cambiare schema non tocca il metodo
+    g.select_option('#schema', 'kisho')
+    if g.locator('dialog[open] button[value=si]').count():
+        g.click('dialog[open] button[value=si]')
+    assert g.input_value('[data-k=fioccoPagina]') == 'La pagina.'
+    g.click('#fiocco [data-a=apriP] >> nth=0')
+    assert g.input_value('#main input[data-k=nome]') == 'Elena'
+    for k in ('fioccoPagina',):                 # progetto della 1.8, e valore non valido
+        vecchio = {kk: v for kk, v in dati.items() if not kk.startswith('fiocco')}
+        importa(g, {**vecchio, 'id': 'v18', k: 5})
+        assert g.evaluate('[P.fioccoParagrafo, P.fioccoPagina]') == ['', '']
+
+
+def prova_spunti_e_fiocco_schermo_stretto(g):
+    for larghezza in (390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800})
+        scheda(g, 'Progetto'); g.click('[data-a=spunti]')
+        assert g.evaluate("() => { const d = document.querySelector('#spunti'); return d.scrollWidth - d.clientWidth; }") <= 0
+        g.click('#spUsa')
+        assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, larghezza
+
+
 def main():
     if not (DOCS / 'index.html').exists():
         sys.exit('Manca docs/index.html: eseguire prima python3 build.py')

@@ -5,6 +5,8 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 ## Funzioni
 - **Progetto**: forma (dal micro-racconto al romanzo epico, con lunghezza indicativa), genere, premessa, tema, lunghezza prevista. I **capitoli** esistono solo se la forma è un romanzo; racconti e novelette sono una sequenza di scene senza capitoli.
 - **Trama**: viaggio dell'eroe, 31 funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu o schema libero, ciascuno con una breve spiegazione; tappe modificabili. «Save the Cat!» è un marchio dei rispettivi titolari; il progetto non è affiliato.
+- **Spunti per cominciare** (in Progetto): 80 idee originali divise in dieci generi, ciascuna con seme, gancio, incipit e semina, più combinazioni casuali di personaggio, luogo ed evento. Offline, senza AI.
+- **Fiocco di neve** (in Trama, facoltativo): i dieci passi del metodo di Randy Ingermanson, affiancati a qualsiasi schema. Le spiegazioni sono riformulate; il progetto non è affiliato all'autore.
 - **Scene**: sintesi, tappa, stato, luogo, linea narrativa, personaggi presenti, punto di vista, testo in Markdown con barra di formattazione, note di revisione.
 - **Sinonimi e contrari** in italiano, offline, a fianco del testo.
 - **Personaggi**: desiderio, bisogno, difetto, arco, voce, relazioni, sfere d'azione (Propp), archetipi (Vogler).
@@ -61,7 +63,7 @@ Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrom
 
 | Percorso | Contenuto |
 |---|---|
-| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `discorsi.js` (contenuti della scheda Discorsi), `sw.js`, manifest, icone |
+| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `discorsi.js` (contenuti della scheda Discorsi), `spunti.js` (spunti e passi del fiocco di neve), `sw.js`, manifest, icone |
 | `dati/sinonimi/` | dizionario di LibreOffice, non modificato, con il suo README |
 | `dati/contrari/` | estratto del Wikizionario; la pulizia è in `build.py` |
 | `dati/caratteri/` | file `woff2` dei pacchetti Fontsource 5.3.1, con le licenze, e `caratteri.css` |
@@ -105,7 +107,7 @@ Aprendo `index.html` direttamente dal disco l'app può funzionare, ma senza inst
 ## Dati
 I progetti sono salvati nel browser (IndexedDB), separatamente per ogni indirizzo. Cancellando i dati del sito si perdono: usare «Salva JSON» come copia e per passare a un altro dispositivo. Le copie automatiche (ogni 10 minuti, ultime 36 per progetto) restano anch'esse nel browser. Non tenere lo stesso progetto aperto in due schede.
 
-I discorsi esistono dalla versione 1.7: aprendo e salvando il progetto con una versione precedente si perdono, perché quelle versioni scartano i campi che non conoscono.
+I discorsi esistono dalla versione 1.7: aprendo e salvando il progetto con una versione precedente si perdono (lo stesso vale, prima della 1.9, per le caselle del fiocco di neve), perché quelle versioni scartano i campi che non conoscono.
 
 ## Licenze
 Il codice è distribuito con licenza **GPL-3.0-or-later** (vedi `LICENSE`). I contenuti di terzi incorporati nell'app mantengono le proprie licenze:

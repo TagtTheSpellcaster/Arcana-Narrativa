@@ -180,7 +180,7 @@ function normalizza(d) {
   const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, s(o[k])]));
   return {
     formato: 'arcana-narrativa', schemaDati: 1, id: id(d.id),
-    ...pick(d, ['titolo','genere','premessa','tema','obiettivo','obiettivoGiorno','note','modificato','esportato']),
+    ...pick(d, ['titolo','genere','premessa','tema','obiettivo','obiettivoGiorno','note','modificato','esportato','fioccoParagrafo','fioccoPagina','fioccoSinossi']),
     paroleTot: Number.isFinite(d.paroleTot) && d.paroleTot >= 0 ? Math.floor(d.paroleTot) : undefined,
     diario: Object.fromEntries(Object.entries(d.diario && typeof d.diario === 'object' ? d.diario : {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && Number.isFinite(v) && v >= 0).map(([k, v]) => [k, Math.floor(v)])),
     taglia: formatoNarrativo(d.taglia)?.[0] || '',
@@ -1296,6 +1296,56 @@ const riquadroDialogo = s => `<details id="dialogo" ${dialogoAperto ? 'open' : '
 function aggiornaDialogo(s) { const v = $('#dialogoVoci'); if (v) v.innerHTML = vociDialogo(s); }
 document.addEventListener('toggle', e => { if (e.target.id === 'dialogo') dialogoAperto = e.target.open; }, true);
 
+// metodo del fiocco di neve (scheda Trama): fasi di lavoro, da affiancare a qualsiasi schema; contenuti in spunti.js
+let fioccoAperto = false;
+function vistaFiocco() {
+  const passo = (f, i) => `<li><h3>${i + 1}. ${f.nome}</h3><p>${f.testo}</p><p class="mut">Domanda guida: ${f.domanda}</p>
+    ${f.da ? `<button type="button" data-a="fioccoPorta" data-id="${i}">Porta qui il testo del passo ${f.n}</button>` : ''}
+    ${f.campo ? campo(f.et, 'p', f.campo, '', true, `rows="${f.campo === 'premessa' ? 2 : f.campo === 'fioccoParagrafo' ? 5 : 12}"`) : `<div class="row">${f.vai === 'Personaggi' ? P.personaggi.map(p => `<button type="button" data-a="apriP" data-id="${p.id}">${esc(nomeP(p))}</button>`).join('') : ''}<button type="button" data-a="vista" data-id="${f.vai}">Vai a ${f.vai}</button></div>`}</li>`;
+  return `<div class="card"><details id="fiocco" ${fioccoAperto ? 'open' : ''}><summary>Metodo del fiocco di neve (facoltativo): dall’idea alla stesura in dieci passi</summary>
+    <p>Si parte da una frase e la si allarga un passo alla volta. Sono fasi di lavoro, non parti della storia: il metodo si affianca allo schema scelto sopra. Ideato da Randy Ingermanson; spiegazioni riformulate.</p>
+    <ol>${FIOCCO.map(passo).join('')}</ol></details></div>`;
+}
+function aggiornaFiocco() { document.querySelectorAll('[data-a=fioccoPorta]').forEach(b => { b.disabled = !P[FIOCCO[b.dataset.id].da].trim(); }); }
+document.addEventListener('toggle', e => { if (e.target.id === 'fiocco') fioccoAperto = e.target.open; }, true);
+
+// Spunti (Progetto): seme, gancio, incipit e semina per cominciare
+let spuntiVisti = new Set(), spuntiStoria = [], spuntoPos = -1; // storia: spunti mostrati da quando la finestra è aperta
+const aCaso = v => v[Math.floor(Math.random() * v.length)];
+function mostraSpunto() {
+  const x = spuntiStoria[spuntoPos], riga = (et, v) => `<p><b>${et}</b><br>${esc(v)}</p>`;
+  $('#spEsito').innerHTML = !x ? '' : riga('Seme', x.seme) + (x.incipit ? riga('Gancio', x.gancio) + riga('Incipit', x.incipit) + riga('Semina', x.semina)
+    : '<p class="mut">Combinazione casuale: può servire qualche ritocco. Che cosa vuole questa persona? Perché non può andarsene?</p>');
+  $('#spPrec').disabled = spuntoPos < 1;
+}
+function aggiungiSpunto(x) { spuntiStoria = [...spuntiStoria.slice(0, spuntoPos + 1), x]; spuntoPos = spuntiStoria.length - 1; mostraSpunto(); }
+// non ripete uno spunto finché non li ha mostrati tutti
+function nuovoSpunto() {
+  const k = $('#spGenere').value, tutti = SPUNTI.filter((g, i) => !k || String(i) === k).flatMap(g => g.voci), ora = spuntiStoria[spuntoPos]?.seme;
+  let liberi = tutti.filter(v => !spuntiVisti.has(v[0]));
+  if (!liberi.length) { tutti.forEach(v => spuntiVisti.delete(v[0])); liberi = tutti.filter(v => v[0] !== ora); }
+  const [seme, gancio, incipit, semina] = aCaso(liberi);
+  spuntiVisti.add(seme); aggiungiSpunto({seme, gancio, incipit, semina});
+}
+function usaSpunto() {
+  const x = spuntiStoria[spuntoPos], snap = structuredClone(P);
+  $('#spunti').close();
+  P.premessa = accoda(P.premessa, x.gancio ? `${x.seme} ${x.gancio}` : x.seme);
+  if (x.incipit) {
+    ordina();
+    let s = P.scene[0];
+    if (!s || s.testo.trim()) { // la prima scena ha già un testo: se ne crea una prima
+      const capitolo = s?.capitolo || '';
+      nuovaScena(); s = P.scene.pop(); P.scene.unshift(s);
+      s.titolo = 'Incipit'; s.capitolo = capitolo;
+    }
+    s.testo = x.incipit; s.note = accoda(s.note, 'Semina: ' + x.semina); selS = s.id;
+  }
+  vista = 'Trama'; fioccoAperto = true;
+  tocca(); disegna(); scrollTo(0, 0);
+  mostraAnnulla(x.incipit ? 'Spunto aggiunto: seme e gancio nella Premessa, incipit nella prima scena' : 'Spunto aggiunto alla Premessa', snap);
+}
+
 const VISTE = {
   Discorsi: vistaDiscorsi,
   Luoghi: vistaLuoghi,
@@ -1307,7 +1357,7 @@ const VISTE = {
     return `<div class="card">${campo('Titolo', 'p', 'titolo')}
     <div class="g2">${sceltaForma()}${campo('Genere', 'p', 'genere', '', false, 'list="generi" autocomplete="off" placeholder="Scegli o scrivi"')}<datalist id="generi">${GENERI_LETTERARI.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
     ${formatoNarrativo(P.taglia) ? `<p class="mut">${formatoNarrativo(P.taglia)[4]}. ${formatoNarrativo(P.taglia)[5]}</p>` : ''}
-    ${campo('Premessa', 'p', 'premessa', '', true)}${campo('Tema', 'p', 'tema', '', true)}
+    ${campo('Premessa', 'p', 'premessa', '', true)}<button type="button" class="apri-spunti" data-a="spunti">Spunti per cominciare…</button>${campo('Tema', 'p', 'tema', '', true)}
     <div class="g2">${campo('Lunghezza prevista (parole)', 'p', 'obiettivo', '', false, 'inputmode="numeric"')}${campo('Obiettivo giornaliero (parole)', 'p', 'obiettivoGiorno', '', false, 'inputmode="numeric" placeholder="facoltativo"')}</div>
     <fieldset><legend>Avanzamento</legend><div id="stat">${datiStat()}</div></fieldset>
     <fieldset><legend>Testo scritto altrove</legend><p class="mut">Hai già un testo in un file .md o .txt, o negli appunti? Si divide in scene, che vengono aggiunte a quelle esistenti.</p><button type="button" data-a="importaTesto">Importa testo…</button></fieldset>
@@ -1346,6 +1396,7 @@ const VISTE = {
     return `<div class="card">${`<label>Schema narrativo<select id="schema">${opzioni(Object.entries(SCHEMI).map(([k, v]) => [k, v[0]]), P.schema)}</select></label>`}
       <p style="margin:4px 0 8px">${SCHEMI[P.schema][2]}</p>
       <span class="mut">Le tappe sono facoltative: puoi rinominarle, riordinarle, eliminarle o aggiungerne.</span></div>
+    ${vistaFiocco()}
     ${P.tappe.map((t, i) => `<div class="card"><div class="row" style="flex-wrap:nowrap"><b>${i + 1}</b><input aria-label="Nome della tappa" data-o="ta" data-id="${t.id}" data-k="nome" value="${esc(t.nome)}">${frecce('ta', t.id)}</div>
       ${t.desc ? `<p style="margin:8px 0 2px">${esc(t.desc)}</p>` : ''}${t.domanda ? `<p class="mut" style="margin:0 0 8px">Domanda guida: ${esc(t.domanda)}</p>` : ''}
       <div class="row">${scene(t.id)}<button data-a="scenaInTappa" data-id="${t.id}">+ scena</button><button data-a="togli" data-o="ta" data-id="${t.id}">Elimina tappa</button></div></div>`).join('')}
@@ -1473,6 +1524,7 @@ function disegna() {
   fumetto.hidden = true;
   if (vista === 'Lettura') { decora(); aggiornaIndice(); }
   if (vista === 'Discorsi') aggiornaDiscorso();
+  if (vista === 'Trama') aggiornaFiocco();
 }
 
 /* ---------- Azioni ---------- */
@@ -1745,6 +1797,15 @@ const AZIONI = {
   selD: id => selD = id,
   apriD: id => { selD = id; vista = 'Discorsi'; },
   aggiungiD: () => nuovoDiscorso(),
+  spunti: () => {
+    $('#spGenere').innerHTML = opzioni([['', 'Qualsiasi genere'], ...SPUNTI.map((g, i) => [String(i), g.nome])], String(Math.max(-1, SPUNTI.findIndex(g => g.generi.includes(P.genere.trim())))).replace('-1', ''));
+    spuntiStoria = []; spuntoPos = -1; nuovoSpunto(); $('#spunti').showModal();
+  },
+  fioccoPorta: i => {
+    const f = FIOCCO[i], snap = structuredClone(P);
+    P[f.campo] = accoda(P[f.campo], P[f.da].trim());
+    tocca(); mostraAnnulla(`Testo del passo ${f.n} portato nel passo ${+i + 1}`, snap);
+  },
   apriP: id => { selP = id; vista = 'Personaggi'; },
   discInScena: id => nuovoDiscorso(id),
   discPorta: id => { const d = trova('di', id); d.stesura = accoda(d.stesura, risposteD(d).join('\n\n')); tocca(); },
@@ -1947,6 +2008,7 @@ document.addEventListener('input', e => {
   if (k === 'presenti') { $('#pov').innerHTML = puntoDiVista(ogg); aggiornaDialogo(ogg); }
   if (o === 'di' && k === 'titolo') $(`[data-a="selD"][data-id="${id}"]`).textContent = nomeD(ogg);
   if (o === 'di' || o === 'dr') aggiornaDiscorso();
+  if (o === 'p' && vista === 'Trama') aggiornaFiocco();
   if ((o === 'lu' || o === 'og') && k === 'nome') $(`[data-a="${o === 'lu' ? 'selL' : 'selO'}"][data-id="${id}"]`).textContent = nomeDi(ogg);
   tocca();
 });
@@ -2069,6 +2131,7 @@ function campiTesto(tutto) {
   });
   if (!tutto) return out;
   campi(P, ['titolo', 'genere', 'premessa', 'tema', 'note'], 'Progetto', ['Progetto']);
+  campi(P, ['fioccoParagrafo', 'fioccoPagina', 'fioccoSinossi'], 'Fiocco di neve', ['Trama']);
   P.capitoli.forEach(c => campi(c, ['titolo'], 'Capitolo', ['Progetto']));
   P.tappe.forEach(t => campi(t, ['nome'], 'Trama', ['Trama']));
   P.personaggi.forEach(p => campi(p, ['nome', 'descrizione', 'ruolo', 'desiderio', 'bisogno', 'difetto', 'arco', 'voce', 'relazioni', 'note'], `Personaggio: ${nomeP(p)}`, ['Personaggi', 'selP', p.id]));
@@ -2136,8 +2199,9 @@ function vaiA(t) {
   const [v, sel, id] = t.vai;
   vista = v; if (sel) AZIONI[sel](id);
   if (P.avanzate[v.toLowerCase()] === false) P.avanzate[v.toLowerCase()] = true;
+  if (t.k.startsWith('fiocco')) fioccoAperto = true;
   disegna();
-  const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (v === 'Progetto' ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
+  const campo = $(`#main [data-id="${id}"][data-k="${t.k}"]`) || (['Progetto', 'Trama'].includes(v) && !id ? $(`#main [data-o="p"][data-k="${t.k}"]`) : null);
   if (!campo || !campo.setSelectionRange) return;
   campo.focus(); campo.setSelectionRange(t.da, t.a);
   campo.scrollIntoView({block: 'center'});
@@ -2159,6 +2223,13 @@ $('#cerca').addEventListener('input', e => {
   } else if (e.target.id !== 'cr') { esclusi.clear(); cercaNelProgetto(); }
 });
 $('#cerca').addEventListener('click', e => { const b = e.target.closest('[data-vai]'); if (b) vaiA(trovati[b.dataset.vai]); });
+
+$('#spChiudi').addEventListener('click', () => $('#spunti').close());
+$('#spNuovo').addEventListener('click', nuovoSpunto);
+$('#spMescola').addEventListener('click', () => aggiungiSpunto({seme: `${aCaso(MESCOLA.chi)}, ${aCaso(MESCOLA.dove)}. ${aCaso(MESCOLA.evento)}.`}));
+$('#spPrec').addEventListener('click', () => { spuntoPos--; mostraSpunto(); });
+$('#spGenere').addEventListener('change', nuovoSpunto);
+$('#spUsa').addEventListener('click', usaSpunto);
 
 /* ---------- Modalità concentrazione ---------- */
 let inSchermoIntero = false; // lo schermo intero è stato davvero ottenuto da questa modalità
@@ -2214,6 +2285,7 @@ const SUGG_AZ = {
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
   aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
   apriP: 'Apre la scheda di questo personaggio',
+  spunti: 'Idee da cui far partire una storia: seme, gancio, incipit e semina', fioccoPorta: 'Aggiunge in fondo a questa casella il testo del passo indicato, senza cancellare ciò che c’è già',
   aggiungiD: 'Crea un nuovo discorso', selD: 'Apre questo discorso', apriD: 'Apre questo discorso nella scheda Discorsi', discInScena: 'Crea un discorso collegato a questa scena e apre la scheda Discorsi',
   discPorta: 'Aggiunge in fondo alla stesura le risposte non vuote, nell’ordine dei passi, senza cancellare ciò che c’è già. Nel discorso libero porta le risposte alle domande comuni', discCopia: 'Copia la stesura negli appunti',
   discInFondo: 'Accoda la stesura al testo della scena scelta, dopo una riga vuota. Virgolette e trattini di dialogo non vengono aggiunti. La stesura resta qui',
@@ -2224,6 +2296,8 @@ const SUGG_ALTRI = [
   ['[data-cm=salva]', 'Salva il commento'], ['[data-cm=annulla]', 'Chiude senza salvare'], ['[data-cm=modifica]', 'Modifica il testo del commento'], ['[data-cm=elimina]', 'Elimina il commento'],
   ['[data-cerca]', 'Cerca nel dizionario'], ['[data-chiudi]', 'Chiude il pannello dei sinonimi'], ['[data-vai]', 'Va a questo punto del progetto'],
   ['[data-sin]', 'Sinonimi e contrari della parola selezionata (Ctrl+Alt+S)'], ['[data-conc]', 'Esce dalla modalità concentrazione (Esc)'],
+  ['#spChiudi', 'Chiude gli spunti senza usarli (Esc)'], ['#spNuovo', 'Propone un altro spunto del genere scelto'], ['#spMescola', 'Combina a caso un personaggio, un luogo e un evento'], ['#spPrec', 'Torna allo spunto precedente'],
+  ['#spUsa', 'Aggiunge seme e gancio alla Premessa, e l’incipit alla prima scena (o a una nuova scena iniziale, se la prima ha già un testo). La semina va nelle note di quella scena. Non cancella nulla'],
   ['#chiudiGuida', 'Chiude le istruzioni (Esc)'], ['#chiudiCerca', 'Chiude la ricerca (Esc)'], ['#csost', 'Sostituisce le occorrenze con la casella spuntata']
 ];
 const suggerimento = el => {

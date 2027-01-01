@@ -41,9 +41,11 @@
 <div class="corpo">
 <h3>Come procedere</h3>
 <p>L’ordine delle schede segue una procedura tipica, ma non è obbligatorio: puoi cominciare da una scena, da un personaggio o dallo schema, saltare i campi e tornarci più tardi.</p>
+<p><b>Pagina bianca?</b> In Progetto, sotto la Premessa, «Spunti per cominciare…» propone un <b>seme</b> (l’idea di partenza), un <b>gancio</b> (ciò che spinge a continuare), un <b>incipit</b> e una <b>semina</b> (un dettaglio da mettere presto e raccogliere più avanti). «Mescola» combina a caso personaggio, luogo ed evento. «Usa questo» aggiunge seme e gancio alla Premessa, l’incipit alla prima scena e la semina alle sue note, senza cancellare nulla, e apre il fiocco di neve. Gli spunti sono 80, scritti per quest’app: cambiali come vuoi.</p>
 <ol>
 <li><b>Progetto</b>: titolo, forma, genere, premessa, tema, lunghezza prevista. Nei romanzi, anche i capitoli.</li>
 <li><b>Trama</b>: scegli uno schema (viaggio dell’eroe, funzioni di Propp, Save the Cat!, Story Circle, 7 punti di Dan Wells, tre atti, Kishōtenketsu) o lascialo libero. Sotto la casella trovi a che cosa serve ciascuno. Le tappe si possono rinominare, spostare, eliminare e aggiungere.</li>
+<li><b>Fiocco di neve</b> (in Trama, facoltativo): il metodo in dieci passi di Randy Ingermanson per passare da una frase a una storia intera. Si affianca a qualsiasi schema. Il passo 1 è la Premessa; i passi 2, 4 e 6 hanno una casella propria, in cui puoi portare il testo del passo precedente; gli altri si svolgono in Personaggi e Scene.</li>
 <li><b>Scene</b>: compila la scheda (sintesi, tappa, stato, personaggi presenti, punto di vista) e scrivi il testo sotto. Un personaggio nuovo si può aggiungere direttamente da qui.</li>
 <li><b>Personaggi</b>: completa le schede con desiderio, bisogno, difetto, arco, voce, sfere d’azione e archetipi.</li>
 <li>Le schede <b>Luoghi</b>, <b>Oggetti</b> e <b>Relazioni</b> sono nascoste: si attivano in Progetto, in «Schede avanzate»: puoi sceglierle una per una.</li>
@@ -139,6 +141,15 @@
 <div class="row"><button id="itOk" type="button" class="primario">Importa</button></div>
 </div>
 </dialog>
+<dialog id="spunti" aria-labelledby="titoloSpunti">
+<div class="testa"><h2 id="titoloSpunti">Spunti per cominciare</h2><button id="spChiudi" type="button">Chiudi</button></div>
+<div class="corpo">
+<label>Genere<select id="spGenere"></select></label>
+<div class="row"><button id="spNuovo" type="button">Altro spunto</button><button id="spMescola" type="button">Mescola</button><button id="spPrec" type="button">Precedente</button></div>
+<div id="spEsito" aria-live="polite"></div>
+<div class="row"><button id="spUsa" type="button" class="pri">Usa questo</button></div>
+</div>
+</dialog>
 <dialog id="importaPers" aria-labelledby="titoloIp">
 <div class="testa"><h2 id="titoloIp">Importa personaggi</h2><button id="ipChiudi" type="button">Chiudi</button></div>
 <div class="corpo">
@@ -180,6 +191,7 @@
 <script>@@LETTORE@@
 @@ORBIS@@
 @@DISCORSI@@
+@@SPUNTI@@
 @@APP@@</script>
 </body>
 </html>
