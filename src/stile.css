@@ -242,7 +242,7 @@ progress{width:100%;height:8px;accent-color:var(--acc);vertical-align:middle}
 /* errori di ortografia: sottolineatura spessa a puntini, nel colore dei pulsanti (il browser la ignora se non supporta il selettore) */
 textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dotted var(--acc)}
 .ai-barra{margin-top:6px;align-items:center}.ai{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ai-personale{flex-basis:100%;margin:4px 0 0}.ai select{max-width:100%}
+.ai-personale{flex-basis:100%;margin:4px 0 0}.ai-personale[hidden]{display:none}.ai select{max-width:100%}
 .ai select{width:auto;max-width:100%}
 #stato.avviso-json{color:var(--warn);font-weight:600}
 .rel.compatta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px}
@@ -256,6 +256,13 @@ textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dot
 .discorso .dove li button{padding:2px 8px;font-size:13px;text-align:left;overflow-wrap:anywhere;min-width:0}
 .discorso .spunti,.discorso .porta{margin:12px 0}
 .discorso .nota-finale{margin:14px 0 0}
+
+/* riquadro Dialogo nella scheda Scene */
+#dialogo{margin-bottom:12px;border:1px solid var(--line);border-radius:6px;padding:8px;overflow-wrap:anywhere}
+#dialogo .voce{padding:8px 0;border-bottom:1px solid var(--line)}
+#dialogo .voce button{padding:2px 8px;text-align:left;max-width:100%}
+#dialogo p{margin:4px 0;white-space:pre-line}
+#dialogo ul{margin:8px 0 0;padding-left:20px}
 
 /* consultazione di Orbis Fictus nella scheda Mondo */
 .orbis-sezioni{margin-bottom:12px}

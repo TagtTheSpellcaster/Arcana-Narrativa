@@ -389,7 +389,7 @@ def prova_cronologia_dati_vecchi(g):
             'luoghi': [{'id': 'l1', 'nome': 'Sala'}], 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x'}]}
     importa(g, base)
     av = g.evaluate('() => P.avanzate')
-    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False, 'discorsi': False}, av
+    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False, 'discorsi': False, 'dialogo': False}, av
     assert g.evaluate('() => P.eventi.length + P.voci.length + (P.scene[0].quando === "" ? 0 : 1)') == 0
     base2 = {**base, 'id': 'nuovo', 'estese': False, 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x', 'quando': '1 maggio 1900'}], 'voci': [{'id': 'v1', 'nome': 'N'}]}
     importa(g, base2)
@@ -1153,6 +1153,79 @@ def prova_discorsi_schermo_stretto(g):
             if nome == 'Discorsi':
                 g.click('.spunti summary')
             assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, (nome, larghezza)
+
+
+def prova_istruzione_personale_nascosta(g):
+    nuova_scena(g, 'x')
+    assert g.is_hidden('[data-ai-personale]')
+    g.select_option('[data-ai-prompt]', 'personale')
+    assert g.is_visible('[data-ai-personale]')
+    g.select_option('[data-ai-prompt]', 'sintesi')
+    assert g.is_hidden('[data-ai-personale]')
+
+
+# ---------- Riquadro Dialogo ----------
+def progetto_dialogo(**altro):
+    return {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'dial', 'titolo': 'D', 'avanzate': {'dialogo': True},
+            'personaggi': [{'id': 'e', 'nome': 'Elena', 'voce': 'Frasi brevi.', 'desiderio': 'Partire.'}, {'id': 'b', 'nome': 'Bruno'}],
+            'scene': [{'id': 's1', 'titolo': 'Porto', 'testo': 'Era sera.', 'presenti': ['e']}, {'id': 's2', 'titolo': 'Casa', 'testo': 'Alba.'}], **altro}
+
+
+def prova_dialogo_attivazione(g):
+    nuova_scena(g, 'x')
+    assert g.locator('#dialogo').count() == 0
+    prima = schede(g)
+    scheda(g, 'Progetto'); g.check('[data-av=dialogo]')
+    assert schede(g) == prima                   # nessuna scheda in più
+    salvato(g); g.reload(); scheda(g, 'Scene')
+    assert g.locator('#dialogo').count() == 1 and g.get_attribute('#dialogo', 'open') is None
+    g.click('#dialogo summary')
+    assert 'Segna i personaggi presenti' in g.inner_text('#dialogoVoci') and g.locator('#dialogo li').count() == 5
+
+
+def prova_dialogo_voci(g):
+    importa(g, progetto_dialogo())
+    scheda(g, 'Scene'); g.click('#dialogo summary')
+    voci = lambda: g.locator('#dialogo .voce').all_inner_texts()
+    assert len(voci()) == 1 and 'Elena' in voci()[0] and 'Frasi brevi.' in voci()[0] and 'Partire.' in voci()[0]
+    # i presenti cambiano senza ridisegnare il testo né spostare il cursore
+    g.evaluate("() => { const t = document.querySelector('textarea[data-k=testo]'); t.dataset.segno = '1'; t.setSelectionRange(3, 3); }")
+    g.check('input[data-k=presenti][value=b]')
+    assert len(voci()) == 2 and voci()[1].count('non indicato') == 2
+    g.select_option('select[data-k=pov]', 'terza:b'); g.uncheck('input[data-k=presenti][value=b]')
+    assert len(voci()) == 2                     # resta come punto di vista
+    g.select_option('select[data-k=pov]', '')
+    assert len(voci()) == 1
+    g.fill('#nuovoPg', 'Carla'); g.click('[data-a=pgVeloce]')
+    assert len(voci()) == 2 and 'Carla' in voci()[1]
+    assert g.evaluate("() => { const t = document.querySelector('textarea[data-k=testo]'); return [t.dataset.segno, t.selectionStart, t.value]; }") == ['1', 3, 'Era sera.']
+    # resta aperto cambiando scena; il nome apre la scheda
+    g.click('[data-a=selS][data-id=s2]')
+    assert g.get_attribute('#dialogo', 'open') is not None and voci() == []
+    g.click('[data-a=selS][data-id=s1]')
+    g.click('.foglio .fmt [data-conc]')
+    assert g.is_hidden('#dialogo')
+    g.keyboard.press('Escape')
+    assert g.is_visible('#dialogo')
+    g.click('#dialogo [data-a=apriP][data-id=e]')
+    assert g.input_value('#main input[data-k=nome]') == 'Elena'
+
+
+def prova_dialogo_dati_vecchi_e_schermo_stretto(g):
+    importa(g, progetto_dialogo(id='v17', avanzate={'luoghi': False, 'oggetti': False, 'relazioni': False, 'cronologia': False, 'mondo': False, 'discorsi': True}))
+    assert g.evaluate('P.avanzate.dialogo') is False and 'Discorsi' in schede(g)
+    dati = progetto_dialogo(id='lungo')
+    dati['personaggi'][0].update(nome='Elena' * 20, voce='parolalunghissima' * 12)
+    importa(g, dati)
+    scheda(g, 'Scene'); g.click('#dialogo summary')
+    for larghezza in (390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800})
+        # il nome lunghissimo è anche nelle caselle dei presenti: qui si misura solo il riquadro
+        assert g.evaluate("() => { const d = document.querySelector('#dialogo'); return d.scrollWidth - d.clientWidth; }") <= 0, larghezza
+    importa(g, progetto_dialogo()); scheda(g, 'Scene')
+    assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0
+    g.click('#apriGuida')
+    assert 'Scrivere i dialoghi' in g.inner_text('#guida')
 
 
 def main():

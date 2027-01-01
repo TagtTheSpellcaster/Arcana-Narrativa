@@ -161,12 +161,14 @@ function daMovimenti(movimenti) {
 }
 // schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
 const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo'], ['discorsi', 'Discorsi']];
+// riquadri facoltativi della scheda Scene: stesso interruttore, ma nessuna scheda nella barra
+const RIQUADRI_AV = [['dialogo', 'Riquadro «Dialogo» nelle scene']];
 function avanzate(d) {
   const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
   const haQuando = [d.scene, d.relazioni].some(l => Array.isArray(l) && l.some(x => x && typeof x.quando === 'string' && x.quando.trim()));
-  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci']), discorsi: pieno(['discorsi'])};
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci']), discorsi: pieno(['discorsi']), dialogo: false};
   // il vecchio interruttore unico («estese») riguardava solo le prime tre schede
-  return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : typeof d.estese === 'boolean' && ['luoghi', 'oggetti', 'relazioni'].includes(k) ? d.estese : auto[k]]));
+  return Object.fromEntries([...SCHEDE_AV, ...RIQUADRI_AV].map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : typeof d.estese === 'boolean' && ['luoghi', 'oggetti', 'relazioni'].includes(k) ? d.estese : auto[k]]));
 }
 function normalizza(d) {
   if (!d || d.formato !== 'arcana-narrativa') throw new Error('Il file non è un progetto di Arcana Narrativa 0.1 o successivo.');
@@ -412,7 +414,7 @@ function puntoDiVista(s) {
     ${scelti.length ? '' : '<p class="mut">Per la prima o la terza persona, segna prima un personaggio presente.</p>'}`;
 }
 // ridisegna solo questi due riquadri: il testo e la posizione del cursore restano intatti
-function aggiornaCast(s) { $('#cast').innerHTML = cast(s); $('#pov').innerHTML = puntoDiVista(s); }
+function aggiornaCast(s) { $('#cast').innerHTML = cast(s); $('#pov').innerHTML = puntoDiVista(s); aggiornaDialogo(s); }
 function pgVeloce() {
   const nome = $('#nuovoPg').value.trim(), s = trova('sc', selS);
   if (!nome) return $('#nuovoPg').focus();
@@ -1282,6 +1284,18 @@ function aggiornaDiscorso() {
 }
 const discorsiScena = s => `<fieldset><legend>Discorsi in questa scena</legend><div class="list">${P.discorsi.filter(d => d.scena === s.id).map(d => `<button type="button" data-a="apriD" data-id="${d.id}">${esc(nomeD(d))}</button>`).join('')}</div><button type="button" data-a="discInScena" data-id="${s.id}">+ Discorso</button></fieldset>`;
 
+// riquadro «Dialogo»: le voci di chi è in scena, in sola lettura, e domande da consultare
+let dialogoAperto = false;
+const DOMANDE_DIALOGO = ['Che cosa vuole ottenere ciascuno, in questa conversazione?', 'Che cosa tace, o dice solo a metà?', 'Chi ha il controllo, e quando passa all’altro?', 'Che cosa è cambiato quando smettono di parlare?', 'Si capisce chi parla anche togliendo i «disse»?'];
+function vociDialogo(s) {
+  const riga = (et, v) => `<p><b>${et}:</b> ${v.trim() ? esc(v) : '<span class="mut">non indicato</span>'}</p>`;
+  return P.personaggi.filter(p => inScena(s, p.id)).map(p => `<div class="voce"><button type="button" data-a="apriP" data-id="${p.id}">${esc(nomeP(p))}</button>${riga('Voce e modo di parlare', p.voce)}${riga('Desiderio', p.desiderio)}</div>`).join('')
+    || '<p class="mut">Segna i personaggi presenti per vedere qui la loro voce e il loro desiderio.</p>';
+}
+const riquadroDialogo = s => `<details id="dialogo" ${dialogoAperto ? 'open' : ''}><summary>Dialogo: voci dei presenti e domande</summary><div id="dialogoVoci">${vociDialogo(s)}</div><ul>${DOMANDE_DIALOGO.map(d => `<li>${d}</li>`).join('')}</ul></details>`;
+function aggiornaDialogo(s) { const v = $('#dialogoVoci'); if (v) v.innerHTML = vociDialogo(s); }
+document.addEventListener('toggle', e => { if (e.target.id === 'dialogo') dialogoAperto = e.target.open; }, true);
+
 const VISTE = {
   Discorsi: vistaDiscorsi,
   Luoghi: vistaLuoghi,
@@ -1298,7 +1312,7 @@ const VISTE = {
     <fieldset><legend>Avanzamento</legend><div id="stat">${datiStat()}</div></fieldset>
     <fieldset><legend>Testo scritto altrove</legend><p class="mut">Hai già un testo in un file .md o .txt, o negli appunti? Si divide in scene, che vengono aggiunte a quelle esistenti.</p><button type="button" data-a="importaTesto">Importa testo…</button></fieldset>
     ${campo('Note', 'p', 'note', '', true)}
-    <fieldset><legend>Schede avanzate (utili per gialli e storie complesse)</legend>${SCHEDE_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
+    <fieldset><legend>Schede avanzate (utili per gialli e storie complesse)</legend>${SCHEDE_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}${RIQUADRI_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
     <p class="mut">Parole scritte: <b>${totale()}</b> · Battute: <b>${totaleBattute().toLocaleString('it-IT')}</b> · Cartelle: <b>${cartelle(totaleBattute())}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
     ${P.tipo === 'romanzo' ? `<div class="card"><h2>Capitoli</h2>${P.capitoli.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="mut">${i + 1}</span><input aria-label="Titolo del capitolo" data-o="ca" data-id="${c.id}" data-k="titolo" value="${esc(c.titolo)}">${frecce('ca', c.id)}<button data-a="togli" data-o="ca" data-id="${c.id}">Elimina</button></div>`).join('')}<button data-a="aggiungiCapitolo">Aggiungi capitolo</button></div>` : ''}
     <div class="card"><details><summary>Copie automatiche (ogni 10 minuti, ultime ${MASSIMO})</summary><div id="copie">${elencoCopie()}</div>
@@ -1365,7 +1379,7 @@ const VISTE = {
       <div id="pov">${puntoDiVista(s)}</div>
       ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       ${P.avanzate.discorsi ? discorsiScena(s) : ''}
-      </div><div class="stesura"><div class="foglio">
+      </div><div class="stesura">${P.avanzate.dialogo ? riquadroDialogo(s) : ''}<div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
       ${campo(`Testo (Markdown) <span class="info" tabindex="0" role="note" aria-label="Informazioni sul Markdown" data-tip="${INFO_MD}">i</span>`, 'sc', 'testo', s.id, true, 'class="testo" spellcheck="true"')}
@@ -1731,6 +1745,7 @@ const AZIONI = {
   selD: id => selD = id,
   apriD: id => { selD = id; vista = 'Discorsi'; },
   aggiungiD: () => nuovoDiscorso(),
+  apriP: id => { selP = id; vista = 'Personaggi'; },
   discInScena: id => nuovoDiscorso(id),
   discPorta: id => { const d = trova('di', id); d.stesura = accoda(d.stesura, risposteD(d).join('\n\n')); tocca(); },
   discInFondo: id => {
@@ -1902,7 +1917,7 @@ document.addEventListener('click', async e => {
   if (a === 'apriRel') relAperte.add(b.dataset.id);
   await AZIONI[a](b.dataset.id, b.dataset.o, b.dataset);
   if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina', 'discCopia'].includes(a)) disegna();
-  if (['apriScena', 'scenaInLettura', 'apriD', 'discInScena'].includes(a)) scrollTo(0, 0);
+  if (['apriScena', 'scenaInLettura', 'apriD', 'apriP', 'discInScena'].includes(a)) scrollTo(0, 0);
   if (a === 'apriRel' || a === 'apriRelazione') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
   if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
   if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
@@ -1929,7 +1944,7 @@ document.addEventListener('input', e => {
   if (o === 'p' && k === 'titolo') $('#progetti').selectedOptions[0].textContent = el.value || 'Senza titolo';
   if (o === 'pe' && k === 'nome') $(`[data-a="selP"][data-id="${id}"]`).textContent = nomeP(ogg);
   if (o === 'sc' && k === 'titolo') (vista === 'Scene' ? $(`[data-a="selS"][data-id="${id}"]`) : {}).textContent = `${P.scene.indexOf(ogg) + 1}. ${nomeS(ogg)}`;
-  if (k === 'presenti') $('#pov').innerHTML = puntoDiVista(ogg);
+  if (k === 'presenti') { $('#pov').innerHTML = puntoDiVista(ogg); aggiornaDialogo(ogg); }
   if (o === 'di' && k === 'titolo') $(`[data-a="selD"][data-id="${id}"]`).textContent = nomeD(ogg);
   if (o === 'di' || o === 'dr') aggiornaDiscorso();
   if ((o === 'lu' || o === 'og') && k === 'nome') $(`[data-a="${o === 'lu' ? 'selL' : 'selO'}"][data-id="${id}"]`).textContent = nomeDi(ogg);
@@ -2008,7 +2023,7 @@ document.addEventListener('change', async e => {
     } catch (err) { await chiedi('Impossibile aprire il file: ' + err.message, {annulla: false}); }
     return;
   }
-  if (el.dataset.k === 'pov') { $('#pov').innerHTML = puntoDiVista(trova('sc', el.dataset.id)); return; }
+  if (el.dataset.k === 'pov') { const s = trova('sc', el.dataset.id); $('#pov').innerHTML = puntoDiVista(s); aggiornaDialogo(s); return; }
   if (el.tagName === 'SELECT' && ['tipo', 'tappa', 'capitolo'].includes(el.dataset.k)) disegna();
   if (el.dataset.o === 'di' && el.dataset.k === 'tipo') $('#main [data-k="tipo"]').focus({preventScroll: true});
 });
@@ -2198,6 +2213,7 @@ const SUGG_AZ = {
   nomiGeneraP: 'Crea un personaggio con nome e tutti i campi generati a caso: poi modificali a piacere', nomiGeneraL: 'Crea un luogo del tipo scelto, con un nome generato', nomiCompleta: 'Compila solo i campi ancora vuoti; quelli scritti da te non cambiano', nomiRigenera: 'Rigenera questo campo (difetto, bisogno e arco insieme) e sostituisce il testo attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
   aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
+  apriP: 'Apre la scheda di questo personaggio',
   aggiungiD: 'Crea un nuovo discorso', selD: 'Apre questo discorso', apriD: 'Apre questo discorso nella scheda Discorsi', discInScena: 'Crea un discorso collegato a questa scena e apre la scheda Discorsi',
   discPorta: 'Aggiunge in fondo alla stesura le risposte non vuote, nell’ordine dei passi, senza cancellare ciò che c’è già. Nel discorso libero porta le risposte alle domande comuni', discCopia: 'Copia la stesura negli appunti',
   discInFondo: 'Accoda la stesura al testo della scena scelta, dopo una riga vuota. Virgolette e trattini di dialogo non vengono aggiunti. La stesura resta qui',
