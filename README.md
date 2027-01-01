@@ -19,7 +19,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Controlli** sulla struttura.
 - **Cronologia** (scheda avanzata): scene, eventi fuori scena e relazioni in ordine di tempo, secondo un campo «Quando» (date riconosciute, oppure testo con numeri in ordine naturale).
 - **Mondo** (scheda avanzata): voci libere (magia, fazioni, culture…) raggruppate per categoria.
-- **Orbis Fictus** (nella scheda Mondo): consultazione in sola lettura di un mondo creato con Orbis Fictus (file `.orbis.json`), con ricerca, filtro per tipo e relazioni. Se il mondo definisce dei calendari, le date usano i nomi dei mesi; inizio e fine compaiono anche negli altri calendari.
+- **Orbis Fictus** (nella scheda Mondo): consultazione in sola lettura di un mondo creato con Orbis Fictus (file `.orbis.json`), con ricerca, filtro per tipo e relazioni. Se il mondo definisce dei calendari, le date usano i nomi dei mesi; inizio e fine compaiono anche negli altri calendari, compresi quelli lunari. Se il mondo ha una settimana, le date complete ne indicano il giorno; le festività compaiono nelle voci collegate e, tutte insieme, nella testata.
 - **Stampa / PDF** della Lettura (senza barre, indice e commenti; un capitolo per pagina); il PDF si ottiene dalla stampa del browser.
 - **Importa personaggi** da un altro progetto JSON (o dall'esportazione di Officina dei Nomi), con scelta dei personaggi e segnalazione dei nomi già presenti.
 - **Importa testo** da file .md/.txt o incollato, diviso in scene sugli stacchi o sui titoli `#` (nei romanzi anche in capitoli).

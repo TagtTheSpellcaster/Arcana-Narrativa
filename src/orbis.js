@@ -119,6 +119,8 @@ const orbisTesto = blocchi => blocchi.map(b => b.t === 'riga' ? '<hr>'
 const orbisRinvio = x => x.id ? `<button type="button" class="orbis-vai" data-orbis="apri" data-id="${esc(x.id)}">${esc(x.nome)}</button>` : `<span class="mut">${esc(x.nome)}</span>`;
 const orbisSegno = t => t ? ` <span class="orbis-segno">${esc(t)}</span>` : '';
 const orbisSecondo = l => l.length ? `<div class="mut">Secondo: ${l.map(orbisRinvio).join(', ')}</div>` : '';
+// `voci`: mostra anche le voci collegate, che nella scheda di una di loro sarebbero ripetute
+const orbisFeste = (feste, voci) => `<ul class="orbis-rel">${feste.map(f => `<li><strong>${esc(f.nome)}</strong>${[f.regola, f.quando].filter(Boolean).map(t => `<div class="mut">${esc(t)}</div>`).join('')}${f.avviso ? `<div class="mut">Da verificare: ${esc(f.avviso)}</div>` : ''}${f.descrizione.length ? `<div class="orbis-testo">${orbisTesto(f.descrizione)}</div>` : ''}${voci && f.voci.length ? `<div class="mut">Voci collegate: ${f.voci.map(orbisRinvio).join(', ')}</div>` : ''}</li>`).join('')}</ul>`;
 
 function orbisTesta() {
   const m = orbisLetto, data = new Date(orbis.versione).toLocaleString('it-IT', {dateStyle: 'medium', timeStyle: 'short'});
@@ -134,6 +136,7 @@ function orbisTesta() {
     <p class="mut">${esc([m.conteggio, m.annoCorrente && `anno corrente ${m.annoCorrente}`].filter(Boolean).join(' · '))}<br>${orbis.handle ? 'File' : 'Copia del file'} «${esc(orbis.nome)}», versione del ${esc(data)}. Sola lettura: il mondo si modifica in Orbis Fictus.</p>
     ${avvisi.length ? `<p class="orbis-avviso">${avvisi.map(esc).join(' ')}</p>` : ''}
     ${descrizione ? `<details><summary>Descrizione del mondo</summary><div class="orbis-testo">${descrizione}</div></details>` : ''}
+    ${m.settimana || m.festivita.length ? `<details><summary>${[m.settimana && 'Settimana', m.festivita.length && 'Festività'].filter(Boolean).join(' e ').replace('e Festività', 'e festività')}</summary>${m.settimana ? `<p>${esc(m.settimana.nome)}: ${esc(m.settimana.giorni.join(', '))}</p>` : ''}${m.festivita.length ? orbisFeste(m.festivita, true) : ''}</details>` : ''}
     <div class="row">${orbis.handle
       ? '<button type="button" data-orbis="rileggi" data-tip="Rilegge subito il file. Succede già da solo quando torni a questa finestra, se il file è cambiato">Rileggi</button><button type="button" data-orbis="collega" data-tip="Sceglie un altro file .orbis.json">Cambia file</button>'
       : '<button type="button" data-orbis="collega" data-tip="Questo browser non può rileggere il file da solo: sceglilo di nuovo dopo averlo modificato">Scegli di nuovo il file</button>'}<button type="button" data-orbis="scollega" data-tip="Toglie il mondo da questo progetto; il file non viene toccato">Scollega</button></div>`;
@@ -150,7 +153,8 @@ function orbisScheda() {
     ${v.sintesi ? `<p><strong>${esc(v.sintesi)}</strong></p>` : ''}
     ${v.dati.length ? `<dl>${v.dati.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>` : ''}${orbisSecondo(v.secondo)}
     <div class="orbis-testo">${orbisTesto(v.descrizione)}</div></article>
-    <section class="card"><h3>Relazioni</h3>${v.relazioni.length ? `<ul class="orbis-rel">${v.relazioni.map(r => `<li>${esc(r.prima)} ${orbisRinvio(r.altra)} ${esc(r.dopo)}${orbisSegno(r.verita)}${r.periodo || r.note ? `<div class="mut">${esc([r.periodo, r.note].filter(Boolean).join(' · '))}</div>` : ''}${orbisSecondo(r.secondo)}</li>`).join('')}</ul>` : '<p class="mut">Nessuna relazione.</p>'}</section>`;
+    <section class="card"><h3>Relazioni</h3>${v.relazioni.length ? `<ul class="orbis-rel">${v.relazioni.map(r => `<li>${esc(r.prima)} ${orbisRinvio(r.altra)} ${esc(r.dopo)}${orbisSegno(r.verita)}${r.periodo || r.note ? `<div class="mut">${esc([r.periodo, r.note].filter(Boolean).join(' · '))}</div>` : ''}${orbisSecondo(r.secondo)}</li>`).join('')}</ul>` : '<p class="mut">Nessuna relazione.</p>'}</section>
+    ${v.festivita.length ? `<section class="card"><h3>Festività</h3>${orbisFeste(v.festivita, false)}</section>` : ''}`;
 }
 function vistaOrbis() {
   if (!orbis) return `<div class="card"><h2>Orbis Fictus</h2><p>Collega un mondo creato con Orbis Fictus per consultarne qui le voci mentre scrivi. È in sola lettura e resta separato dalle voci del progetto.</p>
@@ -173,8 +177,10 @@ const orbisSezioni = () => `<div class="row orbis-sezioni" role="group" aria-lab
 function aggiornaOrbis() {
   if (vista !== 'Mondo' || !orbisAperto) return;
   const el = document.activeElement, zona = el?.closest('#orbisTesta, #orbisElenco, #orbisScheda'), {orbis: azione, id = ''} = el?.dataset ?? {};
-  const cerca = el?.id === 'orbisCerca' ? [el.selectionStart, el.selectionEnd] : null, alto = $('.orbis-lista')?.scrollTop ?? 0;
+  const cerca = el?.id === 'orbisCerca' ? [el.selectionStart, el.selectionEnd] : null, alto = $('.orbis-lista')?.scrollTop ?? 0; // i riquadri aperti restano aperti
+  const aperti = [...document.querySelectorAll('#orbisTesta details[open] > summary')].map(x => x.textContent);
   disegna();
+  for (const x of document.querySelectorAll('#orbisTesta summary')) if (aperti.includes(x.textContent)) x.parentElement.open = true;
   if ($('.orbis-lista')) $('.orbis-lista').scrollTop = alto;
   if (cerca) { $('#orbisCerca')?.focus({preventScroll: true}); $('#orbisCerca')?.setSelectionRange(...cerca); }
   else if (el?.id === 'orbisTipo') $('#orbisTipo')?.focus({preventScroll: true});

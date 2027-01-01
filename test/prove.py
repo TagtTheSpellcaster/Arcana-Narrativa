@@ -879,6 +879,38 @@ def prova_orbis_consultazione(g):
     assert g.evaluate("id => orbisArchivio('readonly', s => s.get(id)).then(x => x === undefined)", pid)
 
 
+def prova_orbis_settimana_festivita(g):
+    male = '<img src=x onerror=alert(1)>'
+    def mondo(**altro):
+        m = json.loads(mondo_di_prova())
+        m.update({'annoCorrente': 12, 'settimana': {'nome': 'Decade' + male, 'giorni': ['Uno', male, 'Tre'], 'primo': 1},
+            'lune': [{'id': 'l', 'nome': 'Lia', 'periodo': 20, 'riferimento': {'anno': 1}}],
+            'festivita': [{'id': 'f', 'nome': 'Festa ' + male, 'descrizione': '**Canti** ' + male, 'regola': {'tipo': 'data', 'mese': 2, 'giorno': 29}, 'durata': 3, 'voci': ['b', 'zz']},
+                          {'id': 'h', 'nome': 'Persa', 'regola': {'tipo': 'data', 'mese': 9, 'giorno': 1}}], **altro})
+        return json.dumps(m)
+    apri_orbis(g)
+    g.evaluate("() => navigator.storage.getDirectory().then(d => d.getFileHandle('prova.json', {create: true})).then(() => {})")
+    g.evaluate(SCRIVI, mondo()); g.click('[data-orbis=collega]'); g.wait_for_selector('#orbisTesta')
+    g.click('#orbisTesta summary:text("Settimana e festività")')
+    t = g.inner_text('#orbisTesta')
+    assert 'Decade<img' in t and 'Uno, <img' in t and '29 Luce · 3 giorni' in t and 'Nel 12 d.F.: 1 Gelo; 29–30 Luce' in t and 'Da verificare: indica un mese' in t, t
+    # dalla festività si apre la voce collegata; il riquadro resta aperto anche quando il file cambia
+    g.locator('#orbisTesta [data-orbis=apri]').first.click()
+    s = g.inner_text('#orbisScheda')
+    # giorno 695 dall'inizio dell'anno 1, con settimane di tre giorni: il secondo
+    assert '<img src=x onerror=alert(1)>, 5 Luce 12 d.F.' in s and 'Festività' in s and 'Canti' in s and 'Voci collegate' not in s, s
+    assert g.locator('#main img, #main [onclick], #main [onerror]').count() == 0
+    g.click('.orbis-lista [data-id=a]')
+    assert 'Festività' not in g.inner_text('#orbisScheda')
+    g.evaluate(SCRIVI, mondo(titolo='Cambiato')); g.click('[data-orbis=rileggi]')
+    g.wait_for_function("document.querySelector('#orbisTesta h2').textContent === 'Cambiato'")
+    assert g.locator('#orbisTesta details[open]').count() == 1
+    # senza settimana né festività non resta un riquadro vuoto
+    g.evaluate(SCRIVI, mondo(titolo='Vuoto', settimana=None, festivita=[])); g.click('[data-orbis=rileggi]')
+    g.wait_for_function("document.querySelector('#orbisTesta h2').textContent === 'Vuoto'")
+    assert g.locator('#orbisTesta summary').all_inner_texts() == ['Descrizione del mondo']
+
+
 def prova_orbis_file_cambiato(g):
     apri_orbis(g)
     g.evaluate("navigator.storage.getDirectory().then(d => d.getFileHandle('prova.json', {create: true}))")
@@ -948,7 +980,7 @@ def main():
             errori = []
             g.on('pageerror', lambda e: errori.append(str(e)))
             g.on('request', lambda r: r.url.startswith('http') and '127.0.0.1' not in r.url and errori.append(r.url))
-            if prova in (prova_file_automatico, prova_orbis_consultazione, prova_orbis_file_cambiato):
+            if prova in (prova_file_automatico, prova_orbis_consultazione, prova_orbis_settimana_festivita, prova_orbis_file_cambiato):
                 g.add_init_script(SELETTORE_FINTO)
             try:
                 g.goto(indirizzo)
