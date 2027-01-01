@@ -389,7 +389,7 @@ def prova_cronologia_dati_vecchi(g):
             'luoghi': [{'id': 'l1', 'nome': 'Sala'}], 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x'}]}
     importa(g, base)
     av = g.evaluate('() => P.avanzate')
-    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False}, av
+    assert av == {'luoghi': True, 'oggetti': True, 'relazioni': True, 'cronologia': False, 'mondo': False, 'discorsi': False}, av
     assert g.evaluate('() => P.eventi.length + P.voci.length + (P.scene[0].quando === "" ? 0 : 1)') == 0
     base2 = {**base, 'id': 'nuovo', 'estese': False, 'scene': [{'id': 's1', 'titolo': 'A', 'testo': 'x', 'quando': '1 maggio 1900'}], 'voci': [{'id': 'v1', 'nome': 'N'}]}
     importa(g, base2)
@@ -957,6 +957,202 @@ def prova_orbis_senza_file_system_access(g):
     assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0
     g.reload(); scheda(g, 'Mondo'); g.wait_for_selector('.orbis-lista')
     assert 'Seconda' in g.inner_text('.orbis-lista')
+
+
+# ---------- Discorsi ----------
+def progetto_discorsi(**altro):
+    return {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'disc', 'titolo': 'D', 'schema': 'viaggio', 'tipo': 'racconto',
+            'tappe': [{'id': f'v{i}', 'nome': f'Tappa {i}'} for i in range(1, 13)],
+            'personaggi': [{'id': 'e', 'nome': 'Elena'}],
+            'scene': [{'id': 's1', 'titolo': 'Inizio', 'testo': 'Era sera.', 'tappa': 'v1'}, {'id': 's2', 'titolo': 'Scontro', 'testo': 'Armi.', 'tappa': 'v8'}],
+            'discorsi': [{'id': 'd1', 'titolo': 'Ai soldati', 'tipo': 'battaglia', 'scena': 's1', 'chi': 'e', 'aChi': 'la folla', 'stesura': 'Uomini!',
+                          'risposte': {'battaglia.pericolo': 'Sono di più.', 'battaglia.identita': 'Fratelli.', 'comune.rischio': 'Il nome.'}}], **altro}
+
+
+def discorsi(g):
+    return g.evaluate('P.discorsi')
+
+
+def conferma_eliminazione(g, tipo):
+    g.click(f'#main button[data-a=togli][data-o={tipo}]')
+    g.click('dialog[open] button[value=si]')
+    g.wait_for_selector('#annulla', state='visible')
+
+
+def prova_discorsi_attivazione(g):
+    assert 'Discorsi' not in schede(g)
+    nuova_scena(g, 'x')
+    assert g.locator('[data-a=discInScena]').count() == 0
+    scheda(g, 'Progetto')
+    g.check('[data-av=discorsi]')
+    assert 'Discorsi' in schede(g)
+    salvato(g); g.reload()
+    assert 'Discorsi' in schede(g)
+
+
+def prova_discorsi_dati(g):
+    nuova_scena(g, 'x')
+    scheda(g, 'Progetto'); g.check('[data-av=discorsi]'); scheda(g, 'Discorsi')
+    g.click('[data-a=aggiungiD]')
+    assert g.locator('#main .dove').count() == 0 and g.locator('textarea[data-o=dr]').count() == 4   # senza tipo: solo domande comuni
+    g.fill('input[data-k=titolo]', 'Addio al porto')
+    assert g.inner_text('.list button.on') == 'Addio al porto'
+    assert g.locator('select[data-k=tipo] optgroup').count() == 3 and g.locator('select[data-k=tipo] option').count() == 15
+    g.select_option('select[data-k=tipo]', 'addio')
+    assert 'chiudere un legame' in g.inner_text('#funzione') and 'Fuori posto' in g.inner_text('.dove')
+    g.fill('input[data-k=aChi]', 'il fratello')
+    g.fill('[data-k="comune.cambia"]', 'Restano soli.')
+    g.fill('[data-k="addio.ricordo"]', 'La barca.')
+    g.fill('[data-k=stesura]', 'Non torno più.')
+    assert g.inner_text('#contaD') == '3'
+    salvato(g)
+    assert g.evaluate('totale()') == 1          # la stesura non conta nel totale
+    atteso = discorsi(g)
+    assert atteso[0]['risposte'] == {'comune.cambia': 'Restano soli.', 'addio.ricordo': 'La barca.'}, atteso
+    g.reload(); scheda(g, 'Discorsi')
+    assert discorsi(g) == atteso and g.input_value('[data-k="addio.ricordo"]') == 'La barca.'
+    with g.expect_download() as d:
+        g.click('[data-a=esporta]')
+    dati = json.loads(Path(d.value.path()).read_text(encoding='utf-8'))
+    assert dati['schemaDati'] == 1
+    importa(g, {**dati, 'id': 'altro'})
+    assert g.evaluate('P.id') == 'altro' and discorsi(g) == atteso
+    # cambio di tipo e ritorno
+    scheda(g, 'Discorsi')
+    g.select_option('select[data-k=tipo]', 'invettiva')
+    assert g.locator('[data-k="addio.ricordo"]').count() == 0 and g.locator('[data-k="invettiva.colpo"]').count() == 1
+    g.select_option('select[data-k=tipo]', 'addio')
+    assert g.input_value('[data-k="addio.ricordo"]') == 'La barca.' and g.input_value('[data-k="comune.cambia"]') == 'Restano soli.'
+
+
+def prova_discorsi_stesura_e_scena(g):
+    importa(g, progetto_discorsi())
+    assert 'Discorsi' in schede(g)              # attiva da sola se ci sono discorsi
+    scheda(g, 'Discorsi')
+    g.click('[data-a=discPorta]')               # ordine dei passi, senza le domande comuni
+    assert g.input_value('[data-k=stesura]') == 'Uomini!\n\nFratelli.\n\nSono di più.'
+    g.fill('[data-k=stesura]', '')
+    assert g.is_disabled('[data-a=discInFondo]') and g.is_disabled('[data-a=discCopia]')
+    g.fill('[data-k=stesura]', 'Avanti!')
+    g.click('[data-a=discCopia]'); g.wait_for_function("document.querySelector('#discStato').textContent.includes('copiata')")
+    assert g.evaluate('navigator.clipboard.readText()') == 'Avanti!'
+    g.click('[data-a=discInFondo]')
+    testo = lambda: g.evaluate("P.scene.find(s => s.id === 's1').testo")
+    assert testo() == 'Era sera.\n\nAvanti!' and g.input_value('[data-k=stesura]') == 'Avanti!'
+    salvato(g)
+    g.click('#annullaBtn')
+    assert testo() == 'Era sera.' and discorsi(g)[0]['stesura'] == 'Avanti!'
+    g.select_option('select[data-o=di][data-k=scena]', '')
+    assert g.is_disabled('[data-a=discInFondo]')
+    # discorso libero: si portano le risposte alle domande comuni
+    g.select_option('select[data-k=tipo]', 'libero')
+    g.click('[data-a=discPorta]')
+    assert g.input_value('[data-k=stesura]') == 'Avanti!\n\nIl nome.'
+    # scheda Scene: elenco e creazione
+    g.select_option('select[data-o=di][data-k=scena]', 's2')
+    scheda(g, 'Scene'); g.click('[data-a=selS][data-id=s2]'); g.click('[data-a=apriD]')
+    assert g.input_value('input[data-k=titolo]') == 'Ai soldati'
+    scheda(g, 'Scene'); g.click('[data-a=discInScena]')
+    assert len(discorsi(g)) == 2 and g.input_value('select[data-o=di][data-k=scena]') == 's2'
+
+
+def prova_discorsi_tappe(g):
+    importa(g, progetto_discorsi())
+    scheda(g, 'Discorsi')
+    tappe = lambda: g.locator('.dove li').evaluate_all('v => v.map(x => x.dataset.tappa)')
+    assert tappe() == ['v7', 'v8', 'v11']
+    assert 'Scontro' in g.inner_text('.dove li[data-tappa=v8]') and 'nessuna scena' in g.inner_text('.dove li[data-tappa=v7]')
+    scheda(g, 'Trama'); g.fill('input[data-o=ta][data-id=v8]', 'La notte lunga'); conferma = g.locator('[data-a=togli][data-o=ta][data-id=v7]')
+    conferma.click(); g.click('dialog[open] button[value=si]')
+    scheda(g, 'Discorsi')
+    assert tappe() == ['v8', 'v11'] and 'La notte lunga' in g.inner_text('.dove li[data-tappa=v8]')
+    g.click('.dove [data-a=apriScena]')
+    assert g.input_value('input[data-k=titolo]') == 'Scontro'
+    scheda(g, 'Trama'); g.select_option('#schema', 'libera'); g.click('dialog[open] button[value=si]')
+    scheda(g, 'Discorsi')
+    assert tappe() == [] and 'subito prima dello scontro' in g.inner_text('.dove')
+
+
+def prova_discorsi_nessun_controllo(g):
+    dati = progetto_discorsi()
+    dati['discorsi'][0]['tipo'] = 'addio'       # un addio nella prima scena
+    importa(g, dati)
+    con = g.evaluate('controlli()')
+    assert g.evaluate('() => { const d = P.discorsi; P.discorsi = []; const c = controlli(); P.discorsi = d; return c; }') == con
+    scheda(g, 'Controlli')
+    assert 'discors' not in g.inner_text('#main').lower()
+
+
+def prova_discorsi_eliminazioni(g):
+    importa(g, progetto_discorsi())
+    scheda(g, 'Scene'); g.click('[data-a=selS][data-id=s1]'); conferma_eliminazione(g, 'sc')
+    assert discorsi(g)[0]['scena'] == '' and discorsi(g)[0]['stesura'] == 'Uomini!'
+    g.click('#annullaBtn'); assert discorsi(g)[0]['scena'] == 's1'
+    scheda(g, 'Personaggi'); conferma_eliminazione(g, 'pe')
+    assert discorsi(g)[0]['chi'] == ''
+    g.click('#annullaBtn'); assert discorsi(g)[0]['chi'] == 'e'
+    scheda(g, 'Discorsi'); conferma_eliminazione(g, 'di')
+    assert discorsi(g) == []
+    g.click('#annullaBtn'); assert g.input_value('[data-k=stesura]') == 'Uomini!'
+
+
+def prova_discorsi_dati_non_validi(g):
+    vecchio = progetto_discorsi(id='v16', avanzate={'luoghi': True, 'oggetti': False, 'relazioni': False, 'cronologia': False, 'mondo': False})
+    del vecchio['discorsi']
+    importa(g, vecchio)
+    assert discorsi(g) == [] and 'Discorsi' not in schede(g) and 'Luoghi' in schede(g)
+    importa(g, progetto_discorsi(id='rotto', discorsi=[
+        {'id': 'a', 'tipo': 'inventato', 'risposte': 'no'}, {'id': 'b', 'tipo': 'toString', 'risposte': [1, 2], 'titolo': 5},
+        {'id': 'c', 'tipo': 'addio', 'scena': 'manca', 'chi': 'manca', 'risposte': {'addio.fine': 3, 'addio.ricordo': 'sì', 'senza-punto': 'x'}}, None, 'x']))
+    d = discorsi(g)
+    assert [x['tipo'] for x in d] == ['', '', 'addio'] and [x['risposte'] for x in d] == [{}, {}, {'addio.ricordo': 'sì'}] and d[1]['titolo'] == ''
+    scheda(g, 'Discorsi')
+    for i in range(3):
+        g.click(f'#main [data-a=selD] >> nth={i}')
+        assert g.locator('#main .discorso').count() == 1 and g.is_disabled('[data-a=discInFondo]')
+    importa(g, progetto_discorsi(id='nonelenco', discorsi={'a': 1}))
+    assert discorsi(g) == []
+
+
+def prova_discorsi_contenuti(g):
+    r = g.evaluate("""() => {
+      const id = new Set(Object.values(SCHEMI).flatMap(s => s[1].map(t => t.id))), male = [], unici = a => new Set(a).size === a.length;
+      for (const [k, t] of Object.entries(DISCORSI_TIPI)) {
+        for (const x of t.tappe) if (!id.has(x)) male.push(k + ': ' + x);
+        if (!unici(t.passi.map(p => p[0])) || !unici(t.tappe)) male.push(k + ': doppioni');
+        if (k !== 'libero' && !['nome', 'funzione', 'posizione', 'fuori', 'tecniche', 'rischi', 'esempi'].every(c => t[c])) male.push(k + ': campi');
+      }
+      const nei = DISCORSI_GRUPPI.flatMap(x => x[1]);
+      if (JSON.stringify([...nei, 'libero'].sort()) !== JSON.stringify(Object.keys(DISCORSI_TIPI).sort())) male.push('gruppi');
+      if (!unici(DISCORSI_COMUNI.map(p => p[0]))) male.push('comuni');
+      return {male, n: nei.length}; }""")
+    assert r == {'male': [], 'n': 13}, r
+
+
+def prova_discorsi_cerca(g):
+    importa(g, progetto_discorsi())
+    g.click('#apriCerca'); g.check('#ctutto')
+    g.fill('#cq', 'Fratelli')                   # nelle risposte
+    assert g.locator('.trovato').count() == 1 and 'risposta' in g.inner_text('.trovato')
+    g.fill('#cr', 'Sorelle'); g.click('#csost')
+    g.wait_for_function("P.discorsi[0].risposte['battaglia.identita'] === 'Sorelle.'")
+    g.fill('#cq', 'Uomini')                     # nella stesura
+    assert g.locator('.trovato').count() == 1
+    g.click('[data-vai]')
+    assert g.evaluate('document.activeElement.dataset.k') == 'stesura' and g.evaluate('getSelection().toString()') == 'Uomini'
+
+
+def prova_discorsi_schermo_stretto(g):
+    dati = progetto_discorsi()
+    dati['scene'][1]['titolo'] = 'Un titolo di scena molto lungo ' * 5
+    importa(g, dati)
+    for larghezza in (390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800})
+        for nome in ('Discorsi', 'Scene'):
+            scheda(g, nome)
+            if nome == 'Discorsi':
+                g.click('.spunti summary')
+            assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, (nome, larghezza)
 
 
 def main():

@@ -80,6 +80,7 @@ def main():
         '@@STILE@@': leggi(SRC / 'stile.css'),
         '@@LETTORE@@': leggi(SRC / 'orbis-lettore.js'),
         '@@ORBIS@@': leggi(SRC / 'orbis.js'),
+        '@@DISCORSI@@': leggi(SRC / 'discorsi.js'),
         '@@APP@@': leggi(SRC / 'app.js'),
         '@@CARATTERI@@': caratteri(),
         '@@CONTRARI@@': contrari(),

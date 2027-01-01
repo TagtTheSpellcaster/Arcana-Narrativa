@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Arcana Narrativa 1.6 - pianificazione e stesura di racconti e romanzi
+  Arcana Narrativa 1.7 - pianificazione e stesura di racconti e romanzi
   Copyright (C) 2026 gli autori di Arcana Narrativa
   SPDX-License-Identifier: GPL-3.0-or-later
   Software libero, distribuito SENZA ALCUNA GARANZIA. Vedi il file LICENSE.
@@ -276,6 +276,16 @@ textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dot
 #stato.avviso-json{color:var(--warn);font-weight:600}
 .rel.compatta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px}
 
+/* discorsi */
+.discorso h3{margin:16px 0 8px}
+.discorso label b{color:var(--ink)}
+.discorso textarea.testo{min-height:240px}
+.discorso .dove p{margin:0 0 8px}.discorso .dove ul{list-style:none;margin:0 0 8px;padding:0}
+.discorso .dove li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.discorso .dove li button{padding:2px 8px;font-size:13px;text-align:left;overflow-wrap:anywhere;min-width:0}
+.discorso .spunti,.discorso .porta{margin:12px 0}
+.discorso .nota-finale{margin:14px 0 0}
+
 /* consultazione di Orbis Fictus nella scheda Mondo */
 .orbis-sezioni{margin-bottom:12px}
 .orbis-avviso{border-left:4px solid var(--warn);padding-left:8px}
@@ -500,6 +510,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <li>Ogni riga è un paragrafo. Per un asterisco vero e proprio scrivi <code>\*</code>. Il file salvato resta testo semplice: si può aprire anche con un programma qualsiasi.</li>
 <li><b>Cronologia</b> (scheda avanzata, da attivare in Progetto): scene, eventi e relazioni in ordine di tempo, secondo il campo <b>Quando</b>, cioè il momento in cui i fatti accadono nella storia, non quando li racconti. Serve per i gialli (il delitto avviene prima dell’inizio) e per i flashback. Gli <b>eventi</b> sono fatti fuori scena, con un titolo, un momento e una scena collegata facoltativa. Scrivi il momento come data («14/03/1894 21:30», «14 marzo 1894», «1894-03-14») e le date si ordinano per data; altri testi («Giorno 3, 22:00», «Anno 1203») si ordinano alfabeticamente con i numeri in ordine naturale, dopo le date. Usa sempre lo stesso formato. Le scene e gli eventi senza data stanno in fondo, in «Senza data».</li>
 <li><b>Mondo</b> (scheda avanzata): voci libere con nome, categoria e descrizione per ciò che non è un personaggio, un luogo o un oggetto: sistema magico, fazioni, religioni, lingue, storia. Le categorie sono libere; la lista le raggruppa.</li>
+<li><b>Discorsi</b> (scheda avanzata, da attivare in Progetto): aiuta a preparare il discorso di un personaggio (esortazione, addio, arringa, invettiva…). Scegli un tipo: trovi la sua funzione, dove metterlo nello schema del progetto e alcune domande, tutte facoltative. La posizione è un’indicazione, mai un vincolo. «Porta le risposte nella stesura» aggiunge in fondo alla stesura le risposte ai passi del tipo (nel discorso libero, alle domande comuni); «Aggiungi in fondo alla scena» accoda la stesura al testo della scena collegata, senza virgolette né trattini di dialogo. Le parole della stesura contano nel totale solo quando sono in una scena. Cambiando tipo le risposte non si perdono: ricompaiono tornando al tipo di prima. Dalla scheda Scene, «+ Discorso» ne crea uno già collegato.</li>
 <li><b>Orbis Fictus</b> (nella scheda Mondo): collega un file <code>.orbis.json</code> per consultare un mondo creato con Orbis Fictus: ricerca, tipi, descrizioni, date con il giorno della settimana, relazioni e festività. È in sola lettura: il mondo si modifica in Orbis Fictus. In Chrome il file viene riletto quando torni a questa finestra, se è cambiato; negli altri browser resta una copia, da aggiornare scegliendo di nuovo il file. Il collegamento vale per questo browser e non entra in «Salva JSON»: su un altro dispositivo scegli di nuovo il file.</li>
 <li><b>Stampa / PDF</b> (pulsante in alto, o Ctrl+P): stampa sempre la Lettura, senza barre, indice e commenti, con ogni capitolo su una nuova pagina. Per ottenere un PDF scegli «Salva come PDF» come stampante.</li>
 <li><b>Importa testo</b> (in Progetto): apre un file .md o .txt, o un testo incollato, e lo divide in scene sugli stacchi («* * *») o sui titoli (<code>#</code>); nei romanzi i titoli di livello 1 possono diventare capitoli. Le scene si aggiungono a quelle esistenti, dopo una copia di sicurezza.</li>
@@ -589,7 +600,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="annulla" role="status" hidden><span></span><button type="button" id="annullaBtn">Annulla</button></div>
-<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 1.6 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
+<footer><div>Officina degli Enigmi – Copyright © 2026 by Alessandro Valli</div><div>Arcana Narrativa 1.7 · GPL-3.0 · I dati restano in questo browser: per cambiare dispositivo usa «Salva JSON».</div></footer>
 
 <!-- Dizionario dei sinonimi italiano (LibreOffice, th_it_IT 5.1.1), compresso con gzip e non modificato.
      Copyright (C) 2004-2008 Daniela Volta; 2008 Giovanni Zuliani; 2006-2008 Davide Prina;
@@ -2445,6 +2456,242 @@ document.addEventListener('keydown', e => {
 addEventListener('focus', () => rileggiOrbis());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rileggiOrbis(); });
 
+/* ---------- Contenuti della scheda «Discorsi» ----------
+   Solo testi: la logica è in app.js. La classificazione è una sintesi di lavoro, non una tassonomia ufficiale.
+   Le chiavi dei tipi e dei passi sono salvate nei progetti («battaglia.pericolo»): non vanno cambiate.
+   «tappe» usa gli id delle tappe predefinite in app.js; nei testi, *…* è il corsivo. */
+// [chiave, nome, domanda]
+const DISCORSI_COMUNI = [
+  ['cambia', 'Che cosa cambia', 'Che cosa è diverso, nella storia o in chi ascolta, quando il discorso finisce?'],
+  ['resistenza', 'Resistenza', 'Che cosa pensa o teme chi ascolta, prima che il discorso cominci?'],
+  ['rischio', 'Rischio', 'Che cosa mette in gioco, di suo, chi parla?'],
+  ['immagine', 'Immagine concreta', 'Quale oggetto, luogo o ricordo può sostituire una parola astratta come «onore» o «libertà»?']
+];
+const DISCORSI_TIPI = {
+  battaglia: {
+    nome: 'Esortazione prima della battaglia',
+    funzione: 'trasformare la paura in azione.',
+    posizione: 'subito prima dello scontro, quando l’esito è incerto e non si può più tornare indietro. Dopo il discorso, l’azione parte senza altre scene intermedie.',
+    fuori: 'dopo la battaglia, o ricordato da un superstite, diventa ironico o tragico, perché il lettore ne conosce il prezzo.',
+    passi: [
+      ['identita', 'Appello', 'Con quale nome chi parla chiama chi ascolta, e che cosa li unisce?'],
+      ['pericolo', 'Pericolo ammesso', 'Quale verità sfavorevole viene detta apertamente?'],
+      ['posta', 'Posta in gioco', 'Che cosa va perduto se nessuno combatte?'],
+      ['ordine', 'Ordine finale', 'Quale gesto preciso segue l’ultima parola?']
+    ],
+    tecniche: 'anafora, imperativi, prima persona plurale, frasi sempre più brevi.',
+    varianti: 'rinvio (la sconfitta verrà, ma non oggi); accettazione della morte (nessuna promessa di vittoria); i pochi (l’inferiorità numerica diventa un privilegio).',
+    rischi: 'promettere una vittoria certa; parlare a soldati già convinti.',
+    esempi: 'Théoden ai Campi del Pelennor; *Enrico V*, discorso di San Crispino.',
+    tappe: ['v7', 'v8', 'v11', 'p15', 'p16', 'g13', 'g14', 'h4', 'w6', 'w7', 't2', 't3']
+  },
+  motivazionale: {
+    nome: 'Motivazionale',
+    funzione: 'ridare fiducia a chi sta per rinunciare.',
+    posizione: 'dopo una sconfitta e prima del nuovo tentativo.',
+    fuori: 'prima di ogni difficoltà rivela un personaggio che ha paura, o che vende qualcosa.',
+    passi: [
+      ['diagnosi', 'Diagnosi', 'Qual è la situazione, detta senza attenuarla?'],
+      ['esperienza', 'Esperienza', 'Quale fallimento proprio racconta chi parla?'],
+      ['principio', 'Principio', 'Che cosa ne ha imparato, in una frase?'],
+      ['scelta', 'Scelta', 'Quale decisione resta a chi ascolta?']
+    ],
+    tecniche: 'passaggio da «voi» a «noi», esempi minimi, una metafora sola portata fino in fondo.',
+    rischi: 'massime generiche; un cambiamento di umore troppo rapido in chi ascolta.',
+    esempi: 'il discorso dello spogliatoio in *Ogni maledetta domenica*.',
+    tappe: ['v6', 'v7', 'v10', 'p13', 'p25', 'g10', 'g12', 'g13', 'h4', 'h6', 'w5', 'w6', 't2', 'k2']
+  },
+  rivolta: {
+    nome: 'Chiamata alla rivolta',
+    funzione: 'trasformare una folla passiva in un gruppo che agisce.',
+    posizione: 'quando l’ingiustizia è già stata mostrata al lettore e manca solo chi la nomini.',
+    fuori: 'in apertura, prima che si conosca l’ingiustizia, lascia il dubbio se chi parla sia un liberatore o un demagogo.',
+    passi: [
+      ['ingiustizia', 'Ingiustizia', 'Quale fatto, visto da tutti, nessuno ha ancora nominato?'],
+      ['responsabile', 'Responsabile', 'Chi ne risponde?'],
+      ['crepa', 'Crepa', 'Che cosa prova che quel potere può cadere?'],
+      ['azione', 'Azione', 'Che cosa deve fare la folla, adesso?']
+    ],
+    tecniche: 'domande retoriche, antitesi, ripetizione che la folla può riprendere.',
+    rischi: 'enunciare il tema del libro; una folla che reagisce tutta allo stesso modo.',
+    esempi: 'il finale de *Il grande dittatore*; *Quinto potere*.',
+    tappe: ['v5', 'v10', 'p9', 'p10', 'g6', 'g14', 'h3', 'h7', 'w4', 't2', 't3', 'k3']
+  },
+  elogio: {
+    nome: 'Elogio funebre',
+    funzione: 'dare un senso a una morte e ricomporre chi resta.',
+    posizione: 'dopo la perdita, nella pausa che precede la ripresa dell’azione.',
+    fuori: 'in apertura presenta il morto come centro assente della storia; pronunciato per un vivo, crea inquietudine o commedia.',
+    passi: [
+      ['ritratto', 'Ritratto', 'Quale gesto piccolo e vero descrive il morto?'],
+      ['perdita', 'Perdita', 'Che cosa non accadrà più?'],
+      ['ombra', 'Ombra', 'Quale difetto o conflitto si può ammettere?'],
+      ['eredita', 'Eredità', 'Che cosa passa ai vivi?']
+    ],
+    tecniche: 'aneddoto, passaggio dall’imperfetto al presente, tono basso.',
+    varianti: 'elogio manipolatorio (lodare per spingere all’azione); elogio reticente (ciò che viene taciuto conta più del resto).',
+    rischi: 'santificare il morto; dire al lettore che cosa deve provare.',
+    esempi: 'Antonio nel *Giulio Cesare*; Pericle in Tucidide.',
+    tappe: ['v8', 'v9', 'v10', 'p8', 'g11', 'g12', 'h6', 'w5', 't2', 't3', 'k4']
+  },
+  arringa: {
+    nome: 'Arringa',
+    funzione: 'ottenere un giudizio da chi ha il potere di decidere.',
+    posizione: 'dopo che le prove sono note al lettore e prima del verdetto.',
+    fuori: 'in apertura, il resto del romanzo diventa la verifica di ciò che è stato sostenuto.',
+    passi: [
+      ['esordio', 'Esordio', 'Come si guadagna l’ascolto di chi giudica?'],
+      ['fatti', 'Narrazione', 'In quale ordine conviene raccontare i fatti?'],
+      ['prove', 'Prove', 'Qual è la prova decisiva?'],
+      ['confutazione', 'Confutazione', 'Qual è l’argomento avversario più forte, e come si risponde?'],
+      ['perorazione', 'Perorazione', 'Che cosa si chiede, con precisione?']
+    ],
+    tecniche: 'ordine logico, concessioni parziali, emozione riservata alla chiusa.',
+    rischi: 'introdurre qui un fatto decisivo che il lettore non poteva conoscere, soprattutto in un giallo.',
+    esempi: 'Atticus Finch ne *Il buio oltre la siepe*.',
+    tappe: ['v11', 'p24', 'p27', 'p28', 'g14', 'h6', 'h7', 'w7', 't3', 'k3']
+  },
+  addio: {
+    nome: 'Addio',
+    funzione: 'chiudere un legame o una vita.',
+    posizione: 'poco prima della separazione, quando è già inevitabile. Meglio se chi parla ha poco tempo.',
+    fuori: 'come incipit pone subito due domande, chi se ne va e perché, e il romanzo può rispondere a ritroso.',
+    passi: [
+      ['fine', 'Riconoscimento', 'Con quali parole si ammette che è finita?'],
+      ['ricordo', 'Ricordo', 'Quale momento condiviso torna, e perché proprio quello?'],
+      ['lascito', 'Lascito', 'Che cosa resta a chi rimane: un oggetto, un compito, un perdono?'],
+      ['taciuto', 'Non detto', 'Che cosa chi parla non riesce a dire?'],
+      ['congedo', 'Congedo', 'Qual è l’ultimo gesto?']
+    ],
+    tecniche: 'sottrazione, parole semplici, dettagli concreti, silenzi.',
+    varianti: 'in punto di morte; separazione per scelta; addio che solo uno dei due sa essere tale.',
+    rischi: 'dire tutto; un morente troppo eloquente.',
+    esempi: 'Rick in *Casablanca*; Boromir; Roy Batty in *Blade Runner*.',
+    tappe: ['v5', 'v8', 'v12', 'p1', 'p11', 'p31', 'g6', 'g11', 'g15', 'h3', 'h6', 'h8', 'w5', 'w7', 't1', 't3', 'k4']
+  },
+  mentore: {
+    nome: 'Discorso del mentore',
+    funzione: 'cambiare il modo in cui il protagonista vede il problema.',
+    posizione: 'nel momento del dubbio, prima di una prova. Il senso pieno può emergere molto più tardi.',
+    fuori: 'dopo la prova non aiuta più: diventa un rimprovero o una confessione.',
+    passi: [
+      ['dubbio', 'Dubbio', 'Quale domanda pone, o evita, l’allievo?'],
+      ['rovesciamento', 'Nuovo sguardo', 'Quale aspetto del problema non aveva considerato?'],
+      ['limite', 'Limite', 'Che cosa il mentore non sa, o non vuole dire?'],
+      ['frase', 'Frase da ricordare', 'Quale frase potrà tornare più avanti, con un altro significato?']
+    ],
+    tecniche: 'dialogo e non monologo, domande, esempi indiretti.',
+    varianti: 'ruoli invertiti (è l’allievo a sostenere il maestro); mentore in errore.',
+    rischi: 'fornire la soluzione; parlare per proverbi.',
+    esempi: 'Gandalf a Moria; Sam a Osgiliath, nel film.',
+    tappe: ['v4', 'v7', 'p12', 'p14', 'g7', 'g12', 'h4', 'w3', 'w5', 't2', 'k2']
+  },
+  reclutamento: {
+    nome: 'Reclutamento',
+    funzione: 'convincere qualcuno a varcare una soglia.',
+    posizione: 'dopo che il disagio del protagonista è stato mostrato e prima della sua decisione.',
+    fuori: 'a storia avanzata, rivolto a un nemico o a chi aveva già rifiutato, misura quanto sono cambiati i rapporti.',
+    passi: [
+      ['disagio', 'Disagio', 'Quale inquietudine di chi ascolta viene nominata?'],
+      ['rivelazione', 'Rivelazione parziale', 'Che cosa si rivela, e che cosa si tace?'],
+      ['prezzo', 'Prezzo', 'Che cosa costa accettare?'],
+      ['bivio', 'Bivio', 'Quali sono le due strade, e quando scade la scelta?']
+    ],
+    tecniche: 'informazioni incomplete, attenzione alla persona, chiusura su una domanda.',
+    rischi: 'spiegare tutto il mondo narrativo; un sì immediato.',
+    esempi: 'Morpheus in *Matrix*.',
+    tappe: ['v2', 'v3', 'v4', 'p9', 'p10', 'g4', 'g5', 'h2', 'h3', 'w2', 't1']
+  },
+  dichiarazione: {
+    nome: 'Dichiarazione d’amore',
+    funzione: 'esporsi a un possibile rifiuto.',
+    posizione: 'quando tacere costa ormai più che parlare; di solito dopo un ostacolo o una separazione.',
+    fuori: 'troppo presto crea squilibrio fra i due; troppo tardi, a chi non può più ascoltare, diventa un addio.',
+    passi: [
+      ['occasione', 'Occasione', 'Perché proprio adesso?'],
+      ['dettagli', 'Dettagli', 'Che cosa ha notato dell’altro che nessuno nota?'],
+      ['ammissione', 'Ammissione', 'Qual è la frase più difficile da dire?'],
+      ['attesa', 'Attesa', 'Che cosa accade nel silenzio dopo?']
+    ],
+    tecniche: 'esitazioni, correzioni, particolari quotidiani.',
+    rischi: 'aggettivi generici; una risposta scontata.',
+    esempi: 'il finale di *Harry, ti presento Sally…*',
+    tappe: ['v9', 'v11', 'v12', 'p31', 'g9', 'g14', 'h5', 'h8', 'w4', 'w7', 't2', 't3', 'k3', 'k4']
+  },
+  invettiva: {
+    nome: 'Invettiva',
+    funzione: 'rompere un rapporto o smascherare qualcuno.',
+    posizione: 'quando la tensione accumulata trova un pretesto, spesso minimo.',
+    fuori: 'in apertura, senza antefatti, il lettore parteggia per chi viene accusato, e si può poi smentirlo.',
+    passi: [
+      ['innesco', 'Innesco', 'Quale fatto, anche piccolo, fa scattare l’accusa?'],
+      ['accuse', 'Accuse', 'Quali colpe, dalla meno grave alla più grave?'],
+      ['colpo', 'Colpo', 'Quale verità non si potrà più ritirare?'],
+      ['dopo', 'Dopo', 'Che cosa prova chi ha parlato, appena finito?']
+    ],
+    tecniche: '«tu» ripetuto, accumulazione, climax, chiusa secca.',
+    rischi: 'accuse tutte della stessa intensità; un bersaglio che non reagisce.',
+    esempi: 'le *Catilinarie* di Cicerone.',
+    tappe: ['v6', 'v8', 'v10', 'p28', 'g10', 'g11', 'h6', 'w5', 't2', 'k3']
+  },
+  antagonista: {
+    nome: 'Monologo dell’antagonista',
+    funzione: 'esporre una logica coerente, che metta in difficoltà quella del protagonista.',
+    posizione: 'nel confronto diretto, quando l’antagonista crede di avere il controllo.',
+    fuori: 'in apertura, senza dire chi parla, il lettore può dargli ragione prima di sapere chi è.',
+    passi: [
+      ['ragione', 'Ragione', 'In che cosa ha ragione?'],
+      ['specchio', 'Specchio', 'Che cosa ha in comune con il protagonista?'],
+      ['motivo', 'Motivo di parlare', 'Che cosa vuole ottenere parlando, invece di agire?'],
+      ['incrinatura', 'Incrinatura', 'Quale parola tradisce la sua debolezza?']
+    ],
+    tecniche: 'calma, cortesia, argomenti verificabili, lessico preciso.',
+    rischi: 'spiegare il piano; parlare solo per dare al protagonista il tempo di liberarsi.',
+    esempi: 'il colonnello Jessep in *Codice d’onore*.',
+    tappe: ['v8', 'v11', 'p6', 'p16', 'p28', 'g9', 'g10', 'g14', 'h4', 'h6', 'w3', 'w5', 't2', 't3']
+  },
+  trauma: {
+    nome: 'Racconto del trauma',
+    funzione: 'spiegare un personaggio attraverso un episodio passato.',
+    posizione: 'in una pausa prima del pericolo, dopo che il comportamento da spiegare è già stato visto.',
+    fuori: 'in apertura toglie il mistero ma crea attesa: il lettore sa ciò che gli altri personaggi ignorano.',
+    passi: [
+      ['appiglio', 'Appiglio', 'Quale oggetto, domanda o cicatrice avvia il racconto?'],
+      ['cronaca', 'Cronaca', 'Che cosa accadde, in ordine, senza commenti?'],
+      ['dettaglio', 'Dettaglio', 'Quale particolare marginale è rimasto impresso?'],
+      ['silenzio', 'Omissione', 'Che cosa viene saltato, e chi se ne accorge?']
+    ],
+    tecniche: 'tono piatto, numeri e orari, emozione trattenuta.',
+    rischi: 'usare il trauma come giustificazione completa; un ascoltatore che commenta troppo.',
+    esempi: 'Quint ne *Lo squalo*.',
+    tappe: ['v7', 'v9', 'p12', 'p27', 'g7', 'g12', 'h4', 'h5', 'w4', 'w6', 't2', 'k2', 'k3']
+  },
+  soliloquio: {
+    nome: 'Soliloquio',
+    funzione: 'mostrare una decisione mentre si forma.',
+    posizione: 'fra l’evento che impone la scelta e la scelta stessa.',
+    fuori: 'dopo la decisione diventa giustificazione, e chi parla può mentire a se stesso.',
+    passi: [
+      ['dilemma', 'Dilemma', 'Quali sono le due possibilità, entrambe costose?'],
+      ['pro', 'Prima voce', 'Qual è l’argomento migliore per agire?'],
+      ['contro', 'Seconda voce', 'Qual è l’argomento migliore per non agire?'],
+      ['svolta', 'Svolta', 'Quale pensiero inatteso sposta l’equilibrio, o lo blocca?']
+    ],
+    tecniche: 'domande, interruzioni, ritorni sullo stesso punto; discorso diretto o indiretto libero.',
+    rischi: 'riassumere la trama; un pensiero troppo ordinato.',
+    esempi: 'Amleto.',
+    tappe: ['v3', 'v7', 'v11', 'p10', 'p25', 'g5', 'g12', 'h2', 'h3', 'h7', 'w2', 'w6', 't1', 't2', 't3', 'k3']
+  },
+  libero: {nome: 'Discorso libero', passi: [], tappe: []}
+};
+// gruppi del menu Tipo; «libero» resta fuori
+const DISCORSI_GRUPPI = [
+  ['A un gruppo', ['battaglia', 'motivazionale', 'rivolta', 'elogio', 'arringa']],
+  ['A una persona', ['addio', 'mentore', 'reclutamento', 'dichiarazione', 'invettiva']],
+  ['Rivelano chi parla', ['antagonista', 'trauma', 'soliloquio']]
+];
+const DISCORSI_NOTA = 'Prova a togliere il discorso dalla scena: se non cambia nulla, forse non serve. La frase più forte sta di solito alla fine, seguita da un’azione.';
+
 
 'use strict';
 /* ---------- Carte ---------- */
@@ -2607,11 +2854,11 @@ function daMovimenti(movimenti) {
     .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
 }
 // schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
-const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo']];
+const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo'], ['discorsi', 'Discorsi']];
 function avanzate(d) {
   const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
   const haQuando = [d.scene, d.relazioni].some(l => Array.isArray(l) && l.some(x => x && typeof x.quando === 'string' && x.quando.trim()));
-  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci'])};
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci']), discorsi: pieno(['discorsi'])};
   // il vecchio interruttore unico («estese») riguardava solo le prime tre schede
   return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : typeof d.estese === 'boolean' && ['luoghi', 'oggetti', 'relazioni'].includes(k) ? d.estese : auto[k]]));
 }
@@ -2641,6 +2888,9 @@ function normalizza(d) {
     relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note','quando']), altro: x.altro === true})),
     eventi: arr(d.eventi).map(x => ({id: id(x.id), ...pick(x, ['titolo','quando','scena','nota'])})),
     voci: arr(d.voci).map(x => ({id: id(x.id), ...pick(x, ['nome','categoria','descrizione'])})),
+    // risposte: chiavi «tipo.passo»; restano anche quelle dei tipi non scelti
+    discorsi: arr(d.discorsi).map(x => ({id: id(x.id), ...pick(x, ['titolo','scena','chi','aChi','stesura']), tipo: typeof x.tipo === 'string' && Object.hasOwn(DISCORSI_TIPI, x.tipo) ? x.tipo : '',
+      risposte: Object.fromEntries(Object.entries(x.risposte && typeof x.risposte === 'object' ? x.risposte : {}).filter(([k, v]) => /^\w+\.\w+$/.test(k) && typeof v === 'string'))})),
     scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note','quando']), presenti: str(x.presenti),
       commenti: arr(x.commenti).map(c => ({id: id(c.id), ...pick(c, ['testo','cit','mostra','prima','dopo','creato']), pos: Number.isFinite(c.pos) ? c.pos : 0}))}))
   };
@@ -2763,7 +3013,7 @@ function stato() {
 }
 function apri(pr) {
   P = pr; nascondiAnnulla(); if (typeof P.paroleTot !== 'number') P.paroleTot = totale(); salvato = pr.modificato; selP = P.personaggi[0]?.id ?? null; selS = P.scene[0]?.id ?? null;
-  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
+  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selD = P.discorsi[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
   try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
   copie = []; fr = null; fileStato = '';
   disegna(); stato(); mostraCopie(); mostraFile(); mostraOrbis();
@@ -2782,8 +3032,9 @@ const campo = (et, o, k, id = '', area = false, extra = '') => {
 const opzioni = (voci, sel) => voci.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 const scelta = (et, o, k, id, voci) => `<label>${et}<select data-o="${o}" data-id="${id}" data-k="${k}">${opzioni(voci, (o === 'p' ? P : trova(o, id))[k])}</select></label>`;
 const spunte = (et, o, k, id, voci) => `<fieldset><legend>${et}</legend>${voci.map(([v, t]) => `<label><input type="checkbox" data-o="${o}" data-id="${id}" data-k="${k}" value="${esc(v)}" ${trova(o, id)[k].includes(v) ? 'checked' : ''}>${esc(t)}</label>`).join('') || '<span class="mut">Nessuna voce.</span>'}</fieldset>`;
-const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni', ev: 'eventi', vc: 'voci'};
-function trova(o, id) { return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
+const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni', ev: 'eventi', vc: 'voci', di: 'discorsi'};
+// «dr»: le risposte di un discorso, così campi e gestori generici le trattano come un oggetto qualsiasi
+function trova(o, id) { if (o === 'dr') return trova('di', id).risposte; return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
 const nomeP = p => p.nome || 'Senza nome';
 const nomeS = s => s.titolo || 'Scena senza titolo';
 const parole = t => (t.replace(/<\/?u>/g, '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
@@ -3662,7 +3913,71 @@ function vistaRelazioni() {
 }
 const relazioniScena = s => `<fieldset><legend>Relazioni stabilite in questa scena</legend><div class="list">${linkR(P.relazioni.filter(r => r.scena === s.id))}</div><button type="button" data-a="relInScena" data-id="${s.id}">+ Relazione</button></fieldset>`;
 
+// scheda Discorsi: domande e posizione consigliata per il discorso di un personaggio (contenuti in discorsi.js)
+let selD = null;
+const nomeD = d => d.titolo || 'Discorso senza titolo';
+const tipoD = d => DISCORSI_TIPI[d.tipo] || DISCORSI_TIPI.libero;
+// chiavi delle risposte da portare nella stesura: i passi del tipo; senza passi, le domande comuni
+const chiaviPasso = d => tipoD(d).passi.length ? tipoD(d).passi.map(([k]) => `${d.tipo}.${k}`) : DISCORSI_COMUNI.map(([k]) => 'comune.' + k);
+const risposteD = d => chiaviPasso(d).map(k => (d.risposte[k] || '').trim()).filter(Boolean);
+// tutte le chiavi previste dai contenuti, per la ricerca
+const CHIAVI_RISPOSTE = [['comune', DISCORSI_COMUNI], ...Object.entries(DISCORSI_TIPI).map(([t, v]) => [t, v.passi])].flatMap(([t, passi]) => passi.map(([k]) => `${t}.${k}`));
+// aggiunge un testo dopo una riga vuota, senza toccare quello che c'è
+const accoda = (testo, nuovo) => !testo.trim() ? nuovo : testo + (testo.endsWith('\n\n') ? '' : testo.endsWith('\n') ? '\n' : '\n\n') + nuovo;
+function nuovoDiscorso(scena = '') {
+  const d = {id: uid(), titolo: '', tipo: '', scena, chi: '', aChi: '', stesura: '', risposte: {}};
+  P.discorsi.push(d); selD = d.id; vista = 'Discorsi'; tocca();
+}
+function doveMetterlo(t) {
+  if (!t.posizione) return '';
+  const tappe = P.schema === 'libera' ? [] : P.tappe.filter(x => t.tappe.includes(x.id));
+  const scene = id => P.scene.filter(s => s.tappa === id).map(s => `<button type="button" data-a="apriScena" data-id="${s.id}">${P.scene.indexOf(s) + 1}. ${esc(nomeS(s))}</button>`).join('') || '<span class="mut">nessuna scena assegnata</span>';
+  return `<fieldset class="dove"><legend>Dove metterlo</legend><p><b>Posizione consigliata:</b> ${inRiga(t.posizione)}</p>
+    ${tappe.length ? `<p class="mut">Tappe adatte nello schema del progetto, con le scene già assegnate:</p><ul>${tappe.map(x => `<li data-tappa="${x.id}"><span>${esc(x.nome || 'Tappa senza nome')}</span> ${scene(x.id)}</li>`).join('')}</ul>` : ''}
+    <p><b>Fuori posto:</b> ${inRiga(t.fuori)}</p></fieldset>`;
+}
+function vistaDiscorsi() {
+  if (!P.discorsi.some(x => x.id === selD)) selD = P.discorsi[0]?.id ?? null;
+  const d = P.discorsi.find(x => x.id === selD);
+  const lista = P.discorsi.map(x => `<button data-a="selD" data-id="${x.id}" class="${x.id === selD ? 'on' : ''}">${esc(nomeD(x))}</button>`).join('');
+  let dettaglio = '<p class="mut">Un discorso è un momento in cui un personaggio parla a lungo: un’esortazione, un addio, un’arringa, un soliloquio. Qui trovi domande per prepararlo e indicazioni su dove metterlo. Il testo lo scrivi tu.</p>';
+  if (d) {
+    const t = tipoD(d), voci = ks => ks.map(k => `<option value="${k}" ${k === d.tipo ? 'selected' : ''}>${esc(DISCORSI_TIPI[k].nome)}</option>`).join('');
+    const domande = (pref, passi) => passi.map(([k, nome, domanda]) => campo(`<b>${esc(nome)}</b> · ${esc(domanda)}`, 'dr', `${pref}.${k}`, d.id, true)).join('');
+    const altro = [['Tecniche', t.tecniche], ['Varianti', t.varianti], ['Rischi', t.rischi], ['Esempi', t.esempi]].filter(([, v]) => v);
+    dettaglio = `<div class="card discorso">${campo('Titolo', 'di', 'titolo', d.id)}
+      <div class="g2"><label>Tipo<select data-o="di" data-id="${d.id}" data-k="tipo"><option value="">—</option>${DISCORSI_GRUPPI.map(([g, ks]) => `<optgroup label="${g}">${voci(ks)}</optgroup>`).join('')}${voci(['libero'])}</select></label>
+      ${scelta('Scena (facoltativa)', 'di', 'scena', d.id, [['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])])}
+      ${scelta('Chi parla (facoltativo)', 'di', 'chi', d.id, [['', '—'], ...P.personaggi.map(p => [p.id, nomeP(p)])])}
+      ${campo('A chi', 'di', 'aChi', d.id, false, 'placeholder="una persona, una folla, se stesso…"')}</div>
+      <p class="mut">${d.tipo ? '' : 'Scegli un tipo per avere domande specifiche e una posizione consigliata. '}La classificazione dei tipi è una sintesi di lavoro, non una tassonomia ufficiale.</p>
+      ${t.funzione ? `<p id="funzione"><b>Funzione:</b> ${inRiga(t.funzione)}</p>` : ''}
+      ${doveMetterlo(t)}
+      <h3>Domande comuni</h3>${domande('comune', DISCORSI_COMUNI)}
+      ${t.passi.length ? `<h3>Passi: ${esc(t.nome)}</h3>${domande(d.tipo, t.passi)}` : ''}
+      ${altro.length ? `<details class="spunti"><summary>${altro.map(([et]) => et).join(', ')}</summary>${altro.map(([et, v]) => `<p><b>${et}:</b> ${inRiga(v)}</p>`).join('')}</details>` : ''}
+      <div class="row porta"><button type="button" data-a="discPorta" data-id="${d.id}">Porta le risposte nella stesura</button></div>
+      ${campo('Stesura', 'di', 'stesura', d.id, true, 'class="testo"')}
+      <p class="mut"><span id="contaD"></span> parole · contano nel totale del progetto solo quando sono in una scena</p>
+      <div class="row"><button type="button" data-a="discInFondo" data-id="${d.id}">Aggiungi in fondo alla scena</button><button type="button" data-a="discCopia" data-id="${d.id}">Copia</button><button type="button" data-a="togli" data-o="di" data-id="${d.id}">Elimina discorso</button><span class="mut" id="discStato" role="status"></span></div>
+      <p class="mut nota-finale">${esc(DISCORSI_NOTA)}</p></div>`;
+  }
+  return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiD" class="agg">+ Aggiungi discorso</button></div><div>${dettaglio}</div></div>`;
+}
+// conteggio e pulsanti si aggiornano mentre si scrive, senza ridisegnare
+function aggiornaDiscorso() {
+  const d = P.discorsi.find(x => x.id === selD);
+  if (!d || !$('#contaD')) return;
+  $('#contaD').textContent = parole(d.stesura);
+  $('[data-a=discPorta]').disabled = !risposteD(d).length;
+  $('[data-a=discCopia]').disabled = !d.stesura.trim();
+  $('[data-a=discInFondo]').disabled = !d.stesura.trim() || !trova('sc', d.scena);
+  $('#discStato').textContent = d.stesura.trim() && !trova('sc', d.scena) ? 'Per aggiungerla a una scena, scegline una in alto.' : '';
+}
+const discorsiScena = s => `<fieldset><legend>Discorsi in questa scena</legend><div class="list">${P.discorsi.filter(d => d.scena === s.id).map(d => `<button type="button" data-a="apriD" data-id="${d.id}">${esc(nomeD(d))}</button>`).join('')}</div><button type="button" data-a="discInScena" data-id="${s.id}">+ Discorso</button></fieldset>`;
+
 const VISTE = {
+  Discorsi: vistaDiscorsi,
   Luoghi: vistaLuoghi,
   Cronologia: vistaCronologia,
   Mondo: vistaMondo,
@@ -3743,6 +4058,7 @@ const VISTE = {
       <div id="cast">${cast(s)}</div>
       <div id="pov">${puntoDiVista(s)}</div>
       ${P.avanzate.relazioni ? relazioniScena(s) : ''}
+      ${P.avanzate.discorsi ? discorsiScena(s) : ''}
       </div><div class="stesura"><div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
@@ -3836,6 +4152,7 @@ function disegna() {
   applicaOrtografia();
   fumetto.hidden = true;
   if (vista === 'Lettura') { decora(); aggiornaIndice(); }
+  if (vista === 'Discorsi') aggiornaDiscorso();
 }
 
 /* ---------- Azioni ---------- */
@@ -4105,6 +4422,17 @@ const AZIONI = {
   aggiungiVc: () => { const x = {id: uid(), nome: '', categoria: P.voci.find(y => y.id === selM)?.categoria || '', descrizione: ''}; P.voci.push(x); selM = x.id; tocca(); },
   selC: (id, o) => selC = {o: o || 'ev', id},
   selM: id => selM = id,
+  selD: id => selD = id,
+  apriD: id => { selD = id; vista = 'Discorsi'; },
+  aggiungiD: () => nuovoDiscorso(),
+  discInScena: id => nuovoDiscorso(id),
+  discPorta: id => { const d = trova('di', id); d.stesura = accoda(d.stesura, risposteD(d).join('\n\n')); tocca(); },
+  discInFondo: id => {
+    const d = trova('di', id), s = trova('sc', d.scena), snap = structuredClone(P);
+    s.testo = accoda(s.testo, d.stesura.trim());
+    tocca(); mostraAnnulla(`Stesura aggiunta in fondo a «${nomeS(s)}»`, snap);
+  },
+  discCopia: async id => { const ok = await copiaAppunti(trova('di', id).stesura), x = $('#discStato'); if (x) x.textContent = ok ? 'Stesura copiata.' : 'Non è stato possibile copiare negli appunti.'; },
   aggiungiR: () => nuovaRelazione(filtroR),
   apriRelazione: id => { relAperte.add(id); },
   relDi: id => { nuovaRelazione(id); filtroR = id; vista = 'Relazioni'; },
@@ -4115,7 +4443,7 @@ const AZIONI = {
   su: (id, o) => sposta(o, id, -1),
   giu: (id, o) => sposta(o, id, 1),
   togli: async (id, o) => {
-    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
+    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', di: 'il discorso (il testo già aggiunto a una scena resta)', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
     if (!await chiedi(`Eliminare ${nomi[o]}?${['pe', 'lu', 'og'].includes(o) && P.relazioni.some(r => r.a === id || r.b === id) ? ' Saranno eliminate anche le relazioni che lo riguardano.' : ''}`)) return;
     const snap = structuredClone(P);
     if (o === 'lu') {
@@ -4124,6 +4452,7 @@ const AZIONI = {
     }
     if (['pe', 'lu', 'og'].includes(o)) P.relazioni = P.relazioni.filter(r => r.a !== id && r.b !== id);
     if (o === 'sc') { P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; }); P.eventi.forEach(e => { if (e.scena === id) e.scena = ''; }); }
+    P.discorsi.forEach(d => { if (o === 'sc' && d.scena === id) d.scena = ''; if (o === 'pe' && d.chi === id) d.chi = ''; });
     P[COLL[o]] = P[COLL[o]].filter(x => x.id !== id);
     P.scene.forEach(s => {
       if (o === 'pe') { if (povId(s) === id) s.pov = ''; s.presenti = s.presenti.filter(x => x !== id); }
@@ -4132,10 +4461,11 @@ const AZIONI = {
     });
     if (selC?.id === id) selC = null;
     if (selM === id) selM = P.voci[0]?.id ?? null;
+    if (selD === id) selD = P.discorsi[0]?.id ?? null;
     if (selP === id) selP = P.personaggi[0]?.id ?? null;
     if (selS === id) selS = P.scene[0]?.id ?? null;
     tocca();
-    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata'}[o] || 'Elemento eliminato', snap);
+    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata', di: 'Discorso eliminato'}[o] || 'Elemento eliminato', snap);
   },
   nuovo: async () => {
     const t = await chiedi('Titolo del nuovo progetto:', {testo: true});
@@ -4265,8 +4595,8 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a;
   if (a === 'apriRel') relAperte.add(b.dataset.id);
   await AZIONI[a](b.dataset.id, b.dataset.o, b.dataset);
-  if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
-  if (a === 'apriScena' || a === 'scenaInLettura') scrollTo(0, 0);
+  if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina', 'discCopia'].includes(a)) disegna();
+  if (['apriScena', 'scenaInLettura', 'apriD', 'discInScena'].includes(a)) scrollTo(0, 0);
   if (a === 'apriRel' || a === 'apriRelazione') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
   if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
   if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
@@ -4294,6 +4624,8 @@ document.addEventListener('input', e => {
   if (o === 'pe' && k === 'nome') $(`[data-a="selP"][data-id="${id}"]`).textContent = nomeP(ogg);
   if (o === 'sc' && k === 'titolo') (vista === 'Scene' ? $(`[data-a="selS"][data-id="${id}"]`) : {}).textContent = `${P.scene.indexOf(ogg) + 1}. ${nomeS(ogg)}`;
   if (k === 'presenti') $('#pov').innerHTML = puntoDiVista(ogg);
+  if (o === 'di' && k === 'titolo') $(`[data-a="selD"][data-id="${id}"]`).textContent = nomeD(ogg);
+  if (o === 'di' || o === 'dr') aggiornaDiscorso();
   if ((o === 'lu' || o === 'og') && k === 'nome') $(`[data-a="${o === 'lu' ? 'selL' : 'selO'}"][data-id="${id}"]`).textContent = nomeDi(ogg);
   tocca();
 });
@@ -4372,6 +4704,7 @@ document.addEventListener('change', async e => {
   }
   if (el.dataset.k === 'pov') { $('#pov').innerHTML = puntoDiVista(trova('sc', el.dataset.id)); return; }
   if (el.tagName === 'SELECT' && ['tipo', 'tappa', 'capitolo'].includes(el.dataset.k)) disegna();
+  if (el.dataset.o === 'di' && el.dataset.k === 'tipo') $('#main [data-k="tipo"]').focus({preventScroll: true});
 });
 addEventListener('pagehide', alChiudere);
 document.addEventListener('visibilitychange', () => { if (document.hidden) alChiudere(); });
@@ -4423,6 +4756,11 @@ function campiTesto(tutto) {
   P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note', 'quando'] : ['note', 'quando'], `Relazione ${i + 1}`, ['Relazioni']));
   P.eventi.forEach(e => campi(e, ['titolo', 'quando', 'nota'], `Evento: ${e.titolo || 'senza titolo'}`, ['Cronologia', 'selC', e.id]));
   P.voci.forEach(x => campi(x, ['nome', 'categoria', 'descrizione'], `Mondo: ${nomeDi(x)}`, ['Mondo', 'selM', x.id]));
+  P.discorsi.forEach(d => {
+    const dove = `Discorso: ${nomeD(d)}`, vai = ['Discorsi', 'selD', d.id];
+    campi(d, ['titolo', 'aChi', 'stesura'], dove, vai);
+    campi(d.risposte, CHIAVI_RISPOSTE, dove + ', risposta', vai);
+  });
   return out;
 }
 function modello() {
@@ -4539,10 +4877,11 @@ const SUGG_VISTE = {
   Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
   Cronologia: 'Scene, relazioni ed eventi in ordine di tempo, secondo il campo Quando',
   Mondo: 'Voci libere sul mondo della storia: magia, fazioni, culture, storia… e consultazione di Orbis Fictus',
+  Discorsi: 'Domande e posizione consigliata per scrivere il discorso di un personaggio',
   Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
   Controlli: 'Segnalazioni su parti mancanti o incongruenti'
 };
-const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce'};
+const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce', di: 'Elimina questo discorso; il testo già aggiunto a una scena resta'};
 const SUGG_AZ = {
   aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
@@ -4553,6 +4892,9 @@ const SUGG_AZ = {
   nomiGeneraP: 'Crea un personaggio con nome e tutti i campi generati a caso: poi modificali a piacere', nomiGeneraL: 'Crea un luogo del tipo scelto, con un nome generato', nomiCompleta: 'Compila solo i campi ancora vuoti; quelli scritti da te non cambiano', nomiRigenera: 'Rigenera questo campo (difetto, bisogno e arco insieme) e sostituisce il testo attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
   aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
+  aggiungiD: 'Crea un nuovo discorso', selD: 'Apre questo discorso', apriD: 'Apre questo discorso nella scheda Discorsi', discInScena: 'Crea un discorso collegato a questa scena e apre la scheda Discorsi',
+  discPorta: 'Aggiunge in fondo alla stesura le risposte non vuote, nell’ordine dei passi, senza cancellare ciò che c’è già. Nel discorso libero porta le risposte alle domande comuni', discCopia: 'Copia la stesura negli appunti',
+  discInFondo: 'Accoda la stesura al testo della scena scelta, dopo una riga vuota. Virgolette e trattini di dialogo non vengono aggiunti. La stesura resta qui',
   selS: 'Apre questa scena', selP: 'Apre questo personaggio', selL: 'Apre questo luogo', selO: 'Apre questo oggetto',
   ripristina: 'Ripristina il progetto allo stato di questa copia di sicurezza', eliminaProgetto: 'Elimina questo progetto da questo browser'
 };

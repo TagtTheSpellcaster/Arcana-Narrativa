@@ -160,11 +160,11 @@ function daMovimenti(movimenti) {
     .map(a => ({a, rel: 'si trova in', b: m.luogo, scena: m.scena, note: [m.quando, m.nota].filter(Boolean).join(' · ')})));
 }
 // schede avanzate attivabili una per una; i vecchi progetti avevano un solo interruttore («estese»)
-const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo']];
+const SCHEDE_AV = [['luoghi', 'Luoghi'], ['oggetti', 'Oggetti'], ['relazioni', 'Relazioni'], ['cronologia', 'Cronologia'], ['mondo', 'Mondo'], ['discorsi', 'Discorsi']];
 function avanzate(d) {
   const a = d.avanzate && typeof d.avanzate === 'object' ? d.avanzate : null, pieno = k => k.some(x => Array.isArray(d[x]) && d[x].length > 0);
   const haQuando = [d.scene, d.relazioni].some(l => Array.isArray(l) && l.some(x => x && typeof x.quando === 'string' && x.quando.trim()));
-  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci'])};
+  const auto = {luoghi: pieno(['luoghi']), oggetti: pieno(['oggetti']), relazioni: pieno(['relazioni', 'movimenti']), cronologia: pieno(['eventi']) || haQuando, mondo: pieno(['voci']), discorsi: pieno(['discorsi'])};
   // il vecchio interruttore unico («estese») riguardava solo le prime tre schede
   return Object.fromEntries(SCHEDE_AV.map(([k]) => [k, a && typeof a[k] === 'boolean' ? a[k] : typeof d.estese === 'boolean' && ['luoghi', 'oggetti', 'relazioni'].includes(k) ? d.estese : auto[k]]));
 }
@@ -194,6 +194,9 @@ function normalizza(d) {
     relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note','quando']), altro: x.altro === true})),
     eventi: arr(d.eventi).map(x => ({id: id(x.id), ...pick(x, ['titolo','quando','scena','nota'])})),
     voci: arr(d.voci).map(x => ({id: id(x.id), ...pick(x, ['nome','categoria','descrizione'])})),
+    // risposte: chiavi «tipo.passo»; restano anche quelle dei tipi non scelti
+    discorsi: arr(d.discorsi).map(x => ({id: id(x.id), ...pick(x, ['titolo','scena','chi','aChi','stesura']), tipo: typeof x.tipo === 'string' && Object.hasOwn(DISCORSI_TIPI, x.tipo) ? x.tipo : '',
+      risposte: Object.fromEntries(Object.entries(x.risposte && typeof x.risposte === 'object' ? x.risposte : {}).filter(([k, v]) => /^\w+\.\w+$/.test(k) && typeof v === 'string'))})),
     scene: arr(d.scene).map(x => ({id: id(x.id), ...pick(x, ['titolo','sintesi','pov','povAltro','luogo','linea','stato','capitolo','tappa','testo','note','quando']), presenti: str(x.presenti),
       commenti: arr(x.commenti).map(c => ({id: id(c.id), ...pick(c, ['testo','cit','mostra','prima','dopo','creato']), pos: Number.isFinite(c.pos) ? c.pos : 0}))}))
   };
@@ -316,7 +319,7 @@ function stato() {
 }
 function apri(pr) {
   P = pr; nascondiAnnulla(); if (typeof P.paroleTot !== 'number') P.paroleTot = totale(); salvato = pr.modificato; selP = P.personaggi[0]?.id ?? null; selS = P.scene[0]?.id ?? null;
-  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
+  selL = P.luoghi[0]?.id ?? null; selO = P.oggetti[0]?.id ?? null; selM = P.voci[0]?.id ?? null; selD = P.discorsi[0]?.id ?? null; selC = null; filtroR = ''; alRel = '';
   try { localStorage.setItem('arcana-ultimo', P.id); } catch {}
   copie = []; fr = null; fileStato = '';
   disegna(); stato(); mostraCopie(); mostraFile(); mostraOrbis();
@@ -335,8 +338,9 @@ const campo = (et, o, k, id = '', area = false, extra = '') => {
 const opzioni = (voci, sel) => voci.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
 const scelta = (et, o, k, id, voci) => `<label>${et}<select data-o="${o}" data-id="${id}" data-k="${k}">${opzioni(voci, (o === 'p' ? P : trova(o, id))[k])}</select></label>`;
 const spunte = (et, o, k, id, voci) => `<fieldset><legend>${et}</legend>${voci.map(([v, t]) => `<label><input type="checkbox" data-o="${o}" data-id="${id}" data-k="${k}" value="${esc(v)}" ${trova(o, id)[k].includes(v) ? 'checked' : ''}>${esc(t)}</label>`).join('') || '<span class="mut">Nessuna voce.</span>'}</fieldset>`;
-const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni', ev: 'eventi', vc: 'voci'};
-function trova(o, id) { return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
+const COLL = {pe: 'personaggi', sc: 'scene', ta: 'tappe', ca: 'capitoli', lu: 'luoghi', og: 'oggetti', rl: 'relazioni', ev: 'eventi', vc: 'voci', di: 'discorsi'};
+// «dr»: le risposte di un discorso, così campi e gestori generici le trattano come un oggetto qualsiasi
+function trova(o, id) { if (o === 'dr') return trova('di', id).risposte; return o === 'p' ? P : P[COLL[o]].find(x => x.id === id); }
 const nomeP = p => p.nome || 'Senza nome';
 const nomeS = s => s.titolo || 'Scena senza titolo';
 const parole = t => (t.replace(/<\/?u>/g, '').match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
@@ -1215,7 +1219,71 @@ function vistaRelazioni() {
 }
 const relazioniScena = s => `<fieldset><legend>Relazioni stabilite in questa scena</legend><div class="list">${linkR(P.relazioni.filter(r => r.scena === s.id))}</div><button type="button" data-a="relInScena" data-id="${s.id}">+ Relazione</button></fieldset>`;
 
+// scheda Discorsi: domande e posizione consigliata per il discorso di un personaggio (contenuti in discorsi.js)
+let selD = null;
+const nomeD = d => d.titolo || 'Discorso senza titolo';
+const tipoD = d => DISCORSI_TIPI[d.tipo] || DISCORSI_TIPI.libero;
+// chiavi delle risposte da portare nella stesura: i passi del tipo; senza passi, le domande comuni
+const chiaviPasso = d => tipoD(d).passi.length ? tipoD(d).passi.map(([k]) => `${d.tipo}.${k}`) : DISCORSI_COMUNI.map(([k]) => 'comune.' + k);
+const risposteD = d => chiaviPasso(d).map(k => (d.risposte[k] || '').trim()).filter(Boolean);
+// tutte le chiavi previste dai contenuti, per la ricerca
+const CHIAVI_RISPOSTE = [['comune', DISCORSI_COMUNI], ...Object.entries(DISCORSI_TIPI).map(([t, v]) => [t, v.passi])].flatMap(([t, passi]) => passi.map(([k]) => `${t}.${k}`));
+// aggiunge un testo dopo una riga vuota, senza toccare quello che c'è
+const accoda = (testo, nuovo) => !testo.trim() ? nuovo : testo + (testo.endsWith('\n\n') ? '' : testo.endsWith('\n') ? '\n' : '\n\n') + nuovo;
+function nuovoDiscorso(scena = '') {
+  const d = {id: uid(), titolo: '', tipo: '', scena, chi: '', aChi: '', stesura: '', risposte: {}};
+  P.discorsi.push(d); selD = d.id; vista = 'Discorsi'; tocca();
+}
+function doveMetterlo(t) {
+  if (!t.posizione) return '';
+  const tappe = P.schema === 'libera' ? [] : P.tappe.filter(x => t.tappe.includes(x.id));
+  const scene = id => P.scene.filter(s => s.tappa === id).map(s => `<button type="button" data-a="apriScena" data-id="${s.id}">${P.scene.indexOf(s) + 1}. ${esc(nomeS(s))}</button>`).join('') || '<span class="mut">nessuna scena assegnata</span>';
+  return `<fieldset class="dove"><legend>Dove metterlo</legend><p><b>Posizione consigliata:</b> ${inRiga(t.posizione)}</p>
+    ${tappe.length ? `<p class="mut">Tappe adatte nello schema del progetto, con le scene già assegnate:</p><ul>${tappe.map(x => `<li data-tappa="${x.id}"><span>${esc(x.nome || 'Tappa senza nome')}</span> ${scene(x.id)}</li>`).join('')}</ul>` : ''}
+    <p><b>Fuori posto:</b> ${inRiga(t.fuori)}</p></fieldset>`;
+}
+function vistaDiscorsi() {
+  if (!P.discorsi.some(x => x.id === selD)) selD = P.discorsi[0]?.id ?? null;
+  const d = P.discorsi.find(x => x.id === selD);
+  const lista = P.discorsi.map(x => `<button data-a="selD" data-id="${x.id}" class="${x.id === selD ? 'on' : ''}">${esc(nomeD(x))}</button>`).join('');
+  let dettaglio = '<p class="mut">Un discorso è un momento in cui un personaggio parla a lungo: un’esortazione, un addio, un’arringa, un soliloquio. Qui trovi domande per prepararlo e indicazioni su dove metterlo. Il testo lo scrivi tu.</p>';
+  if (d) {
+    const t = tipoD(d), voci = ks => ks.map(k => `<option value="${k}" ${k === d.tipo ? 'selected' : ''}>${esc(DISCORSI_TIPI[k].nome)}</option>`).join('');
+    const domande = (pref, passi) => passi.map(([k, nome, domanda]) => campo(`<b>${esc(nome)}</b> · ${esc(domanda)}`, 'dr', `${pref}.${k}`, d.id, true)).join('');
+    const altro = [['Tecniche', t.tecniche], ['Varianti', t.varianti], ['Rischi', t.rischi], ['Esempi', t.esempi]].filter(([, v]) => v);
+    dettaglio = `<div class="card discorso">${campo('Titolo', 'di', 'titolo', d.id)}
+      <div class="g2"><label>Tipo<select data-o="di" data-id="${d.id}" data-k="tipo"><option value="">—</option>${DISCORSI_GRUPPI.map(([g, ks]) => `<optgroup label="${g}">${voci(ks)}</optgroup>`).join('')}${voci(['libero'])}</select></label>
+      ${scelta('Scena (facoltativa)', 'di', 'scena', d.id, [['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])])}
+      ${scelta('Chi parla (facoltativo)', 'di', 'chi', d.id, [['', '—'], ...P.personaggi.map(p => [p.id, nomeP(p)])])}
+      ${campo('A chi', 'di', 'aChi', d.id, false, 'placeholder="una persona, una folla, se stesso…"')}</div>
+      <p class="mut">${d.tipo ? '' : 'Scegli un tipo per avere domande specifiche e una posizione consigliata. '}La classificazione dei tipi è una sintesi di lavoro, non una tassonomia ufficiale.</p>
+      ${t.funzione ? `<p id="funzione"><b>Funzione:</b> ${inRiga(t.funzione)}</p>` : ''}
+      ${doveMetterlo(t)}
+      <h3>Domande comuni</h3>${domande('comune', DISCORSI_COMUNI)}
+      ${t.passi.length ? `<h3>Passi: ${esc(t.nome)}</h3>${domande(d.tipo, t.passi)}` : ''}
+      ${altro.length ? `<details class="spunti"><summary>${altro.map(([et]) => et).join(', ')}</summary>${altro.map(([et, v]) => `<p><b>${et}:</b> ${inRiga(v)}</p>`).join('')}</details>` : ''}
+      <div class="row porta"><button type="button" data-a="discPorta" data-id="${d.id}">Porta le risposte nella stesura</button></div>
+      ${campo('Stesura', 'di', 'stesura', d.id, true, 'class="testo"')}
+      <p class="mut"><span id="contaD"></span> parole · contano nel totale del progetto solo quando sono in una scena</p>
+      <div class="row"><button type="button" data-a="discInFondo" data-id="${d.id}">Aggiungi in fondo alla scena</button><button type="button" data-a="discCopia" data-id="${d.id}">Copia</button><button type="button" data-a="togli" data-o="di" data-id="${d.id}">Elimina discorso</button><span class="mut" id="discStato" role="status"></span></div>
+      <p class="mut nota-finale">${esc(DISCORSI_NOTA)}</p></div>`;
+  }
+  return `<div class="cols"><div class="list">${lista}<button data-a="aggiungiD" class="agg">+ Aggiungi discorso</button></div><div>${dettaglio}</div></div>`;
+}
+// conteggio e pulsanti si aggiornano mentre si scrive, senza ridisegnare
+function aggiornaDiscorso() {
+  const d = P.discorsi.find(x => x.id === selD);
+  if (!d || !$('#contaD')) return;
+  $('#contaD').textContent = parole(d.stesura);
+  $('[data-a=discPorta]').disabled = !risposteD(d).length;
+  $('[data-a=discCopia]').disabled = !d.stesura.trim();
+  $('[data-a=discInFondo]').disabled = !d.stesura.trim() || !trova('sc', d.scena);
+  $('#discStato').textContent = d.stesura.trim() && !trova('sc', d.scena) ? 'Per aggiungerla a una scena, scegline una in alto.' : '';
+}
+const discorsiScena = s => `<fieldset><legend>Discorsi in questa scena</legend><div class="list">${P.discorsi.filter(d => d.scena === s.id).map(d => `<button type="button" data-a="apriD" data-id="${d.id}">${esc(nomeD(d))}</button>`).join('')}</div><button type="button" data-a="discInScena" data-id="${s.id}">+ Discorso</button></fieldset>`;
+
 const VISTE = {
+  Discorsi: vistaDiscorsi,
   Luoghi: vistaLuoghi,
   Cronologia: vistaCronologia,
   Mondo: vistaMondo,
@@ -1296,6 +1364,7 @@ const VISTE = {
       <div id="cast">${cast(s)}</div>
       <div id="pov">${puntoDiVista(s)}</div>
       ${P.avanzate.relazioni ? relazioniScena(s) : ''}
+      ${P.avanzate.discorsi ? discorsiScena(s) : ''}
       </div><div class="stesura"><div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
@@ -1389,6 +1458,7 @@ function disegna() {
   applicaOrtografia();
   fumetto.hidden = true;
   if (vista === 'Lettura') { decora(); aggiornaIndice(); }
+  if (vista === 'Discorsi') aggiornaDiscorso();
 }
 
 /* ---------- Azioni ---------- */
@@ -1658,6 +1728,17 @@ const AZIONI = {
   aggiungiVc: () => { const x = {id: uid(), nome: '', categoria: P.voci.find(y => y.id === selM)?.categoria || '', descrizione: ''}; P.voci.push(x); selM = x.id; tocca(); },
   selC: (id, o) => selC = {o: o || 'ev', id},
   selM: id => selM = id,
+  selD: id => selD = id,
+  apriD: id => { selD = id; vista = 'Discorsi'; },
+  aggiungiD: () => nuovoDiscorso(),
+  discInScena: id => nuovoDiscorso(id),
+  discPorta: id => { const d = trova('di', id); d.stesura = accoda(d.stesura, risposteD(d).join('\n\n')); tocca(); },
+  discInFondo: id => {
+    const d = trova('di', id), s = trova('sc', d.scena), snap = structuredClone(P);
+    s.testo = accoda(s.testo, d.stesura.trim());
+    tocca(); mostraAnnulla(`Stesura aggiunta in fondo a «${nomeS(s)}»`, snap);
+  },
+  discCopia: async id => { const ok = await copiaAppunti(trova('di', id).stesura), x = $('#discStato'); if (x) x.textContent = ok ? 'Stesura copiata.' : 'Non è stato possibile copiare negli appunti.'; },
   aggiungiR: () => nuovaRelazione(filtroR),
   apriRelazione: id => { relAperte.add(id); },
   relDi: id => { nuovaRelazione(id); filtroR = id; vista = 'Relazioni'; },
@@ -1668,7 +1749,7 @@ const AZIONI = {
   su: (id, o) => sposta(o, id, -1),
   giu: (id, o) => sposta(o, id, 1),
   togli: async (id, o) => {
-    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
+    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', di: 'il discorso (il testo già aggiunto a una scena resta)', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
     if (!await chiedi(`Eliminare ${nomi[o]}?${['pe', 'lu', 'og'].includes(o) && P.relazioni.some(r => r.a === id || r.b === id) ? ' Saranno eliminate anche le relazioni che lo riguardano.' : ''}`)) return;
     const snap = structuredClone(P);
     if (o === 'lu') {
@@ -1677,6 +1758,7 @@ const AZIONI = {
     }
     if (['pe', 'lu', 'og'].includes(o)) P.relazioni = P.relazioni.filter(r => r.a !== id && r.b !== id);
     if (o === 'sc') { P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; }); P.eventi.forEach(e => { if (e.scena === id) e.scena = ''; }); }
+    P.discorsi.forEach(d => { if (o === 'sc' && d.scena === id) d.scena = ''; if (o === 'pe' && d.chi === id) d.chi = ''; });
     P[COLL[o]] = P[COLL[o]].filter(x => x.id !== id);
     P.scene.forEach(s => {
       if (o === 'pe') { if (povId(s) === id) s.pov = ''; s.presenti = s.presenti.filter(x => x !== id); }
@@ -1685,10 +1767,11 @@ const AZIONI = {
     });
     if (selC?.id === id) selC = null;
     if (selM === id) selM = P.voci[0]?.id ?? null;
+    if (selD === id) selD = P.discorsi[0]?.id ?? null;
     if (selP === id) selP = P.personaggi[0]?.id ?? null;
     if (selS === id) selS = P.scene[0]?.id ?? null;
     tocca();
-    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata'}[o] || 'Elemento eliminato', snap);
+    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata', di: 'Discorso eliminato'}[o] || 'Elemento eliminato', snap);
   },
   nuovo: async () => {
     const t = await chiedi('Titolo del nuovo progetto:', {testo: true});
@@ -1818,8 +1901,8 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a;
   if (a === 'apriRel') relAperte.add(b.dataset.id);
   await AZIONI[a](b.dataset.id, b.dataset.o, b.dataset);
-  if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina'].includes(a)) disegna();
-  if (a === 'apriScena' || a === 'scenaInLettura') scrollTo(0, 0);
+  if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina', 'discCopia'].includes(a)) disegna();
+  if (['apriScena', 'scenaInLettura', 'apriD', 'discInScena'].includes(a)) scrollTo(0, 0);
   if (a === 'apriRel' || a === 'apriRelazione') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
   if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
   if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
@@ -1847,6 +1930,8 @@ document.addEventListener('input', e => {
   if (o === 'pe' && k === 'nome') $(`[data-a="selP"][data-id="${id}"]`).textContent = nomeP(ogg);
   if (o === 'sc' && k === 'titolo') (vista === 'Scene' ? $(`[data-a="selS"][data-id="${id}"]`) : {}).textContent = `${P.scene.indexOf(ogg) + 1}. ${nomeS(ogg)}`;
   if (k === 'presenti') $('#pov').innerHTML = puntoDiVista(ogg);
+  if (o === 'di' && k === 'titolo') $(`[data-a="selD"][data-id="${id}"]`).textContent = nomeD(ogg);
+  if (o === 'di' || o === 'dr') aggiornaDiscorso();
   if ((o === 'lu' || o === 'og') && k === 'nome') $(`[data-a="${o === 'lu' ? 'selL' : 'selO'}"][data-id="${id}"]`).textContent = nomeDi(ogg);
   tocca();
 });
@@ -1925,6 +2010,7 @@ document.addEventListener('change', async e => {
   }
   if (el.dataset.k === 'pov') { $('#pov').innerHTML = puntoDiVista(trova('sc', el.dataset.id)); return; }
   if (el.tagName === 'SELECT' && ['tipo', 'tappa', 'capitolo'].includes(el.dataset.k)) disegna();
+  if (el.dataset.o === 'di' && el.dataset.k === 'tipo') $('#main [data-k="tipo"]').focus({preventScroll: true});
 });
 addEventListener('pagehide', alChiudere);
 document.addEventListener('visibilitychange', () => { if (document.hidden) alChiudere(); });
@@ -1976,6 +2062,11 @@ function campiTesto(tutto) {
   P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note', 'quando'] : ['note', 'quando'], `Relazione ${i + 1}`, ['Relazioni']));
   P.eventi.forEach(e => campi(e, ['titolo', 'quando', 'nota'], `Evento: ${e.titolo || 'senza titolo'}`, ['Cronologia', 'selC', e.id]));
   P.voci.forEach(x => campi(x, ['nome', 'categoria', 'descrizione'], `Mondo: ${nomeDi(x)}`, ['Mondo', 'selM', x.id]));
+  P.discorsi.forEach(d => {
+    const dove = `Discorso: ${nomeD(d)}`, vai = ['Discorsi', 'selD', d.id];
+    campi(d, ['titolo', 'aChi', 'stesura'], dove, vai);
+    campi(d.risposte, CHIAVI_RISPOSTE, dove + ', risposta', vai);
+  });
   return out;
 }
 function modello() {
@@ -2092,10 +2183,11 @@ const SUGG_VISTE = {
   Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
   Cronologia: 'Scene, relazioni ed eventi in ordine di tempo, secondo il campo Quando',
   Mondo: 'Voci libere sul mondo della storia: magia, fazioni, culture, storia… e consultazione di Orbis Fictus',
+  Discorsi: 'Domande e posizione consigliata per scrivere il discorso di un personaggio',
   Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
   Controlli: 'Segnalazioni su parti mancanti o incongruenti'
 };
-const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce'};
+const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce', di: 'Elimina questo discorso; il testo già aggiunto a una scena resta'};
 const SUGG_AZ = {
   aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
@@ -2106,6 +2198,9 @@ const SUGG_AZ = {
   nomiGeneraP: 'Crea un personaggio con nome e tutti i campi generati a caso: poi modificali a piacere', nomiGeneraL: 'Crea un luogo del tipo scelto, con un nome generato', nomiCompleta: 'Compila solo i campi ancora vuoti; quelli scritti da te non cambiano', nomiRigenera: 'Rigenera questo campo (difetto, bisogno e arco insieme) e sostituisce il testo attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
   aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
+  aggiungiD: 'Crea un nuovo discorso', selD: 'Apre questo discorso', apriD: 'Apre questo discorso nella scheda Discorsi', discInScena: 'Crea un discorso collegato a questa scena e apre la scheda Discorsi',
+  discPorta: 'Aggiunge in fondo alla stesura le risposte non vuote, nell’ordine dei passi, senza cancellare ciò che c’è già. Nel discorso libero porta le risposte alle domande comuni', discCopia: 'Copia la stesura negli appunti',
+  discInFondo: 'Accoda la stesura al testo della scena scelta, dopo una riga vuota. Virgolette e trattini di dialogo non vengono aggiunti. La stesura resta qui',
   selS: 'Apre questa scena', selP: 'Apre questo personaggio', selL: 'Apre questo luogo', selO: 'Apre questo oggetto',
   ripristina: 'Ripristina il progetto allo stato di questa copia di sicurezza', eliminaProgetto: 'Elimina questo progetto da questo browser'
 };

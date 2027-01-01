@@ -19,6 +19,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Controlli** sulla struttura.
 - **Cronologia** (scheda avanzata): scene, eventi fuori scena e relazioni in ordine di tempo, secondo un campo «Quando» (date riconosciute, oppure testo con numeri in ordine naturale).
 - **Mondo** (scheda avanzata): voci libere (magia, fazioni, culture…) raggruppate per categoria.
+- **Discorsi** (scheda avanzata): domande guida e posizione consigliata per il discorso di un personaggio, in 13 tipi (esortazione, addio, arringa, soliloquio…) più uno libero; le tappe adatte sono quelle dello schema del progetto. La stesura si può accodare al testo di una scena. Nessuna generazione e nessun giudizio sul testo.
 - **Orbis Fictus** (nella scheda Mondo): consultazione in sola lettura di un mondo creato con Orbis Fictus (file `.orbis.json`), con ricerca, filtro per tipo e relazioni. Se il mondo definisce dei calendari, le date usano i nomi dei mesi; inizio e fine compaiono anche negli altri calendari, compresi quelli lunari. Se il mondo ha una settimana, le date complete ne indicano il giorno; le festività compaiono nelle voci collegate e, tutte insieme, nella testata.
 - **Stampa / PDF** della Lettura (senza barre, indice e commenti; un capitolo per pagina); il PDF si ottiene dalla stampa del browser.
 - **Importa personaggi** da un altro progetto JSON (o dall'esportazione di Officina dei Nomi), con scelta dei personaggi e segnalazione dei nomi già presenti.
@@ -59,7 +60,7 @@ Browser recente. Il dizionario richiede `DecompressionStream` (presente in Chrom
 
 | Percorso | Contenuto |
 |---|---|
-| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `sw.js`, manifest, icone |
+| `src/` | `index.html` (struttura e istruzioni), `stile.css`, `app.js`, `orbis.js` (consultazione di Orbis Fictus), `orbis-lettore.js` (generato), `discorsi.js` (contenuti della scheda Discorsi), `sw.js`, manifest, icone |
 | `dati/sinonimi/` | dizionario di LibreOffice, non modificato, con il suo README |
 | `dati/contrari/` | estratto del Wikizionario; la pulizia è in `build.py` |
 | `dati/caratteri/` | file `woff2` dei pacchetti Fontsource 5.3.1, con le licenze, e `caratteri.css` |
@@ -102,6 +103,8 @@ Aprendo `index.html` direttamente dal disco l'app può funzionare, ma senza inst
 
 ## Dati
 I progetti sono salvati nel browser (IndexedDB), separatamente per ogni indirizzo. Cancellando i dati del sito si perdono: usare «Salva JSON» come copia e per passare a un altro dispositivo. Le copie automatiche (ogni 10 minuti, ultime 36 per progetto) restano anch'esse nel browser. Non tenere lo stesso progetto aperto in due schede.
+
+I discorsi esistono dalla versione 1.7: aprendo e salvando il progetto con una versione precedente si perdono, perché quelle versioni scartano i campi che non conoscono.
 
 ## Licenze
 Il codice è distribuito con licenza **GPL-3.0-or-later** (vedi `LICENSE`). I contenuti di terzi incorporati nell'app mantengono le proprie licenze:
