@@ -337,6 +337,10 @@ def prova_archivio_durevole(g):
     assert g.evaluate('window.__persist') == 1
 
 
+def vista_crono(g, quale):
+    g.click(f'[data-a=cronoVista][data-id={quale}]')
+
+
 def prova_cronologia(g):
     scheda(g, 'Progetto')
     assert 'Cronologia' not in schede(g) and 'Mondo' not in schede(g)
@@ -350,30 +354,30 @@ def prova_cronologia(g):
     for i, q in quando.items():
         g.click(f'#main button[data-a=selS] >> nth={i}')
         g.fill('input[data-k=quando]', q)
-    scheda(g, 'Cronologia')
+    scheda(g, 'Cronologia'); vista_crono(g, 'date')
     def ordine():
         return [' '.join(t.split()) for t in g.locator('#cronoLista button[data-a=selC]').all_inner_texts()]
     o = ordine()
     assert [x.split('Scena')[1].split()[0] for x in o] == ['2', '1', '3'], o
     assert 'Senza data' in g.inner_text('#cronoLista')
-    # evento fuori scena, prima di tutto; l'elenco si riordina mentre si scrive
+    # fatto fuori scena, prima di tutto; l'elenco si riordina mentre si scrive
     g.click('[data-a=aggiungiEv]')
     g.fill('input[data-k=titolo]', 'Il delitto')
     g.fill('input[data-k=quando]', '12/03/1894 23:00')
-    assert ordine()[0].startswith('12/03/1894 23:00 · Evento'), ordine()
+    assert ordine()[0].startswith('12/03/1894 23:00 · Fatto'), ordine()
     g.fill('input[data-k=quando]', '15-03-1894')   # formato non riconosciuto: finisce dopo le date
     g.fill('input[data-k=quando]', '1894-03-20')
-    assert [x for x in ordine() if 'Evento' in x][0].startswith('1894-03-20')
-    assert ordine().index([x for x in ordine() if 'Evento' in x][0]) == 2, ordine()
+    assert [x for x in ordine() if 'Fatto' in x][0].startswith('1894-03-20')
+    assert ordine().index([x for x in ordine() if 'Fatto' in x][0]) == 2, ordine()
     # ordine naturale per i testi
     d = lambda q: g.evaluate('q => chiaveQuando(q)', q)
     assert d('Giorno 3')['r'] == 1 and d('')['r'] == 2 and d('1 gennaio 1900')['k'].startswith('1900-01-01')
     assert g.evaluate("['Giorno 10', 'Giorno 2'].sort((a, b) => confrontaQuando(chiaveQuando(a), chiaveQuando(b)))") == ['Giorno 2', 'Giorno 10']
     # eliminazione e annulla
     g.click('#main button[data-a=togli][data-o=ev]'); g.click('dialog[open] button[value=si]')
-    assert not any('Evento' in x for x in ordine())
+    assert not any('Fatto' in x for x in ordine())
     g.click('#annullaBtn')
-    assert any('Evento' in x for x in ordine())
+    assert any('Fatto' in x for x in ordine())
     # Mondo
     scheda(g, 'Mondo')
     g.click('[data-a=aggiungiVc]')
@@ -388,6 +392,126 @@ def prova_cronologia(g):
     assert 'Magia' in testo and 'Fazione' in testo and 'Il Velo' in testo
     g.click('.cols .list button:has-text("Il Velo")')
     assert g.input_value('textarea[data-k=descrizione]') == 'Il confine tra i mondi.'
+
+
+def progetto_fabula(**altro):
+    # delitto(1) raccontato per ultimo, arresto(5) anticipato all'inizio, fuga(2) mai raccontata
+    return {'formato': 'arcana-narrativa', 'schemaDati': 1, 'id': 'fab', 'titolo': 'F', 'tipo': 'racconto',
+            'scene': [{'id': f's{i}', 'titolo': f'Scena {c}', 'sintesi': f'Sintesi {c}', 'testo': 'x'} for i, c in enumerate('ABCD', 1)],
+            'eventi': [{'id': 'delitto', 'titolo': 'Il delitto', 'nota': 'Col candelabro.', 'scene': ['s4']},
+                       {'id': 'fuga', 'titolo': 'La fuga', 'scene': []},
+                       {'id': 'indagine', 'titolo': 'Indagine', 'scene': ['s2']},
+                       {'id': 'sospetto', 'titolo': 'Sospetto', 'scene': ['s3', 's4']},
+                       {'id': 'arresto', 'titolo': 'Arresto', 'scene': ['s1']}], **altro}
+
+
+def fatti(g):
+    return g.evaluate('P.eventi.map(e => e.titolo)')
+
+
+def prova_fabula_scheda(g):
+    nuova_scena(g, 'Uno.'); g.fill('input[data-k=titolo]', 'Il ballo')
+    nuova_scena(g, 'Due.'); g.fill('input[data-k=titolo]', 'Il ricordo')
+    assert g.locator('.fatti').count() == 0
+    scheda(g, 'Progetto'); g.check('[data-av=cronologia]'); scheda(g, 'Cronologia')
+    for t in ('Terzo', 'Primo', 'Secondo'):
+        g.click('[data-a=aggiungiEv]'); g.fill('#main input[data-k=titolo]', t)
+    g.select_option('#evDopo', label='2. Primo'); assert fatti(g) == ['Terzo', 'Primo', 'Secondo']
+    g.select_option('#evDopo', ''); assert fatti(g) == ['Secondo', 'Terzo', 'Primo']
+    assert g.evaluate('document.activeElement.id') == 'evDopo'
+    g.click('#cronoLista button:has-text("Primo")'); g.click('#main .card [data-a=su]'); g.click('#main .card [data-a=su]')
+    assert fatti(g) == ['Primo', 'Secondo', 'Terzo']
+    assert '1. Primo' in g.inner_text('#cronoLista') and 'non raccontato' in g.inner_text('#cronoLista')
+    # più scene per lo stesso fatto; l'elenco si aggiorna subito
+    g.check('#main .elenco-spunte input >> nth=1'); g.check('#main .elenco-spunte input >> nth=0')
+    assert 'scene 1, 2' in g.inner_text('#cronoLista button >> nth=0')
+    g.fill('#main textarea[data-k=nota]', 'La verità.')
+    # dalla scheda Scene
+    scheda(g, 'Scene'); g.click('#main [data-a=selS] >> nth=0')
+    assert g.locator('.fatti input:checked').count() == 1
+    g.check('.fatti input >> nth=2'); assert g.evaluate('P.eventi[2].scene') == [g.evaluate('P.scene[0].id')]
+    g.click('[data-a=fattoInScena]')
+    assert g.locator('#main .elenco-spunte input:checked').count() == 1 and g.evaluate('P.eventi.length') == 4
+    salvato(g); atteso = g.evaluate('P.eventi')
+    with g.expect_download() as d:
+        g.click('[data-a=esporta]')
+    dati = json.loads(Path(d.value.path()).read_text(encoding='utf-8'))
+    g.reload(); assert g.evaluate('P.eventi') == atteso
+    importa(g, {**dati, 'id': 'altro'}); assert g.evaluate('P.eventi') == atteso
+
+
+def prova_fabula_dalle_scene_e_date(g):
+    importa(g, progetto_fabula(eventi=[], avanzate={'cronologia': True}))
+    scheda(g, 'Cronologia'); g.click('[data-a=fattiDaScene]')
+    assert g.evaluate('P.eventi.map(e => [e.titolo, e.nota, e.scene])') == [[f'Scena {c}', f'Sintesi {c}', [f's{i}']] for i, c in enumerate('ABCD', 1)]
+    assert g.locator('[data-a=fattiDaScene]').count() == 0
+    g.click('#annullaBtn'); assert fatti(g) == []
+    g.click('[data-a=fattiDaScene]'); assert g.locator('#dateContrarie').count() == 0
+    for i, q in ((0, '14/03/1894'), (2, '12/03/1894 23:00')):
+        g.click(f'#cronoLista [data-a=selC] >> nth={i}'); g.fill('#main input[data-k=quando]', q)
+    assert 'il 1 ha una data successiva al 3' in g.inner_text('#dateContrarie')
+    assert 'Fabula: ordine dei fatti diverso dalle date' in dict(g.evaluate('controlli()'))
+    g.click('[data-a=ordinaFatti]')   # chi non ha data segue il fatto che lo precede
+    assert fatti(g) == ['Scena C', 'Scena D', 'Scena A', 'Scena B'] and g.locator('#dateContrarie').count() == 0
+    g.click('#annullaBtn'); assert fatti(g)[0] == 'Scena A'
+    # stesso giorno, ora indicata in uno solo: nessuna contraddizione
+    g.evaluate("() => { P.eventi[0].quando = '12/03/1894 23:00'; P.eventi[2].quando = '12/03/1894'; }")
+    assert g.evaluate('dateContrarie()') is None
+
+
+def prova_fabula_e_intreccio(g):
+    importa(g, progetto_fabula())
+    assert 'Cronologia' in schede(g)
+    tipi = lambda: [(x['s'], x['n'], x['tipo']) for x in g.evaluate('intreccio()')]
+    assert tipi() == [('s1', 4, 'anticipa'), ('s2', 2, 'linea'), ('s3', 3, 'linea'), ('s4', 0, 'torna'), ('s4', 3, 'riprende')], tipi()
+    scheda(g, 'Cronologia'); vista_crono(g, 'confronto')
+    assert g.locator('.confronto line').count() == 5
+    s = g.locator('.confronto .cf-col >> nth=1').locator('button').all_inner_texts()
+    assert 'anticipa: 5' in s[0] and 'fatto 3' in s[1] and 'torna indietro: 1' in s[3] and 'riprende: 4' in s[3], s
+    # le linee partono dal centro delle righe: l'ultima riga è alla stessa altezza nell'elenco e nel disegno
+    scarto = g.evaluate("""() => { const r = [...document.querySelectorAll('.cf-col')[0].children].at(-1).getBoundingClientRect(), s = document.querySelector('.confronto > svg').getBoundingClientRect();
+        return Math.abs((r.top + r.bottom) / 2 - (s.top + s.height * (P.eventi.length - .5) / P.eventi.length)); }""")
+    assert scarto < 2, scarto
+    assert 'non raccontato' in g.inner_text('.cf-col .vuoto')
+    assert dict(g.evaluate('controlli()'))['Fatti della fabula non raccontati in nessuna scena'] == '2. La fuga'
+    # un clic porta al fatto, l'altro alla scena
+    g.click('.cf-col button:has-text("Il delitto")'); assert g.input_value('#main textarea[data-k=nota]') == 'Col candelabro.'
+    vista_crono(g, 'confronto'); g.click('.cf-col button:has-text("Scena B")')
+    assert g.input_value('#main input[data-k=titolo]') == 'Scena B'
+    # racconto nell'ordine dei fatti, e flashback con due soli fatti
+    g.evaluate("() => P.eventi.forEach((e, i) => e.scene = i < 4 ? [P.scene[i].id] : [])")
+    assert {x[2] for x in tipi()} == {'linea'}
+    g.evaluate("() => P.eventi.forEach((e, i) => e.scene = i < 2 ? [P.scene[1 - i].id] : [])")
+    assert [x[2] for x in tipi()] == ['linea', 'torna']
+
+
+def prova_fabula_eliminazioni_e_ricerca(g):
+    importa(g, progetto_fabula())
+    scheda(g, 'Scene'); g.click('[data-a=selS][data-id=s4]'); conferma_eliminazione(g, 'sc')
+    assert g.evaluate('[P.eventi[0].scene, P.eventi[3].scene]') == [[], ['s3']]
+    g.click('#annullaBtn'); assert g.evaluate('P.eventi[3].scene') == ['s3', 's4']
+    scheda(g, 'Cronologia'); vista_crono(g, 'confronto')
+    scheda(g, 'Progetto'); g.uncheck('[data-av=cronologia]')
+    assert not any('abula' in t for t, _ in g.evaluate('controlli()'))
+    g.click('#apriCerca'); g.check('#ctutto'); g.fill('#cq', 'candelabro'); g.click('[data-vai]')
+    assert 'Cronologia' in schede(g) and g.evaluate('getSelection().toString()') == 'candelabro'
+
+
+def prova_fabula_dati_vecchi_e_schermo_stretto(g):
+    # fino alla 1.13: una sola «scena», ordine deciso dalla data
+    importa(g, progetto_fabula(id='v113', eventi=[{'id': 'b', 'titolo': 'B', 'quando': '2/1/1900', 'scena': 's2', 'nota': 'n'}, {'id': 'a', 'titolo': 'A', 'quando': '1/1/1900', 'scena': ''}]))
+    assert g.evaluate('P.eventi') == [{'id': 'a', 'titolo': 'A', 'quando': '1/1/1900', 'nota': '', 'scene': []}, {'id': 'b', 'titolo': 'B', 'quando': '2/1/1900', 'nota': 'n', 'scene': ['s2']}]
+    dati = progetto_fabula(id='stretto')
+    dati['eventi'][0]['titolo'] = dati['scene'][0]['titolo'] = 'parolalunghissima' * 8
+    dati['eventi'].append({'id': 'rotto', 'titolo': 3, 'scene': ['manca', 7]})
+    importa(g, dati); assert g.evaluate('P.eventi[5]') == {'id': 'rotto', 'titolo': '', 'quando': '', 'nota': '', 'scene': ['manca']}
+    for larghezza in (390, 320):
+        g.set_viewport_size({'width': larghezza, 'height': 800})
+        scheda(g, 'Cronologia')
+        for v in ('confronto', 'date', 'fabula'):
+            vista_crono(g, v); assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, (larghezza, v)
+        g.click('#cronoLista [data-a=selC] >> nth=0'); assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, larghezza
+        scheda(g, 'Scene'); assert g.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, larghezza
 
 
 def prova_cronologia_dati_vecchi(g):

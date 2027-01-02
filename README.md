@@ -20,7 +20,7 @@ Pianificazione e stesura di racconti e romanzi. App web in un solo file HTML: ne
 - **Cerca e sostituisci** in tutte le scene o in tutto il progetto, con scelta delle singole occorrenze.
 - **Modalità concentrazione**: solo il testo, a tutto schermo.
 - **Controlli** sulla struttura.
-- **Cronologia** (scheda avanzata): scene, eventi fuori scena e relazioni in ordine di tempo, secondo un campo «Quando» (date riconosciute, oppure testo con numeri in ordine naturale).
+- **Cronologia** (scheda avanzata): la **fabula**, cioè i fatti nell’ordine in cui accadono (deciso a mano, con data facoltativa), ciascuno collegato alle scene che lo raccontano; il confronto con l’**intreccio**, con linee che mostrano dove il racconto torna indietro, anticipa o tace; scene, fatti e relazioni insieme in ordine di tempo, secondo un campo «Quando» (date riconosciute, oppure testo con numeri in ordine naturale).
 - **Mondo** (scheda avanzata): voci libere (magia, fazioni, culture…) raggruppate per categoria.
 - **Ganci e semine** (scheda avanzata): domande in sospeso e dettagli da riprendere, con la scena in cui si aprono e quella in cui si chiudono; quelli rimasti aperti compaiono in Controlli.
 - **Discorsi** (scheda avanzata): domande guida e posizione consigliata per il discorso di un personaggio, in 13 tipi (esortazione, addio, arringa, soliloquio…) più uno libero; le tappe adatte sono quelle dello schema del progetto. La stesura si può accodare al testo di una scena. Nessuna generazione e nessun giudizio sul testo.
@@ -128,7 +128,7 @@ Aprendo `index.html` direttamente dal disco l'app può funzionare, ma senza inst
 ## Dati
 I progetti sono salvati nel browser (IndexedDB), separatamente per ogni indirizzo. Cancellando i dati del sito si perdono: usare «Salva JSON» come copia e per passare a un altro dispositivo. Le copie automatiche (ogni 10 minuti, ultime 36 per progetto) restano anch'esse nel browser. Non tenere lo stesso progetto aperto in due schede.
 
-I discorsi esistono dalla versione 1.7: aprendo e salvando il progetto con una versione precedente si perdono (lo stesso vale, prima della 1.9, per le caselle del fiocco di neve e, prima della 1.10, per ganci e semine), perché quelle versioni scartano i campi che non conoscono.
+I discorsi esistono dalla versione 1.7: aprendo e salvando il progetto con una versione precedente si perdono (lo stesso vale, prima della 1.9, per le caselle del fiocco di neve e, prima della 1.10, per ganci e semine e, prima della 1.14, per i collegamenti tra fatti della cronologia e scene), perché quelle versioni scartano i campi che non conoscono.
 
 ## Licenze
 Il codice è distribuito con licenza **GPL-3.0-or-later** (vedi `LICENSE`). I contenuti di terzi incorporati nell'app mantengono le proprie licenze:

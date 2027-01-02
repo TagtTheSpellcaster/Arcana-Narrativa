@@ -194,7 +194,8 @@ function normalizza(d) {
     // schede Luoghi, Oggetti, Relazioni: di norma nascoste, visibili se il progetto ha già quei dati
     avanzate: avanzate(d),
     relazioni: (arr(d.relazioni).length ? arr(d.relazioni) : daMovimenti(arr(d.movimenti))).map(x => ({id: id(x.id), ...pick(x, ['a','rel','b','scena','note','quando']), altro: x.altro === true})),
-    eventi: arr(d.eventi).map(x => ({id: id(x.id), ...pick(x, ['titolo','quando','scena','nota'])})),
+    // fatti della fabula, nell'ordine in cui accadono; prima della 1.14 avevano una sola «scena» e si vedevano in ordine di data
+    eventi: (e => arr(d.eventi).some(x => !Array.isArray(x.scene)) ? ordinaFatti(e) : e)(arr(d.eventi).map(x => ({id: id(x.id), ...pick(x, ['titolo','quando','nota']), scene: Array.isArray(x.scene) ? str(x.scene) : str([x.scena]).filter(Boolean)}))),
     voci: arr(d.voci).map(x => ({id: id(x.id), ...pick(x, ['nome','categoria','descrizione'])})),
     // ganci e semine: «apre» e «chiude» sono id di scene
     fili: arr(d.fili).map(x => ({id: id(x.id), ...pick(x, ['titolo','descrizione','apre','chiude']), tipo: x.tipo === 'gancio' ? 'gancio' : 'semina'})),
@@ -1142,7 +1143,7 @@ function vistaMondo() {
   return `${orbisSezioni()}<div class="cols"><div class="list">${lista}<button data-a="aggiungiVc" class="agg">+ Aggiungi voce</button></div><div>${dettaglio}</div></div>`;
 }
 
-// scheda Cronologia: scene, relazioni ed eventi ordinati per il campo «Quando» (momento nella storia)
+// scheda Cronologia: fabula, confronto con l'intreccio, e tutto in ordine di «Quando» (momento nella storia)
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const due = n => String(n).padStart(2, '0');
 // r: 0 data riconosciuta (ordinata per data), 1 altro testo (ordine alfabetico con i numeri «naturali»), 2 vuoto
@@ -1160,36 +1161,119 @@ const confrontaQuando = (a, b) => a.r - b.r || (a.r === 0 ? (a.k < b.k ? -1 : a.
 function vociCronologia() {
   const v = [];
   P.scene.forEach((s, i) => v.push({o: 'sc', id: s.id, q: s.quando, tipo: 'Scena ' + (i + 1), nome: nomeS(s)}));
-  P.eventi.forEach(e => v.push({o: 'ev', id: e.id, q: e.quando, tipo: 'Evento', nome: e.titolo || 'Evento senza titolo'}));
+  P.eventi.forEach(e => v.push({o: 'ev', id: e.id, q: e.quando, tipo: 'Fatto', nome: nomeEv(e)}));
   if (P.avanzate.relazioni) P.relazioni.forEach(r => v.push({o: 'rl', id: r.id, q: r.quando, tipo: 'Relazione', nome: frase(r)}));
   v.forEach((x, i) => { x.c = chiaveQuando(x.q); x.n = i; });
   return v.sort((a, b) => confrontaQuando(a.c, b.c) || a.n - b.n);
 }
-function listaCronologia() {
+function listaPerData() {
   const tutte = vociCronologia(), con = tutte.filter(x => x.c.r < 2), senza = tutte.filter(x => x.c.r === 2 && x.o !== 'rl'), nascoste = tutte.filter(x => x.c.r === 2 && x.o === 'rl').length;
   const b = x => `<button data-a="selC" data-o="${x.o}" data-id="${x.id}" class="${selC && selC.id === x.id ? 'on' : ''}"><span class="mut">${esc(x.q || '—')}</span> · ${esc(x.tipo)}<br>${esc(x.nome)}</button>`;
-  return `<button data-a="aggiungiEv" class="agg">+ Aggiungi evento</button>${con.map(b).join('')}${senza.length ? `<h4 class="mut" style="margin:10px 0 2px">Senza data</h4>${senza.map(b).join('')}` : ''}${nascoste ? `<p class="mut">${nascoste} ${nascoste === 1 ? 'relazione senza data non è elencata' : 'relazioni senza data non sono elencate'}.</p>` : ''}`;
+  return `<button data-a="aggiungiEv" class="agg">+ Aggiungi fatto</button>${con.map(b).join('')}${senza.length ? `<h4 class="mut" style="margin:10px 0 2px">Senza data</h4>${senza.map(b).join('')}` : ''}${nascoste ? `<p class="mut">${nascoste} ${nascoste === 1 ? 'relazione senza data non è elencata' : 'relazioni senza data non sono elencate'}.</p>` : ''}`;
+}
+// fabula: i fatti (P.eventi) nell'ordine in cui accadono, cioè quello dell'elenco, deciso dall'autore.
+// intreccio: le scene, nell'ordine in cui si leggono; ogni fatto indica le scene che lo raccontano.
+let cronoVista = 'fabula';
+const CRONO_VISTE = [['fabula', 'Fabula'], ['confronto', 'Fabula e intreccio'], ['date', 'Tutto per data']];
+const nomeEv = e => e.titolo || 'Fatto senza titolo';
+const sceneEv = e => P.scene.flatMap((s, i) => e.scene.includes(s.id) ? [i + 1] : []);
+const doveRaccontato = e => { const n = sceneEv(e); return !n.length ? 'non raccontato' : (n.length === 1 ? 'scena ' : 'scene ') + n.join(', '); };
+// due fatti con una data riconosciuta, messi in ordine contrario alle date; se a uno manca l'ora si confrontano solo i giorni
+function dateContrarie() {
+  const v = P.eventi.map((e, n) => ({n, ...chiaveQuando(e.quando)})).filter(x => x.r === 0), ora = x => !x.k.endsWith(' 00:00');
+  for (let j = 1; j < v.length; j++) for (let i = 0; i < j; i++) {
+    const a = v[i], b = v[j], L = ora(a) && ora(b) ? 16 : 10;
+    if (a.k.slice(0, L) > b.k.slice(0, L)) return [a.n, b.n];
+  }
+  return null;
+}
+// ordina i fatti con una data; quelli senza restano subito dopo il fatto che li precede
+function ordinaFatti(eventi) {
+  const gruppi = [{k: '', v: []}];
+  for (const e of eventi) { const c = chiaveQuando(e.quando); if (c.r === 0) gruppi.push({k: c.k, v: [e]}); else gruppi.at(-1).v.push(e); }
+  return [gruppi[0], ...gruppi.slice(1).sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0)].flatMap(g => g.v);
+}
+// Ogni racconto di un fatto, nell'ordine delle scene → [{s, n, tipo}]. La linea principale è la più lunga serie di fatti
+// raccontati nell'ordine in cui accadono; fuori da quella un fatto «torna» indietro (analessi) o «anticipa» (prolessi).
+// «riprende»: già raccontato in una scena precedente. Dentro una stessa scena l'ordine non si conosce: si suppone quello dei fatti.
+function intreccio() {
+  const visti = new Set(), tutti = [];
+  P.scene.forEach(s => P.eventi.forEach((e, n) => {
+    if (!e.scene.includes(s.id)) return;
+    tutti.push({s: s.id, n, tipo: visti.has(n) ? 'riprende' : ''}); visti.add(n);
+  }));
+  const v = tutti.filter(x => !x.tipo), L = [];
+  for (let i = v.length - 1; i >= 0; i--) { L[i] = 1; for (let j = i + 1; j < v.length; j++) if (v[j].n > v[i].n && L[j] >= L[i]) L[i] = L[j] + 1; }
+  let resta = L.reduce((a, b) => Math.max(a, b), 0), ultimo = -1;
+  v.forEach((x, i) => {
+    if (L[i] === resta && x.n > ultimo) { x.tipo = 'linea'; ultimo = x.n; resta--; }
+    else x.tipo = x.n < ultimo ? 'torna' : 'anticipa';
+  });
+  return tutti;
+}
+const sceneScoperte = () => P.scene.filter(s => !P.eventi.some(e => e.scene.includes(s.id)));
+function listaFabula() {
+  const d = dateContrarie(), libere = sceneScoperte().length;
+  return `${P.eventi.map((e, i) => `<button data-a="selC" data-o="ev" data-id="${e.id}" class="${selC?.id === e.id ? 'on' : ''}">${i + 1}. ${esc(nomeEv(e))}<br><span class="mut">${e.quando.trim() ? esc(e.quando) + ' · ' : ''}${doveRaccontato(e)}</span></button>`).join('')}<button data-a="aggiungiEv" class="agg">+ Aggiungi fatto</button>
+    ${libere ? `<button data-a="fattiDaScene" class="agg">Ricava i fatti dalle scene (${libere})</button>` : ''}
+    ${d ? `<p class="mut" id="dateContrarie">Le date non seguono l’ordine dei fatti: il ${d[0] + 1} ha una data successiva al ${d[1] + 1}.</p><button data-a="ordinaFatti" class="agg">Ordina per data</button>` : ''}`;
+}
+const listaCronologia = () => cronoVista === 'date' ? listaPerData() : listaFabula();
+function vistaConfronto() {
+  if (!P.eventi.length || !P.scene.length) return `<p class="mut">Il confronto compare quando ci sono almeno un fatto nella Fabula e una scena.</p>`;
+  const tutti = intreccio(), riga = {}, H = Math.max(P.eventi.length, P.scene.length);
+  P.scene.forEach((s, i) => riga[s.id] = i);
+  const ET = [['linea', 'in ordine'], ['torna', '↶ torna indietro'], ['anticipa', '↷ anticipa'], ['riprende', 'riprende']];
+  const linee = tutti.map(x => `<line class="cf-${x.tipo}" x1="0" y1="${x.n + .5}" x2="1" y2="${riga[x.s] + .5}"/>`).join('');
+  const fatti = P.eventi.map((e, i) => `<button data-a="selC" data-o="ev" data-id="${e.id}" class="${e.scene.some(id => id in riga) ? '' : 'vuoto'}" title="${esc(nomeEv(e))}"><span>${i + 1}. ${esc(nomeEv(e))}</span><span class="mut">${[e.quando.trim() && esc(e.quando), doveRaccontato(e)].filter(Boolean).join(' · ')}</span></button>`).join('');
+  const scene = P.scene.map((s, i) => {
+    const miei = tutti.filter(x => x.s === s.id);
+    const note = ET.map(([k, et]) => { const n = miei.filter(x => x.tipo === k).map(x => x.n + 1); return n.length ? `${k === 'linea' ? (n.length === 1 ? 'fatto' : 'fatti') : et + ':'} ${n.join(', ')}` : ''; }).filter(Boolean).join(' · ') || 'nessun fatto collegato';
+    return `<button data-a="apriScena" data-id="${s.id}" class="${miei.length ? '' : 'vuoto'}" title="${esc(nomeS(s))} · ${note}"><span>${i + 1}. ${esc(nomeS(s))}</span><span class="mut">${note}</span></button>`;
+  }).join('');
+  const usati = ET.filter(([k]) => tutti.some(x => x.tipo === k));
+  return `<p class="mut">A sinistra i fatti come accadono, a destra le scene come si leggono. Dove le linee si incrociano, il racconto si allontana dall’ordine dei fatti. Un clic su un fatto o su una scena lo apre.</p>
+    <div class="confronto"><h3>Fabula</h3><span></span><h3>Intreccio</h3>
+      <div class="cf-col">${fatti}</div><svg viewBox="0 0 1 ${H}" preserveAspectRatio="none" style="height:calc(${H} * var(--cf))" aria-hidden="true">${linee}</svg><div class="cf-col">${scene}</div></div>
+    ${usati.length ? `<p class="cf-legenda mut">${usati.map(([k, et]) => `<span><svg viewBox="0 0 28 8" width="28" height="8" aria-hidden="true"><line class="cf-${k}" x1="0" y1="4" x2="28" y2="4"/></svg> ${{linea: 'nell’ordine dei fatti', torna: 'torna indietro (analessi, flashback)', anticipa: 'anticipa (prolessi)', riprende: 'riprende un fatto già raccontato'}[k] || et}</span>`).join('')}</p>` : ''}`;
+}
+function dettaglioFatto(e) {
+  const i = P.eventi.indexOf(e), altri = P.eventi.filter(x => x !== e);
+  return `<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:8px">${frecce('ev', e.id)}<button data-a="togli" data-o="ev" data-id="${e.id}">Elimina fatto</button></div>
+    ${campo('Fatto', 'ev', 'titolo', e.id, false, 'placeholder="es. Il conte cambia il testamento"')}
+    <div class="g2">${campo('Quando (facoltativo)', 'ev', 'quando', e.id, false, 'placeholder="es. 12/03/1894 23:00 oppure Giorno 1, notte"')}
+    ${altri.length ? `<label>Accade dopo<select id="evDopo" data-id="${e.id}">${opzioni([['', '— (è il primo)'], ...altri.map(x => [x.id, `${P.eventi.indexOf(x) + 1}. ${nomeEv(x)}`])], P.eventi[i - 1]?.id || '')}</select></label>` : ''}</div>
+    ${campo('Che cosa accade davvero', 'ev', 'nota', e.id, true)}
+    ${spunte('Scene che lo raccontano', 'ev', 'scene', e.id, P.scene.map((x, n) => [x.id, `${n + 1}. ${nomeS(x)}`])).replace('<fieldset>', '<fieldset class="elenco-spunte">')}
+    <p class="mut">Nessuna scena: il fatto accade, ma chi legge non lo vede raccontato. Più scene: lo stesso fatto torna più volte, magari da punti di vista diversi.</p></div>`;
 }
 function vistaCronologia() {
   if (selC && !(P[COLL[selC.o]] || []).some(x => x.id === selC.id)) selC = null;
-  let dettaglio = `<p class="mut">La cronologia ordina scene, eventi e relazioni in base al campo <b>Quando</b>: il momento in cui i fatti accadono nella storia, che può essere diverso dall’ordine in cui li racconti (un delitto avvenuto prima dell’inizio, un flashback). Gli eventi servono per ciò che accade fuori scena.</p>
+  const barra = `<h2>Cronologia</h2><div class="row crono-viste" role="group" aria-label="Vista della cronologia">${CRONO_VISTE.map(([k, t]) => `<button data-a="cronoVista" data-id="${k}" class="${k === cronoVista ? 'on' : ''}" aria-pressed="${k === cronoVista}">${t}</button>`).join('')}</div>`;
+  if (cronoVista === 'confronto') return barra + vistaConfronto();
+  let dettaglio = cronoVista === 'fabula' ? `<p class="mut">La <b>fabula</b> è ciò che accade davvero, dal primo fatto all’ultimo, anche quando il racconto lo tace o lo rivela tardi. L’<b>intreccio</b> sono le tue scene, nell’ordine in cui si leggono.</p>
+    <p class="mut">Aggiungi un fatto per volta e mettili nell’ordine in cui accadono: la data è facoltativa. Per ciascuno indica le scene che lo raccontano; «Fabula e intreccio» mostra poi dove il racconto torna indietro o anticipa.</p>
+    ${sceneScoperte().length ? '<p class="mut">Hai già delle scene? «Ricava i fatti dalle scene» crea un fatto per ogni scena che non ne ha, con il suo titolo e la sua sintesi; poi li riordini. Il testo delle scene non cambia.</p>' : ''}`
+    : `<p class="mut">Qui scene, fatti e relazioni sono mescolati e ordinati in base al campo <b>Quando</b>: il momento in cui accadono nella storia, che può essere diverso dall’ordine in cui li racconti.</p>
     <p class="mut">Come scrivere il momento: una data («14/03/1894», «14 marzo 1894» o «1894-03-14», con l’ora facoltativa: «21:30») e le date vengono ordinate per data. Altri testi («Giorno 3», «Anno 1203») sono ordinati alfabeticamente con i numeri in ordine naturale, dopo le date: per lo stesso giorno scrivi l’ora («Giorno 3, 22:00») e usa sempre lo stesso formato.</p>`;
-  if (selC?.o === 'ev') {
-    const e = P.eventi.find(x => x.id === selC.id);
-    dettaglio = `<div class="card">${campo('Evento', 'ev', 'titolo', e.id)}${campo('Quando', 'ev', 'quando', e.id, false, 'placeholder="es. 12/03/1894 23:00 oppure Giorno 1, notte"')}
-      ${scelta('Scena collegata (facoltativa)', 'ev', 'scena', e.id, [['', '—'], ...P.scene.map((x, i) => [x.id, `${i + 1}. ${nomeS(x)}`])])}
-      ${campo('Note', 'ev', 'nota', e.id, true)}<div class="row" style="margin-top:12px"><button data-a="togli" data-o="ev" data-id="${e.id}">Elimina evento</button></div></div>`;
-  } else if (selC?.o === 'sc') {
+  if (selC?.o === 'ev') dettaglio = dettaglioFatto(P.eventi.find(x => x.id === selC.id));
+  else if (selC?.o === 'sc' && cronoVista === 'date') {
     const x = P.scene.find(y => y.id === selC.id);
     dettaglio = `<div class="card"><h3>Scena ${P.scene.indexOf(x) + 1}: ${esc(nomeS(x))}</h3>${campo('Quando', 'sc', 'quando', x.id, false, 'placeholder="es. 14/03/1894 21:30 oppure Giorno 3, 22:00"')}
       <div class="row" style="margin-top:12px"><button data-a="apriScena" data-id="${x.id}">Apri la scena</button></div></div>`;
-  } else if (selC?.o === 'rl') {
+  } else if (selC?.o === 'rl' && cronoVista === 'date') {
     const r = P.relazioni.find(y => y.id === selC.id);
     dettaglio = `<div class="card"><h3>${esc(frase(r))}</h3>${campo('Quando', 'rl', 'quando', r.id, false, 'placeholder="data o momento"')}
       <div class="row" style="margin-top:12px"><button data-a="apriRel" data-id="${r.id}">Apri la relazione</button></div></div>`;
   }
-  return `<h2>Cronologia</h2><div class="cols"><div class="list" id="cronoLista">${listaCronologia()}</div><div>${dettaglio}</div></div>`;
+  return `${barra}<div class="cols"><div class="list" id="cronoLista">${listaCronologia()}</div><div>${dettaglio}</div></div>`;
 }
+function nuovoFatto(scene = []) {
+  const e = {id: uid(), titolo: '', quando: '', scene, nota: ''};
+  P.eventi.push(e); selC = {o: 'ev', id: e.id}; tocca();
+}
+// nella scheda Scene: le spunte scrivono direttamente in «scene» di ciascun fatto
+const fattiScena = s => `<fieldset class="elenco-spunte fatti"><legend>Fatti raccontati in questa scena</legend>${P.eventi.map((e, i) => `<label><input type="checkbox" data-o="ev" data-id="${e.id}" data-k="scene" value="${s.id}" ${e.scene.includes(s.id) ? 'checked' : ''}><span>${i + 1}. ${esc(nomeEv(e))}</span></label>`).join('')}<button type="button" data-a="fattoInScena" data-id="${s.id}">+ Fatto</button></fieldset>`;
 function vistaOggetti() {
   const x = P.oggetti.find(o => o.id === selO);
   const dettaglio = !x ? '<p class="mut">Aggiungi un oggetto per compilarne la scheda. La posizione si ricava dalle Relazioni.</p>' : `<div class="card">
@@ -1422,7 +1506,7 @@ const VISTE = {
     <fieldset><legend>Avanzamento</legend><div id="stat">${datiStat()}</div></fieldset>
     <fieldset><legend>Testo scritto altrove</legend><p class="mut">Hai già un testo in un file .md o .txt, o negli appunti? Si divide in scene, che vengono aggiunte a quelle esistenti.</p><button type="button" data-a="importaTesto">Importa testo…</button></fieldset>
     ${campo('Note', 'p', 'note', '', true)}
-    <fieldset><legend>Schede avanzate (utili per gialli e storie complesse)</legend>${SCHEDE_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}${RIQUADRI_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
+    <fieldset><legend>Schede avanzate (utili per gialli e storie complesse)</legend>${SCHEDE_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}${k === 'cronologia' ? ' (fabula e intreccio)' : ''}</label>`).join('')}${RIQUADRI_AV.map(([k, t]) => `<label class="opzione"><input type="checkbox" data-av="${k}" ${P.avanzate[k] ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
     <p class="mut">Parole scritte: <b>${totale()}</b> · Battute: <b>${totaleBattute().toLocaleString('it-IT')}</b> · Cartelle: <b>${cartelle(totaleBattute())}</b> · Scene: ${P.scene.length} · Personaggi: ${P.personaggi.length}</p></div>
     ${P.tipo === 'romanzo' ? `<div class="card"><h2>Capitoli</h2>${P.capitoli.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="mut">${i + 1}</span><input aria-label="Titolo del capitolo" data-o="ca" data-id="${c.id}" data-k="titolo" value="${esc(c.titolo)}">${frecce('ca', c.id)}<button data-a="togli" data-o="ca" data-id="${c.id}">Elimina</button></div>`).join('')}<button data-a="aggiungiCapitolo">Aggiungi capitolo</button></div>` : ''}
     <div class="card"><details><summary>Copie automatiche (ogni 10 minuti, ultime ${MASSIMO})</summary><div id="copie">${elencoCopie()}</div>
@@ -1493,6 +1577,7 @@ const VISTE = {
       ${P.avanzate.relazioni ? relazioniScena(s) : ''}
       ${P.avanzate.discorsi ? discorsiScena(s) : ''}
       ${P.avanzate.fili ? filiScena(s) : ''}
+      ${P.avanzate.cronologia ? fattiScena(s) : ''}
       </details></div><div class="stesura">${P.avanzate.dialogo ? riquadroDialogo(s) : ''}<div class="foglio">
       <div class="barra-conc"><span class="mut">${esc(nomeS(s))}</span><button type="button" data-sin>Sinonimi</button><button type="button" data-conc>Esci (Esc)</button></div>
       ${barraFmt()}
@@ -1554,6 +1639,11 @@ function controlli() {
     const aperti = di('aperto'), rovesci = di('rovescio');
     if (aperti) add('Ganci e semine rimasti aperti', aperti);
     if (rovesci) add('Ganci e semine chiusi prima di essere aperti', rovesci);
+  }
+  if (P.avanzate.cronologia && P.eventi.length) {
+    const taciuti = P.eventi.map((e, i) => sceneEv(e).length ? null : `${i + 1}. ${nomeEv(e)}`).filter(Boolean), d = dateContrarie();
+    if (taciuti.length) add('Fatti della fabula non raccontati in nessuna scena', taciuti.join('; '));
+    if (d) add('Fabula: ordine dei fatti diverso dalle date', d.map(n => `${n + 1}. ${nomeEv(P.eventi[n])} (${P.eventi[n].quando})`).join('; '));
   }
   const soglia = Math.max(5, Math.ceil(sc.length / 4));
   P.personaggi.forEach(p => {
@@ -1860,9 +1950,17 @@ const AZIONI = {
   aggiungiL: () => nuovoLuogo(),
   aggiungiDentro: su => nuovoLuogo('', su),
   aggiungiO: () => nuovoOggetto(),
-  aggiungiEv: () => { const e = {id: uid(), titolo: '', quando: '', scena: '', nota: ''}; P.eventi.push(e); selC = {o: 'ev', id: e.id}; tocca(); },
+  aggiungiEv: () => nuovoFatto(),
+  fattoInScena: id => { nuovoFatto([id]); vista = 'Cronologia'; cronoVista = 'fabula'; },
+  cronoVista: id => cronoVista = id,
+  ordinaFatti: () => { const snap = structuredClone(P); P.eventi = ordinaFatti(P.eventi); tocca(); mostraAnnulla('Fatti ordinati per data', snap); },
+  fattiDaScene: () => {
+    const snap = structuredClone(P), v = sceneScoperte();
+    P.eventi.push(...v.map(s => ({id: uid(), titolo: s.titolo || `Scena ${P.scene.indexOf(s) + 1}`, quando: s.quando, scene: [s.id], nota: s.sintesi})));
+    tocca(); mostraAnnulla(v.length === 1 ? 'Aggiunto un fatto' : `Aggiunti ${v.length} fatti, nell’ordine delle scene`, snap);
+  },
   aggiungiVc: () => { const x = {id: uid(), nome: '', categoria: P.voci.find(y => y.id === selM)?.categoria || '', descrizione: ''}; P.voci.push(x); selM = x.id; tocca(); },
-  selC: (id, o) => selC = {o: o || 'ev', id},
+  selC: (id, o) => { selC = {o: o || 'ev', id}; if (cronoVista === 'confronto') cronoVista = 'fabula'; },
   selM: id => selM = id,
   selD: id => selD = id,
   apriD: id => { selD = id; vista = 'Discorsi'; },
@@ -1899,7 +1997,7 @@ const AZIONI = {
   su: (id, o) => sposta(o, id, -1),
   giu: (id, o) => sposta(o, id, 1),
   togli: async (id, o) => {
-    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'l’evento', vc: 'la voce di mondo', di: 'il discorso (il testo già aggiunto a una scena resta)', fi: 'questa voce', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
+    const nomi = {lu: 'il luogo (quelli che contiene salgono di un livello)', og: 'l’oggetto', rl: 'la relazione', pe: 'il personaggio', ev: 'il fatto (le scene restano)', vc: 'la voce di mondo', di: 'il discorso (il testo già aggiunto a una scena resta)', fi: 'questa voce', sc: 'la scena, testo compreso', ta: 'la tappa (le scene restano)', ca: 'il capitolo (le scene restano)'};
     if (!await chiedi(`Eliminare ${nomi[o]}?${['pe', 'lu', 'og'].includes(o) && P.relazioni.some(r => r.a === id || r.b === id) ? ' Saranno eliminate anche le relazioni che lo riguardano.' : ''}`)) return;
     const snap = structuredClone(P);
     if (o === 'lu') {
@@ -1907,7 +2005,7 @@ const AZIONI = {
       P.luoghi.forEach(l => { if (l.dentro === id) l.dentro = su; });
     }
     if (['pe', 'lu', 'og'].includes(o)) P.relazioni = P.relazioni.filter(r => r.a !== id && r.b !== id);
-    if (o === 'sc') { P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; }); P.eventi.forEach(e => { if (e.scena === id) e.scena = ''; }); }
+    if (o === 'sc') { P.relazioni.forEach(r => { if (r.scena === id) r.scena = ''; }); P.eventi.forEach(e => { e.scene = e.scene.filter(x => x !== id); }); }
     P.discorsi.forEach(d => { if (o === 'sc' && d.scena === id) d.scena = ''; if (o === 'pe' && d.chi === id) d.chi = ''; });
     P[COLL[o]] = P[COLL[o]].filter(x => x.id !== id);
     P.scene.forEach(s => {
@@ -1923,7 +2021,7 @@ const AZIONI = {
     if (selP === id) selP = P.personaggi[0]?.id ?? null;
     if (selS === id) selS = P.scene[0]?.id ?? null;
     tocca();
-    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Evento eliminato', vc: 'Voce eliminata', di: 'Discorso eliminato', fi: 'Voce eliminata'}[o] || 'Elemento eliminato', snap);
+    mostraAnnulla({sc: 'Scena eliminata', pe: 'Personaggio eliminato', ta: 'Tappa eliminata', ca: 'Capitolo eliminato', lu: 'Luogo eliminato', og: 'Oggetto eliminato', rl: 'Relazione eliminata', ev: 'Fatto eliminato', vc: 'Voce eliminata', di: 'Discorso eliminato', fi: 'Voce eliminata'}[o] || 'Elemento eliminato', snap);
   },
   nuovo: async () => {
     const t = await chiedi('Titolo del nuovo progetto:', {testo: true});
@@ -2054,7 +2152,7 @@ document.addEventListener('click', async e => {
   if (a === 'apriRel') relAperte.add(b.dataset.id);
   await AZIONI[a](b.dataset.id, b.dataset.o, b.dataset);
   if (!['importa', 'esporta', 'md', 'docx', 'nuovo', 'eliminaProgetto', 'pgVeloce', 'ripristina', 'discCopia'].includes(a)) disegna();
-  if (['apriScena', 'scenaInLettura', 'apriD', 'apriP', 'discInScena', 'apriF', 'filoInScena'].includes(a)) scrollTo(0, 0);
+  if (['apriScena', 'scenaInLettura', 'apriD', 'apriP', 'discInScena', 'apriF', 'filoInScena', 'fattoInScena', 'cronoVista'].includes(a)) scrollTo(0, 0);
   if (a === 'apriRel' || a === 'apriRelazione') $(`#r-${b.dataset.id}`)?.scrollIntoView({block: 'center'});
   if (['aggiungiR', 'relDi', 'relInScena'].includes(a)) $(`#r-${P.relazioni.at(-1).id}`)?.scrollIntoView({block: 'nearest'});
   if (vista === 'Lettura' && ['su', 'giu'].includes(a)) {
@@ -2069,7 +2167,7 @@ document.addEventListener('input', e => {
   const ogg = trova(o, id);
   if (el.type === 'checkbox') ogg[k] = el.checked ? [...ogg[k], el.value] : ogg[k].filter(x => x !== el.value);
   else ogg[k] = el.value;
-  if ((k === 'quando' || (o === 'ev' && k === 'titolo')) && $('#cronoLista')) $('#cronoLista').innerHTML = listaCronologia();
+  if ((k === 'quando' || o === 'ev') && $('#cronoLista')) $('#cronoLista').innerHTML = listaCronologia();
   if (o === 'p' && (k === 'obiettivo' || k === 'obiettivoGiorno') && $('#stat')) $('#stat').innerHTML = datiStat();
   if (k === 'testo') {
     $('#conta').textContent = parole(el.value);
@@ -2140,6 +2238,11 @@ document.addEventListener('change', async e => {
     if (el.value === '__altro') { tipoLibero = l.id; disegna(); $('#main [data-k="tipo"]')?.focus(); return; }
     tipoLibero = null; l.tipo = el.value; tocca();
     await confermaCollocazione(l, 'tipo', el.dataset.prev); return;
+  }
+  if (el.id === 'evDopo') {
+    const e = trova('ev', el.dataset.id), v = P.eventi.filter(x => x !== e);
+    v.splice(v.findIndex(x => x.id === el.value) + 1, 0, e); P.eventi = v;
+    tocca(); disegna(); $('#evDopo')?.focus({preventScroll: true}); return;
   }
   if (el.id === 'progetti') { await salva(); apri(elenco.find(p => p.id === el.value)); return; }
   if (el.id === 'schema') {
@@ -2217,7 +2320,7 @@ function campiTesto(tutto) {
   P.luoghi.forEach(l => campi(l, ['nome', 'tipo', 'descrizione', 'note'], `Luogo: ${nomeDi(l)}`, ['Luoghi', 'selL', l.id]));
   P.oggetti.forEach(o => campi(o, ['nome', 'descrizione', 'importanza', 'note'], `Oggetto: ${nomeDi(o)}`, ['Oggetti', 'selO', o.id]));
   P.relazioni.forEach((r, i) => campi(r, r.altro ? ['rel', 'note', 'quando'] : ['note', 'quando'], `Relazione ${i + 1}`, ['Relazioni']));
-  P.eventi.forEach(e => campi(e, ['titolo', 'quando', 'nota'], `Evento: ${e.titolo || 'senza titolo'}`, ['Cronologia', 'selC', e.id]));
+  P.eventi.forEach(e => campi(e, ['titolo', 'quando', 'nota'], `Fatto: ${e.titolo || 'senza titolo'}`, ['Cronologia', 'selC', e.id]));
   P.voci.forEach(x => campi(x, ['nome', 'categoria', 'descrizione'], `Mondo: ${nomeDi(x)}`, ['Mondo', 'selM', x.id]));
   P.fili.forEach(f => campi(f, ['titolo', 'descrizione'], `${TIPI_FILO[f.tipo][0]}: ${nomeF(f)}`, ['Ganci e semine', 'selF', f.id]));
   P.discorsi.forEach(d => {
@@ -2365,14 +2468,14 @@ const SUGG_VISTE = {
   Luoghi: 'I luoghi della storia, annidabili (dalla stanza al continente)',
   Oggetti: 'Gli oggetti importanti della storia',
   Relazioni: 'Relazioni fra personaggi, luoghi e oggetti, con scena e note',
-  Cronologia: 'Scene, relazioni ed eventi in ordine di tempo, secondo il campo Quando',
+  Cronologia: 'La fabula: i fatti nell’ordine in cui accadono, a confronto con l’ordine delle scene (intreccio)',
   Mondo: 'Voci libere sul mondo della storia: magia, fazioni, culture, storia… e consultazione di Orbis Fictus',
   'Ganci e semine': 'Ciò che si apre in una scena e si chiude in un’altra: domande in sospeso e dettagli da riprendere',
   Discorsi: 'Domande e posizione consigliata per scrivere il discorso di un personaggio',
   Lettura: 'Il testo continuo come verrà letto: indice, commenti, riordino delle scene',
   Controlli: 'Segnalazioni su parti mancanti o incongruenti'
 };
-const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo evento', vc: 'Elimina questa voce', fi: 'Elimina questo gancio o questa semina; le scene restano', di: 'Elimina questo discorso; il testo già aggiunto a una scena resta'};
+const SUGG_TOGLI = {ta: 'Elimina questa tappa', sc: 'Elimina questa scena, testo compreso', pe: 'Elimina questo personaggio', lu: 'Elimina questo luogo', og: 'Elimina questo oggetto', rl: 'Elimina questa relazione', ca: 'Elimina questo capitolo', ev: 'Elimina questo fatto; le scene restano', vc: 'Elimina questa voce', fi: 'Elimina questo gancio o questa semina; le scene restano', di: 'Elimina questo discorso; il testo già aggiunto a una scena resta'};
 const SUGG_AZ = {
   aggiungiCapitolo: 'Aggiunge un capitolo in fondo all’elenco', aggiungiTappa: 'Aggiunge una tappa allo schema', scenaInTappa: 'Crea una scena collegata a questa tappa',
   importaTesto: 'Incolla o apre un testo .md o .txt e lo divide in scene',
@@ -2382,7 +2485,7 @@ const SUGG_AZ = {
   nomiProponi: 'Propone otto nomi secondo le impostazioni; un clic su un nome lo scrive nella scheda', nomiScegli: 'Scrive questo nome nella scheda, al posto di quello attuale',
   nomiGeneraP: 'Crea un personaggio con nome e tutti i campi generati a caso: poi modificali a piacere', nomiGeneraL: 'Crea un luogo del tipo scelto, con un nome generato', nomiCompleta: 'Compila solo i campi ancora vuoti; quelli scritti da te non cambiano', nomiRigenera: 'Rigenera questo campo (difetto, bisogno e arco insieme) e sostituisce il testo attuale', pgVeloce: 'Crea un personaggio con questo nome e lo segna come presente nella scena',
   relInScena: 'Crea una relazione stabilita in questa scena', relDi: 'Crea una relazione che parte da questo elemento', apriRel: 'Apre questa relazione nella scheda Relazioni',
-  aggiungiEv: 'Crea un nuovo evento nella cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
+  aggiungiEv: 'Aggiunge un fatto in fondo alla fabula', fattoInScena: 'Crea un fatto raccontato in questa scena e apre la Cronologia', fattiDaScene: 'Crea un fatto per ogni scena che non ne ha, con titolo, sintesi e momento della scena; le scene non cambiano', ordinaFatti: 'Mette in ordine i fatti con una data; quelli senza data restano dopo il fatto che li precede', cronoVista: 'Cambia il modo di vedere la cronologia', aggiungiVc: 'Crea una nuova voce del mondo', selC: 'Mostra questa voce della cronologia', selM: 'Apre questa voce',
   apriP: 'Apre la scheda di questo personaggio',
   spunti: 'Idee da cui far partire una storia: seme, gancio, incipit e semina', fioccoPorta: 'Aggiunge in fondo a questa casella il testo del passo indicato, senza cancellare ciò che c’è già',
   aggiungiF: 'Annota un nuovo gancio o una nuova semina', selF: 'Apre questa voce', apriF: 'Apre questa voce nella scheda Ganci e semine', filoInScena: 'Annota un gancio o una semina che si apre in questa scena',

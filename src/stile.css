@@ -23,7 +23,7 @@ label>textarea.testo{font-size:16px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media (max-width:720px){.cols,.g2{grid-template-columns:minmax(0,1fr)}}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.list button{display:block;width:100%;text-align:left;margin-bottom:4px}
+.list button{display:block;width:100%;text-align:left;margin-bottom:4px;overflow-wrap:anywhere}
 .mut{color:var(--mut);font-size:13px}
 h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 4px}
 fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:8px}
@@ -351,3 +351,20 @@ textarea::spelling-error,input::spelling-error{text-decoration:underline 2px dot
   body.con-coll:not(.concentrato){padding-right:400px}
   .con-coll main:has(.scheda-scena) .cols{grid-template-columns:180px minmax(0,1fr)}
 }
+
+/* Cronologia: fabula a confronto con l'intreccio. Righe di altezza fissa, così le linee non vanno misurate */
+.crono-viste{margin-bottom:12px}
+.confronto{--cf:56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(36px,18%) minmax(0,1fr)}
+.confronto>svg{width:100%;display:block}
+.cf-col{display:flex;flex-direction:column}
+.cf-col button{display:flex;flex-direction:column;justify-content:center;width:100%;height:calc(var(--cf) - 6px);margin:3px 0;padding:2px 10px;text-align:left}
+.cf-col button>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-col .vuoto{border-style:dashed}
+.confronto line,.cf-legenda line{stroke:var(--mut);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.confronto .cf-torna,.cf-legenda .cf-torna{stroke:var(--warn);stroke-width:3}
+.confronto .cf-anticipa,.cf-legenda .cf-anticipa{stroke:var(--acc);stroke-width:3;stroke-dasharray:9 4}
+.confronto .cf-riprende,.cf-legenda .cf-riprende{stroke-dasharray:2 4}
+.cf-legenda{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
+.elenco-spunte{max-height:320px;overflow:auto}
+.elenco-spunte label{display:flex;margin:0 0 6px;overflow-wrap:anywhere}
+.elenco-spunte label input{flex:none}
